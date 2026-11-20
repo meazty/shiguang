@@ -1,0 +1,62 @@
+# 路线图
+
+> README 只放使用说明，计划全部记在这里。每完成一项，把 `[ ]` 改成 `[x]`，并在该条下面补一行「实现位置」，方便下次接手时直接看代码。
+
+## 已具备
+
+区块编辑（标题 / 列表 / 待办 / 引用 / 代码 / 表格 / 标注）、块手柄（拖动排序、块菜单）、页面树、自动保存、双链反链、每日笔记、只读分享、评论、历史版本、⌘K 命令面板、暗色模式、封面 / 图标、收藏、回收站、Markdown 导出、字数统计。
+
+设置项：主题、界面字体、圆角（无 / 小 / 中 / 大）、页面图标风格（emoji / 单色线框）、正文字号 / 字体 / 页宽、高对比度、紧凑模式、拼写检查、数据文件路径。
+
+## 待做
+
+按对日常使用的收益排序。
+
+### [ ] 1. 图片粘贴与拖入
+
+- 现状：`image` 区块只能用 URL，粘贴/拖入没有处理。
+- 目标：截图直接 Ctrl+V、文件拖进来自动保存到本地并插入，断网可看。
+- 方向：BlockNote 的 `uploadFile` 回调 + 一个 `/api/upload` 路由；文件存数据目录下的 `uploads/`，文档里存相对路径。
+- 落点：`src/components/page/page-view.tsx`、新增 `src/app/api/upload/route.ts`、`src/lib/db.ts` 旁的数据目录。
+
+### [ ] 2. 折叠块与两栏布局
+
+- 现状：BlockNote 默认没有 toggle 和 column，写长文时结构手段不够。
+- 目标：`/` 菜单可插入折叠块（标题 + 可折叠内容）与两栏容器。
+- 方向：自定义 block spec，参考现有 `src/components/editor/callout.tsx` 的写法。
+- 落点：`src/components/editor/`、`src/components/page/page-view.tsx` 的 schema、`src/components/editor/slash-menu.tsx`。
+
+### [ ] 3. Markdown 导入
+
+- 现状：只有导出，旧笔记搬不进来。
+- 目标：选择 `.md` 文件导入为页面，标题取一级标题或文件名。
+- 方向：复用 BlockNote 的 markdown 解析（`tryParseMarkdownToBlocks`），批量建页 + 建文档。
+- 落点：`src/lib/markdown.ts`、新增导入弹窗、`src/lib/pages.ts`。
+
+### [ ] 4. 自动备份
+
+- 现状：备份靠手动复制 `shiguang.db`。
+- 目标：每天首次写入时做一份快照，保留最近 N 份，设置里能看到并一键恢复。
+- 方向：`VACUUM INTO` 生成快照（WAL 安全），放在数据目录 `backups/`；恢复前先备份当前库。
+- 落点：`src/lib/db.ts`、设置「数据与回收站」页。
+
+### [ ] 5. 搜索结果摘要
+
+- 现状：`/api/search` 命中正文但只返回页面列表，不知道命中在哪。
+- 目标：结果行显示上下文片段并高亮关键词。
+- 方向：SQL 里取命中位置附近文本（或取出 doc 后在服务端截取），返回 `snippet` 字段。
+- 落点：`src/lib/pages.ts` 的 `searchPages`、`src/components/command-palette.tsx`。
+
+### [ ] 6. 窄屏与 PWA
+
+- 现状：侧边栏固定 258px，手机上不可用。
+- 目标：窄屏收起侧边栏（抽屉）、工具栏不遮挡正文；可添加到桌面。
+- 方向：断点 + `manifest.webmanifest` + 简单 service worker 缓存静态资源。
+- 落点：`src/components/app-shell.tsx`、`src/components/sidebar.tsx`、`src/app/`。
+
+## 不做
+
+- 实时协同（多人同时编辑）
+- 成员管理与块级权限
+
+个人自用场景下收益低、复杂度高。评论区与只读分享已经覆盖「轻团队」需求。
