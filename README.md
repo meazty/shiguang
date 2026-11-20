@@ -6,9 +6,9 @@
 
 - Next.js 16（App Router）+ React 19 + TypeScript
 - BlockNote（ProseMirror）作为区块编辑器内核
-- **斜杠菜单、浮动格式工具栏为自绘组件**，不依赖 BlockNote 的 UI 套件，视觉与设计 token 统一
+- **斜杠菜单、浮动工具栏、块手柄均为自绘组件**；BlockNote 只提供编辑内核与 `style.css` 基础排版，不使用它的 React UI 组件
 - 图标统一使用 Tabler Icons（1.75 描边），集中在 `src/components/ui/icons.tsx`，换套只需改这一个文件
-- 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Fontsource 自托管，按需加载）
+- 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Inter / Noto / Source Serif 由 Fontsource 自托管，霞鹜文楷为 `public/fonts/wenkai` 下的 woff2 子集）
 - Tailwind CSS v4 + 自定义设计 token（`canvas / ink / surface / line`）
 - SQLite（Node 内置 `node:sqlite`），没有 ORM、没有原生依赖、没有外部服务
 
