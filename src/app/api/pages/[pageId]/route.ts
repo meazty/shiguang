@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import {
+  archivePage,
+  deletePage,
+  getPage,
+  unarchivePage,
+  updatePage,
+} from "@/lib/pages";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: Promise<{ pageId: string }> };
+
+export async function GET(_request: Request, { params }: Params) {
+  const { pageId } = await params;
+  const page = getPage(pageId);
+  if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
+  return NextResponse.json({ page });
+}
+
+export async function PATCH(request: Request, { params }: Params) {
+  const { pageId } = await params;
+  const body = (await request.json().catch(() => ({}))) as {
+    title?: string;
+    icon?: string | null;
+    cover?: string | null;
+    parentId?: string | null;
+    pinned?: boolean;
+    archived?: boolean;
+  };
+  if (body.parentId === pageId) {
+    return NextResponse.json({ error: "不能移动到自身" }, { status: 400 });
+  }
+  if (body.archived === true) archivePage(pageId);
+  if (body.archived === false) unarchivePage(pageId);
+  const page = updatePage(pageId, body);
+  if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
+  return NextResponse.json({ page });
+}
+
+export async function DELETE(_request: Request, { params }: Params) {
+  const { pageId } = await params;
+  deletePage(pageId);
+  return NextResponse.json({ ok: true });
+}

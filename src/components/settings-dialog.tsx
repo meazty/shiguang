@@ -1,0 +1,535 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowCounterClockwise,
+  Check,
+  Copy,
+  Database,
+  Info,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  TextAa,
+  Trash,
+  X,
+} from "@/components/ui/icons";
+import {
+  applySettings,
+  loadSettings,
+  type FontFamily,
+  type FontSize,
+  type PageWidth,
+  type Settings,
+  type ThemeMode,
+  type UiFont,
+} from "@/lib/settings";
+import type { Page } from "@/lib/types";
+import { cn, relativeTime } from "@/lib/utils";
+import { Select, Toggle } from "@/components/ui/controls";
+
+type Tab = "prefs" | "editor" | "data" | "about";
+
+const NAV: {
+  group: string;
+  items: { id: Tab; label: string; icon: React.ReactNode }[];
+}[] = [
+  {
+    group: "账号",
+    items: [{ id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} /> }],
+  },
+  {
+    group: "工作空间",
+    items: [
+      { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
+      { id: "data", label: "数据与回收站", icon: <Database size={18} /> },
+    ],
+  },
+  {
+    group: "关于",
+    items: [{ id: "about", label: "关于拾光", icon: <Info size={18} /> }],
+  },
+];
+
+export function SettingsDialog({
+  open,
+  onClose,
+  dbPath,
+}: {
+  open: boolean;
+  onClose: () => void;
+  dbPath: string;
+}) {
+  const [tab, setTab] = useState<Tab>("prefs");
+  const [query, setQuery] = useState("");
+  const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const [copied, setCopied] = useState(false);
+  const [trash, setTrash] = useState<Page[] | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setSettings(loadSettings());
+    setQuery("");
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return NAV.map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !q || item.label.toLowerCase().includes(q),
+      ),
+    })).filter((group) => group.items.length > 0);
+  }, [query]);
+
+  if (!open) return null;
+
+  function update(patch: Partial<Settings>) {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    applySettings(next);
+  }
+
+  async function loadTrash() {
+    const res = await fetch("/api/pages?archived=1");
+    const data = (await res.json()) as { pages: Page[] };
+    setTrash(data.pages);
+  }
+
+  async function restore(pageId: string) {
+    await fetch(`/api/pages/${pageId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ archived: false }),
+    });
+    await loadTrash();
+  }
+
+  const titles: Record<Tab, { title: string; subtitle: string }> = {
+    prefs: { title: "偏好", subtitle: "选择你喜欢的 Lumen 外观和行为" },
+    editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
+    data: { title: "数据与回收站", subtitle: "笔记都存在本机的一个文件里" },
+    about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]"
+      onMouseDown={onClose}
+    >
+      <div
+        className="surface relative flex h-[660px] w-full max-w-[940px] animate-in overflow-hidden"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="设置"
+      >
+        <aside className="flex w-[240px] shrink-0 flex-col border-r border-line bg-surface">
+          <div className="px-3 pt-3">
+            <div className="lm-field-wrap flex h-8 items-center gap-2 rounded-md px-2.5">
+              <MagnifyingGlass size={13} className="text-faint" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索设置"
+                className="h-full w-full bg-transparent text-[13px] outline-none placeholder:text-faint"
+              />
+            </div>
+          </div>
+
+          <div className="mt-2 flex items-center gap-2 px-3 py-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8E8E6] text-[11px] font-semibold text-[#5F5E5B] dark:bg-[#3a3a38] dark:text-[#c9c9c6]">
+              L
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-medium">本地账户</p>
+              <p className="truncate text-[11px] text-faint">数据仅保存在本机</p>
+            </div>
+          </div>
+
+          <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+            {groups.map((group) => (
+              <div key={group.group} className="mt-1">
+                <p className="px-2 pb-1 pt-2 text-[11.5px] font-medium text-faint">
+                  {group.group}
+                </p>
+                {group.items.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => setTab(item.id)}
+                    className={cn(
+                      "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[14px] transition-colors",
+                      tab === item.id
+                        ? "bg-active font-medium text-ink"
+                        : "text-muted hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    <span className={tab === item.id ? "text-ink" : "text-faint"}>{item.icon}</span>
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ))}
+            {groups.length === 0 && (
+              <p className="px-2 py-3 text-[12px] text-faint">没有匹配项</p>
+            )}
+          </nav>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <button
+            onClick={onClose}
+            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink"
+            aria-label="关闭设置"
+          >
+            <X size={17} />
+          </button>
+          <div className="px-10 pt-8">
+            <h1 className="text-[20px] font-semibold tracking-[-0.01em]">
+              {titles[tab].title}
+            </h1>
+            <p className="mt-1 text-[13px] text-muted">
+              {titles[tab].subtitle}
+            </p>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-7">
+            {tab === "prefs" && (
+              <>
+                <Section title="外观">
+                  <Row label="主题" desc="在此设备上选择 Lumen 的外观">
+                    <Select
+                      value={settings.theme}
+                      width={132}
+                      options={[
+                        { value: "system", label: "使用系统设置" },
+                        { value: "light", label: "浅色" },
+                        { value: "dark", label: "深色" },
+                      ]}
+                      onChange={(value) =>
+                        update({ theme: value as ThemeMode })
+                      }
+                    />
+                  </Row>
+                  <Row label="界面字体" desc="界面文字使用的字体组合">
+                    <Select
+                      value={settings.uiFont}
+                      width={168}
+                      options={[
+                        { value: "lumen", label: "Inter + 思源黑体" },
+                        { value: "system", label: "系统默认" },
+                      ]}
+                      onChange={(value) =>
+                        update({ uiFont: value as UiFont })
+                      }
+                    />
+                  </Row>
+                  <Row label="圆角" desc="影响弹窗、菜单与卡片的圆润程度">
+                    <Select
+                      value={settings.radius}
+                      width={110}
+                      options={[
+                        { value: "none", label: "无" },
+                        { value: "small", label: "小" },
+                        { value: "medium", label: "中" },
+                        { value: "large", label: "大" },
+                      ]}
+                      onChange={(value) =>
+                        update({ radius: value as Settings["radius"] })
+                      }
+                    />
+                  </Row>
+                  <Row label="页面图标" desc="侧边栏与列表里显示彩色 emoji，还是统一为单色线框">
+                    <Select
+                      value={settings.pageIcons}
+                      width={132}
+                      options={[
+                        { value: "emoji", label: "彩色 emoji" },
+                        { value: "mono", label: "单色线框" },
+                      ]}
+                      onChange={(value) =>
+                        update({ pageIcons: value as Settings["pageIcons"] })
+                      }
+                    />
+                  </Row>
+                  <Row label="高对比度" desc="加深文字与边框，提升可读性">
+                    <Toggle
+                      label="高对比度"
+                      checked={settings.contrast}
+                      onChange={(contrast) => update({ contrast })}
+                    />
+                  </Row>
+                  <Row label="紧凑模式" desc="缩小侧边栏与列表的行高，一屏看到更多">
+                    <Select
+                      value={settings.density}
+                      width={110}
+                      options={[
+                        { value: "comfortable", label: "宽松" },
+                        { value: "compact", label: "紧凑" },
+                      ]}
+                      onChange={(value) =>
+                        update({
+                          density: value as Settings["density"],
+                        })
+                      }
+                    />
+                  </Row>
+                </Section>
+
+                <Section title="侧边栏">
+                  <Row label="收藏分组" desc="在侧边栏显示收藏的页面">
+                    <Toggle
+                      label="收藏分组"
+                      checked={settings.showFavorites}
+                      onChange={(showFavorites) => update({ showFavorites })}
+                    />
+                  </Row>
+                  <Row label="今日笔记" desc="在侧边栏显示今日笔记入口">
+                    <Toggle
+                      label="今日笔记"
+                      checked={settings.showDaily}
+                      onChange={(showDaily) => update({ showDaily })}
+                    />
+                  </Row>
+                </Section>
+              </>
+            )}
+
+            {tab === "editor" && (
+              <>
+                <Section title="文字">
+                  <Row label="正文字号" desc="只影响正文，不影响侧边栏">
+                    <Select
+                      value={settings.fontSize}
+                      width={110}
+                      options={[
+                        { value: "small", label: "小" },
+                        { value: "medium", label: "中" },
+                        { value: "large", label: "大" },
+                      ]}
+                      onChange={(value) =>
+                        update({ fontSize: value as FontSize })
+                      }
+                    />
+                  </Row>
+                  <Row label="正文字体" desc="衬线字体更适合长文阅读">
+                    <Select
+                      value={settings.font}
+                      width={132}
+                      options={[
+                        { value: "sans", label: "无衬线（Inter）" },
+                        { value: "serif", label: "思源宋体" },
+                        { value: "wenkai", label: "霞鹜文楷" },
+                      ]}
+                      onChange={(value) =>
+                        update({ font: value as FontFamily })
+                      }
+                    />
+                  </Row>
+                </Section>
+
+                <Section title="布局">
+                  <Row label="页面宽度" desc="宽屏阅读，或收窄以便聚焦写作">
+                    <Select
+                      value={settings.pageWidth}
+                      width={110}
+                      options={[
+                        { value: "narrow", label: "窄" },
+                        { value: "standard", label: "标准" },
+                        { value: "wide", label: "宽" },
+                      ]}
+                      onChange={(value) =>
+                        update({ pageWidth: value as PageWidth })
+                      }
+                    />
+                  </Row>
+                  <Row label="显示字数" desc="在顶栏显示当前页面的字数">
+                    <Toggle
+                      label="显示字数"
+                      checked={settings.showStats}
+                      onChange={(showStats) => update({ showStats })}
+                    />
+                  </Row>
+                </Section>
+
+                <Section title="输入">
+                  <Row label="拼写检查" desc="由浏览器检查拼写，可能出现红色波浪线">
+                    <Toggle
+                      label="拼写检查"
+                      checked={settings.spellcheck}
+                      onChange={(spellcheck) => update({ spellcheck })}
+                    />
+                  </Row>
+                </Section>
+              </>
+            )}
+
+            {tab === "data" && (
+              <>
+                <Section title="数据文件">
+                  <Row label="文件位置" desc="复制这个文件即可完整备份">
+                    <div className="flex items-center gap-1.5 rounded-[5px] border border-line bg-surface px-2 py-1">
+                      <code className="max-w-[260px] truncate text-[11.5px] text-muted">
+                        {dbPath}
+                      </code>
+                      <button
+                        className="flex h-6 w-6 items-center justify-center rounded text-faint transition-colors hover:bg-hover hover:text-ink"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(dbPath);
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 1500);
+                        }}
+                        title="复制路径"
+                      >
+                        {copied ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                    </div>
+                  </Row>
+                </Section>
+
+                <Section title="回收站">
+                  <Row
+                    label="已删除的页面"
+                    desc="删除的页面会先放进回收站，可以随时恢复"
+                  >
+                    <button
+                      onClick={loadTrash}
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[5px] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                    >
+                      <Trash size={13} />
+                      查看
+                    </button>
+                  </Row>
+
+                  {trash && (
+                    <div className="mt-2 overflow-hidden rounded-md border border-line">
+                      {trash.length === 0 && (
+                        <p className="px-3 py-6 text-center text-[12.5px] text-faint">
+                          回收站是空的
+                        </p>
+                      )}
+                      {trash.map((page) => (
+                        <div
+                          key={page.id}
+                          className="flex items-center gap-2 border-b border-line px-3 py-2 last:border-0"
+                        >
+                          <span className="w-5 text-center text-[13px]">
+                            {page.icon ?? "📄"}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[13px]">
+                            {page.title.trim() || "未命名"}
+                          </span>
+                          <span className="text-[11px] text-faint">
+                            {relativeTime(page.archivedAt ?? page.updatedAt)}
+                          </span>
+                          <button
+                            onClick={() => restore(page.id)}
+                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                          >
+                            <ArrowCounterClockwise size={12} />
+                            恢复
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Section>
+              </>
+            )}
+
+            {tab === "about" && (
+              <>
+                <Section title="版本">
+                  <Row label="拾光" desc="本地优先的个人笔记工具">
+                    <span className="text-[13.5px] text-muted">0.3.0</span>
+                  </Row>
+                  <Row label="编辑器">
+                    <span className="text-[13.5px] text-muted">
+                      BlockNote / ProseMirror
+                    </span>
+                  </Row>
+                  <Row label="框架">
+                    <span className="text-[13.5px] text-muted">
+                      Next.js + React
+                    </span>
+                  </Row>
+                  <Row label="存储">
+                    <span className="text-[13.5px] text-muted">
+                      SQLite（node:sqlite）
+                    </span>
+                  </Row>
+                </Section>
+
+                <Section title="快捷键">
+                  <Row label="命令面板" desc="搜索页面，或输入标题新建">
+                    <Kbd>⌘K</Kbd>
+                  </Row>
+                  <Row label="插入区块" desc="在空行或行尾输入">
+                    <Kbd>/</Kbd>
+                  </Row>
+                  <Row label="加粗 / 斜体" desc="选中文字后">
+                    <Kbd>⌘B</Kbd>
+                  </Row>
+                  <Row label="关闭弹层">
+                    <Kbd>Esc</Kbd>
+                  </Row>
+                </Section>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mb-9">
+      <h3 className="border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+        {title}
+      </h3>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+function Row({
+  label,
+  desc,
+  children,
+}: {
+  label: string;
+  desc?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-10 border-b border-line py-3.5 last:border-0">
+      <div className="min-w-0 pt-0.5">
+        <p className="text-[14px] font-medium text-ink">{label}</p>
+        {desc && (
+          <p className="mt-0.5 text-[12px] leading-relaxed text-faint">{desc}</p>
+        )}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11.5px] text-muted">
+      {children}
+    </kbd>
+  );
+}

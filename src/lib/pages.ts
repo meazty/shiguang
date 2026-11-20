@@ -1,0 +1,464 @@
+import { getDb, newId, nextPosition, nowIso } from "./db";
+import type { Backlink, Comment, Page, PageVersion } from "./types";
+
+type DbRow = Record<string, unknown>;
+
+function asPage(row: DbRow): Page {
+  return {
+    id: String(row.id),
+    parentId: row.parent_id ? String(row.parent_id) : null,
+    title: String(row.title ?? ""),
+    icon: row.icon ? String(row.icon) : null,
+    cover: row.cover ? String(row.cover) : null,
+    position: String(row.position),
+    pinned: Number(row.pinned) === 1,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+    archivedAt: row.archived_at ? String(row.archived_at) : null,
+  };
+}
+
+/* ------------------------------- pages ---------------------------------- */
+
+export function listPages(): Page[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY position ASC, created_at ASC",
+    )
+    .all() as DbRow[];
+  return rows.map(asPage);
+}
+
+export function listRecentPages(limit = 12): Page[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY updated_at DESC LIMIT ?",
+    )
+    .all(limit) as DbRow[];
+  return rows.map(asPage);
+}
+
+export function getPage(id: string): Page | null {
+  const row = getDb().prepare("SELECT * FROM pages WHERE id = ?").get(id) as
+    | DbRow
+    | undefined;
+  return row ? asPage(row) : null;
+}
+
+export function getAncestors(id: string): Page[] {
+  const chain: Page[] = [];
+  let current = getPage(id);
+  const seen = new Set<string>();
+  while (current?.parentId && !seen.has(current.parentId)) {
+    seen.add(current.parentId);
+    const parent = getPage(current.parentId);
+    if (!parent) break;
+    chain.unshift(parent);
+    current = parent;
+  }
+  return chain;
+}
+
+export function createPage(input: {
+  title?: string;
+  parentId?: string | null;
+  icon?: string | null;
+}): Page {
+  const db = getDb();
+  const id = newId();
+  const now = nowIso();
+  db.prepare(
+    `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at)
+     VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?)`,
+  ).run(
+    id,
+    input.parentId ?? null,
+    input.title ?? "",
+    input.icon ?? null,
+    nextPosition(input.parentId ?? null),
+    now,
+    now,
+  );
+  return getPage(id)!;
+}
+
+export function updatePage(
+  id: string,
+  patch: {
+    title?: string;
+    icon?: string | null;
+    cover?: string | null;
+    parentId?: string | null;
+    pinned?: boolean;
+  },
+): Page | null {
+  const db = getDb();
+  const sets: string[] = [];
+  const values: (string | number | null)[] = [];
+  if (patch.title !== undefined) {
+    sets.push("title = ?");
+    values.push(patch.title);
+  }
+  if (patch.icon !== undefined) {
+    sets.push("icon = ?");
+    values.push(patch.icon);
+  }
+  if (patch.cover !== undefined) {
+    sets.push("cover = ?");
+    values.push(patch.cover);
+  }
+  if (patch.parentId !== undefined) {
+    sets.push("parent_id = ?", "position = ?");
+    values.push(patch.parentId, nextPosition(patch.parentId));
+  }
+  if (patch.pinned !== undefined) {
+    sets.push("pinned = ?");
+    values.push(patch.pinned ? 1 : 0);
+  }
+  sets.push("updated_at = ?");
+  values.push(nowIso());
+  values.push(id);
+  db.prepare(`UPDATE pages SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+  return getPage(id);
+}
+
+export function deletePage(id: string): void {
+  getDb().prepare("DELETE FROM pages WHERE id = ?").run(id);
+}
+
+export function archivePage(id: string): void {
+  getDb()
+    .prepare("UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?")
+    .run(nowIso(), nowIso(), id);
+}
+
+export function unarchivePage(id: string): void {
+  getDb()
+    .prepare("UPDATE pages SET archived_at = NULL, updated_at = ? WHERE id = ?")
+    .run(nowIso(), id);
+}
+
+export function listArchivedPages(): Page[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT * FROM pages WHERE archived_at IS NOT NULL ORDER BY archived_at DESC",
+    )
+    .all() as DbRow[];
+  return rows.map(asPage);
+}
+
+/* -------------------------------- docs ---------------------------------- */
+
+export function getDoc(pageId: string): string | null {
+  const row = getDb()
+    .prepare("SELECT doc FROM page_docs WHERE page_id = ?")
+    .get(pageId) as { doc: string } | undefined;
+  return row?.doc ?? null;
+}
+
+export function saveDoc(pageId: string, docJson: string): void {
+  const db = getDb();
+  const now = nowIso();
+  db.prepare(
+    `INSERT INTO page_docs (page_id, doc, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(page_id) DO UPDATE SET doc = excluded.doc, updated_at = excluded.updated_at`,
+  ).run(pageId, docJson, now);
+  db.prepare("UPDATE pages SET updated_at = ? WHERE id = ?").run(now, pageId);
+  rebuildLinks(pageId, docJson);
+  maybeSnapshot(pageId, docJson);
+}
+
+/* ------------------------------ versions -------------------------------- */
+
+export function createVersion(pageId: string, docJson: string): PageVersion {
+  const db = getDb();
+  const id = newId();
+  const createdAt = nowIso();
+  db.prepare(
+    "INSERT INTO page_versions (id, page_id, doc, created_at) VALUES (?, ?, ?, ?)",
+  ).run(id, pageId, docJson, createdAt);
+  db.prepare(
+    `DELETE FROM page_versions
+     WHERE page_id = ?
+       AND id NOT IN (
+         SELECT id FROM page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 50
+       )`,
+  ).run(pageId, pageId);
+  return { id, pageId, createdAt };
+}
+
+function maybeSnapshot(pageId: string, docJson: string): void {
+  const last = getDb()
+    .prepare(
+      "SELECT created_at FROM page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 1",
+    )
+    .get(pageId) as { created_at: string } | undefined;
+  const fifteenMinutes = 15 * 60 * 1000;
+  if (
+    !last ||
+    Date.now() - new Date(last.created_at).getTime() > fifteenMinutes
+  ) {
+    createVersion(pageId, docJson);
+  }
+}
+
+export function listVersions(pageId: string): PageVersion[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT id, page_id, created_at FROM page_versions WHERE page_id = ? ORDER BY created_at DESC",
+    )
+    .all(pageId) as DbRow[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    pageId: String(row.page_id),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export function getVersionDoc(versionId: string): {
+  pageId: string;
+  doc: string;
+} | null {
+  const row = getDb()
+    .prepare("SELECT page_id, doc FROM page_versions WHERE id = ?")
+    .get(versionId) as { page_id: string; doc: string } | undefined;
+  return row ? { pageId: row.page_id, doc: row.doc } : null;
+}
+
+export function restoreVersion(pageId: string, versionId: string): string | null {
+  const version = getVersionDoc(versionId);
+  if (!version || version.pageId !== pageId) return null;
+  const current = getDoc(pageId);
+  if (current) createVersion(pageId, current);
+  saveDoc(pageId, version.doc);
+  return version.doc;
+}
+
+/* ------------------------------- comments ------------------------------- */
+
+export function listComments(pageId: string): Comment[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT * FROM comments WHERE page_id = ? ORDER BY created_at ASC",
+    )
+    .all(pageId) as DbRow[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    pageId: String(row.page_id),
+    blockId: row.block_id ? String(row.block_id) : null,
+    anchorText: row.anchor_text ? String(row.anchor_text) : null,
+    body: String(row.body),
+    resolvedAt: row.resolved_at ? String(row.resolved_at) : null,
+    createdAt: String(row.created_at),
+  }));
+}
+
+export function addComment(input: {
+  pageId: string;
+  body: string;
+  blockId?: string | null;
+  anchorText?: string | null;
+}): Comment {
+  const id = newId();
+  const createdAt = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO comments (id, page_id, block_id, anchor_text, body, resolved_at, created_at)
+       VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+    )
+    .run(
+      id,
+      input.pageId,
+      input.blockId ?? null,
+      input.anchorText ?? null,
+      input.body,
+      createdAt,
+    );
+  return {
+    id,
+    pageId: input.pageId,
+    blockId: input.blockId ?? null,
+    anchorText: input.anchorText ?? null,
+    body: input.body,
+    resolvedAt: null,
+    createdAt,
+  };
+}
+
+export function setCommentResolved(id: string, resolved: boolean): void {
+  getDb()
+    .prepare("UPDATE comments SET resolved_at = ? WHERE id = ?")
+    .run(resolved ? nowIso() : null, id);
+}
+
+export function deleteComment(id: string): void {
+  getDb().prepare("DELETE FROM comments WHERE id = ?").run(id);
+}
+
+/* -------------------------------- shares -------------------------------- */
+
+export function getShareForPage(pageId: string): { token: string } | null {
+  const row = getDb()
+    .prepare("SELECT token FROM page_shares WHERE page_id = ? LIMIT 1")
+    .get(pageId) as { token: string } | undefined;
+  return row ?? null;
+}
+
+export function createShare(pageId: string): { token: string } {
+  const existing = getShareForPage(pageId);
+  if (existing) return existing;
+  const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  getDb()
+    .prepare(
+      "INSERT INTO page_shares (token, page_id, role, created_at) VALUES (?, ?, 'viewer', ?)",
+    )
+    .run(token, pageId, nowIso());
+  return { token };
+}
+
+export function revokeShare(pageId: string): void {
+  getDb().prepare("DELETE FROM page_shares WHERE page_id = ?").run(pageId);
+}
+
+export function getSharedPage(
+  token: string,
+): { page: Page; doc: string | null } | null {
+  const row = getDb()
+    .prepare("SELECT page_id FROM page_shares WHERE token = ?")
+    .get(token) as { page_id: string } | undefined;
+  if (!row) return null;
+  const page = getPage(row.page_id);
+  if (!page) return null;
+  return { page, doc: getDoc(page.id) };
+}
+
+/* -------------------------------- links --------------------------------- */
+
+type InlineNode = {
+  type?: string;
+  text?: string;
+  props?: Record<string, unknown>;
+  content?: InlineNode[];
+};
+
+type BlockNode = {
+  type?: string;
+  content?: InlineNode[];
+  children?: BlockNode[];
+};
+
+function collectText(node: unknown, out: string[]) {
+  if (!node) return;
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectText(child, out));
+    return;
+  }
+  if (typeof node !== "object") return;
+  const n = node as InlineNode & { children?: BlockNode[] };
+  if (typeof n.text === "string") out.push(n.text);
+  if (Array.isArray(n.content)) n.content.forEach((c) => collectText(c, out));
+  if (Array.isArray(n.children)) n.children.forEach((c) => collectText(c, out));
+}
+
+function collectPageLinkIds(node: unknown, out: Set<string>) {
+  if (!node) return;
+  if (Array.isArray(node)) {
+    node.forEach((child) => collectPageLinkIds(child, out));
+    return;
+  }
+  if (typeof node !== "object") return;
+  const n = node as InlineNode & { children?: BlockNode[] };
+  if (n.type === "pageLink" && typeof n.props?.pageId === "string") {
+    out.add(n.props.pageId);
+  }
+  if (Array.isArray(n.content)) n.content.forEach((c) => collectPageLinkIds(c, out));
+  if (Array.isArray(n.children)) n.children.forEach((c) => collectPageLinkIds(c, out));
+}
+
+export function rebuildLinks(pageId: string, docJson: string): void {
+  const db = getDb();
+  db.prepare("DELETE FROM page_links WHERE source_id = ?").run(pageId);
+
+  let blocks: BlockNode[] = [];
+  try {
+    blocks = JSON.parse(docJson) as BlockNode[];
+  } catch {
+    return;
+  }
+
+  const targets = new Set<string>();
+  collectPageLinkIds(blocks, targets);
+
+  const texts: string[] = [];
+  collectText(blocks, texts);
+  const joined = texts.join(" ");
+  for (const match of joined.matchAll(/\[\[([^[\]\n]{1,80})\]\]/g)) {
+    const found = findPageByTitle(match[1].trim());
+    if (found) targets.add(found.id);
+  }
+
+  targets.delete(pageId);
+  const insert = db.prepare(
+    "INSERT OR IGNORE INTO page_links (source_id, target_id) VALUES (?, ?)",
+  );
+  for (const target of targets) {
+    if (getPage(target)) insert.run(pageId, target);
+  }
+}
+
+export function findPageByTitle(title: string): Page | null {
+  const row = getDb()
+    .prepare(
+      "SELECT * FROM pages WHERE lower(title) = lower(?) AND archived_at IS NULL LIMIT 1",
+    )
+    .get(title) as DbRow | undefined;
+  return row ? asPage(row) : null;
+}
+
+export function listBacklinks(pageId: string): Backlink[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT p.id, p.title, p.icon, p.updated_at
+       FROM page_links l JOIN pages p ON p.id = l.source_id
+       WHERE l.target_id = ? AND p.archived_at IS NULL
+       ORDER BY p.updated_at DESC`,
+    )
+    .all(pageId) as DbRow[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    icon: row.icon ? String(row.icon) : null,
+    updatedAt: String(row.updated_at),
+  }));
+}
+
+/* -------------------------------- search -------------------------------- */
+
+export function searchPages(query: string, limit = 30): Page[] {
+  const q = query.trim();
+  if (!q) return listRecentPages(limit);
+  const like = `%${q}%`;
+  const rows = getDb()
+    .prepare(
+      `SELECT p.* FROM pages p
+       LEFT JOIN page_docs d ON d.page_id = p.id
+       WHERE p.archived_at IS NULL AND (p.title LIKE ? OR d.doc LIKE ?)
+       ORDER BY p.updated_at DESC LIMIT ?`,
+    )
+    .all(like, like, limit) as DbRow[];
+  return rows.map(asPage);
+}
+
+/* -------------------------------- daily --------------------------------- */
+
+export function getOrCreateDaily(dateKey: string): Page {
+  const parent = findPageByTitle("日记") ?? createPage({ title: "日记", icon: "📅" });
+  const db = getDb();
+  const existing = db
+    .prepare(
+      "SELECT * FROM pages WHERE parent_id = ? AND title = ? AND archived_at IS NULL LIMIT 1",
+    )
+    .get(parent.id, dateKey) as DbRow | undefined;
+  if (existing) return asPage(existing);
+  return createPage({ title: dateKey, parentId: parent.id, icon: "📅" });
+}

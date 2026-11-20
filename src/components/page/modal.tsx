@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect } from "react";
+import { X } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  width = 520,
+  footer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  width?: number;
+  footer?: React.ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4 backdrop-blur-[2px]"
+      onMouseDown={onClose}
+    >
+      <div
+        className="surface animate-in flex max-h-[80vh] w-full flex-col overflow-hidden"
+        style={{ maxWidth: width }}
+        onMouseDown={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 className="text-[14px] font-medium">{title}</h2>
+          <button
+            onClick={onClose}
+            className="ghost-btn h-7 w-7 justify-center p-0"
+            aria-label="关闭"
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 py-4")}>
+          {children}
+        </div>
+        {footer && (
+          <div className="border-t border-line px-4 py-3">{footer}</div>
+        )}
+      </div>
+    </div>
+  );
+}

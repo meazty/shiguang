@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/noto-sans-sc";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/noto-serif-sc";
+import "@fontsource-variable/jetbrains-mono";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "拾光",
+  description: "拾光 · 把散落的片刻收进一页纸",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+  ],
+};
+
+const themeScript = `(function(){try{var raw=localStorage.getItem('lumen-settings');var s=raw?JSON.parse(raw):{};var t=s.theme||localStorage.getItem('lumen-theme');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');var root=document.documentElement;root.dataset.fontSize=s.fontSize||'medium';root.dataset.pageWidth=s.pageWidth||'standard';root.dataset.font=s.font||'serif';root.dataset.uiFont=s.uiFont||'lumen';root.dataset.radius=s.radius||'medium';root.dataset.pageIcons=s.pageIcons||'mono';root.dataset.contrast=s.contrast?'high':'normal';root.dataset.showStats=s.showStats===false?'0':'1';root.dataset.density=s.density||'comfortable';}catch(e){}})();`;
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="/fonts/wenkai/wenkai.css" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

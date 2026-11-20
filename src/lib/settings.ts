@@ -1,0 +1,91 @@
+"use client";
+
+export type ThemeMode = "light" | "dark" | "system";
+export type FontSize = "small" | "medium" | "large";
+export type PageWidth = "narrow" | "standard" | "wide";
+export type FontFamily = "sans" | "wenkai" | "serif";
+export type UiFont = "lumen" | "system";
+export type Radius = "none" | "small" | "medium" | "large";
+export type PageIcons = "emoji" | "mono";
+
+export type Settings = {
+  theme: ThemeMode;
+  contrast: boolean;
+  fontSize: FontSize;
+  pageWidth: PageWidth;
+  font: FontFamily;
+  uiFont: UiFont;
+  radius: Radius;
+  pageIcons: PageIcons;
+  showStats: boolean;
+  spellcheck: boolean;
+  density: "comfortable" | "compact";
+  showFavorites: boolean;
+  showDaily: boolean;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  contrast: false,
+  fontSize: "medium",
+  pageWidth: "standard",
+  font: "serif",
+  uiFont: "lumen",
+  radius: "medium",
+  pageIcons: "mono",
+  showStats: true,
+  spellcheck: true,
+  density: "comfortable",
+  showFavorites: true,
+  showDaily: true,
+};
+
+const KEY = "lumen-settings";
+
+export function loadSettings(): Settings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) {
+      const legacy = window.localStorage.getItem("lumen-theme");
+      if (legacy === "dark" || legacy === "light") {
+        return { ...DEFAULT_SETTINGS, theme: legacy };
+      }
+      return DEFAULT_SETTINGS;
+    }
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function isDark(theme: ThemeMode): boolean {
+  if (theme === "dark") return true;
+  if (theme === "light") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+export function applySettings(settings: Settings): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.classList.toggle("dark", isDark(settings.theme));
+  root.dataset.fontSize = settings.fontSize;
+  root.dataset.pageWidth = settings.pageWidth;
+  root.dataset.font = settings.font;
+  root.dataset.uiFont = settings.uiFont;
+  root.dataset.radius = settings.radius;
+  root.dataset.pageIcons = settings.pageIcons;
+  root.dataset.contrast = settings.contrast ? "high" : "normal";
+  root.dataset.showStats = settings.showStats ? "1" : "0";
+  root.dataset.density = settings.density;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(settings));
+    window.localStorage.setItem(
+      "lumen-theme",
+      isDark(settings.theme) ? "dark" : "light",
+    );
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent("lumen:settings", { detail: settings }));
+}

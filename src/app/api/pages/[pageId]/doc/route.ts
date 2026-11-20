@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { getDoc, saveDoc } from "@/lib/pages";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: Promise<{ pageId: string }> };
+
+export async function GET(_request: Request, { params }: Params) {
+  const { pageId } = await params;
+  return NextResponse.json({ doc: getDoc(pageId) });
+}
+
+export async function PUT(request: Request, { params }: Params) {
+  const { pageId } = await params;
+  const body = (await request.json().catch(() => null)) as {
+    doc?: unknown;
+  } | null;
+  if (!body || body.doc === undefined) {
+    return NextResponse.json({ error: "缺少 doc" }, { status: 400 });
+  }
+  const docJson = JSON.stringify(body.doc);
+  if (docJson.length > 8_000_000) {
+    return NextResponse.json({ error: "文档过大" }, { status: 413 });
+  }
+  saveDoc(pageId, docJson);
+  return NextResponse.json({ ok: true, savedAt: new Date().toISOString() });
+}

@@ -1,0 +1,307 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  DotsSixVertical,
+  Lightbulb,
+  Plus,
+  Quotes,
+  CheckSquare,
+  TextHOne,
+  TextHTwo,
+  TextT,
+  Trash,
+} from "@/components/ui/icons";
+import type { BlockNoteEditor } from "@blocknote/core";
+import { cn } from "@/lib/utils";
+
+type Position = { id: string; top: number; left: number };
+type Target = { id: string; placement: "before" | "after" };
+
+const CONVERT = [
+  { type: "paragraph", label: "正文", icon: <TextT size={18} /> },
+  { type: "heading", label: "标题 1", level: 1, icon: <TextHOne size={18} /> },
+  { type: "heading", label: "标题 2", level: 2, icon: <TextHTwo size={18} /> },
+  { type: "quote", label: "引用", icon: <Quotes size={18} /> },
+  { type: "callout", label: "标注", icon: <Lightbulb size={18} /> },
+  { type: "checkListItem", label: "待办", icon: <CheckSquare size={18} /> },
+];
+
+export function BlockHandle({
+  editor,
+  containerRef,
+  onEdit,
+}: {
+  editor: BlockNoteEditor<any, any, any>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  onEdit: () => void;
+}) {
+  const [position, setPosition] = useState<Position | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dropLine, setDropLine] = useState<{ top: number } | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const menuRef = useRef(false);
+  const dragRef = useRef<{
+    id: string;
+    moved: boolean;
+    target: Target | null;
+  } | null>(null);
+
+  menuRef.current = menuOpen;
+
+  const locate = useCallback(
+    (target: EventTarget | null) => {
+      const container = containerRef.current;
+      if (!container || !(target instanceof HTMLElement)) return null;
+      const outer = target.closest(".bn-block-outer") as HTMLElement | null;
+      if (!outer || !container.contains(outer)) return null;
+      const id = outer.getAttribute("data-id");
+      if (!id) return null;
+      const rect = outer.getBoundingClientRect();
+      const base = container.getBoundingClientRect();
+      return { id, top: rect.top - base.top, left: rect.left - base.left - 44 };
+    },
+    [containerRef],
+  );
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const onMove = (event: MouseEvent) => {
+      if (menuRef.current || dragRef.current) return;
+      const next = locate(event.target);
+      if (!next) return;
+      setPosition((prev) =>
+        prev && prev.id === next.id && Math.abs(prev.top - next.top) < 1
+          ? prev
+          : next,
+      );
+    };
+
+    const onLeave = () => {
+      if (menuRef.current || dragRef.current) return;
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => {
+        if (!menuRef.current && !dragRef.current) setPosition(null);
+      }, 180);
+    };
+
+    container.addEventListener("mousemove", onMove);
+    container.addEventListener("mouseleave", onLeave);
+    return () => {
+      container.removeEventListener("mousemove", onMove);
+      container.removeEventListener("mouseleave", onLeave);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    };
+  }, [containerRef, locate]);
+
+  if (!position) return null;
+  const blockId = position.id;
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
+  function move(sourceId: string, targetId: string, placement: "before" | "after") {
+    const source = editor.getBlock(sourceId);
+    if (!source) return;
+    const { id: _id, ...rest } = source;
+    void _id;
+    editor.removeBlocks([sourceId]);
+    editor.insertBlocks([rest], targetId, placement);
+    onEdit();
+  }
+
+  function beginDrag(event: React.PointerEvent) {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const state: { id: string; moved: boolean; target: Target | null } = {
+      id: blockId,
+      moved: false,
+      target: null,
+    };
+    dragRef.current = state;
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (
+        Math.abs(moveEvent.clientX - startX) +
+          Math.abs(moveEvent.clientY - startY) >
+        4
+      ) {
+        state.moved = true;
+        document.body.style.cursor = "grabbing";
+      }
+      if (!state.moved) return;
+      const element = (
+        document.elementFromPoint(moveEvent.clientX, moveEvent.clientY) as
+          | HTMLElement
+          | null
+      )?.closest(".bn-block-outer") as HTMLElement | null;
+      const container = containerRef.current;
+      if (!element || !container) return;
+      const rect = element.getBoundingClientRect();
+      const base = container.getBoundingClientRect();
+      const before = moveEvent.clientY < rect.top + rect.height / 2;
+      state.target = {
+        id: element.getAttribute("data-id") ?? "",
+        placement: before ? "before" : "after",
+      };
+      setDropLine({ top: (before ? rect.top : rect.bottom) - base.top });
+    };
+
+    const onPointerUp = () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      document.body.style.cursor = "";
+      const finished = dragRef.current;
+      dragRef.current = null;
+      setDropLine(null);
+      if (!finished) return;
+      if (!finished.moved) {
+        setMenuOpen(true);
+        return;
+      }
+      if (finished.target && finished.target.id !== finished.id) {
+        move(finished.id, finished.target.id, finished.target.placement);
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp, { once: true });
+  }
+
+  function insertBelow() {
+    const [created] = editor.insertBlocks(
+      [{ type: "paragraph" }],
+      blockId,
+      "after",
+    );
+    editor.setTextCursorPosition(created.id, "start");
+    editor.focus();
+    onEdit();
+  }
+
+  function convert(type: string, level?: number) {
+    if (type === "callout") {
+      editor.updateBlock(blockId, { type: "callout", props: { emoji: "💡" } });
+    } else if (type === "heading") {
+      editor.updateBlock(blockId, {
+        type: "heading",
+        props: { level: level ?? 1 },
+      });
+    } else {
+      editor.updateBlock(blockId, { type });
+    }
+    onEdit();
+    closeMenu();
+  }
+
+  function duplicate() {
+    const block = editor.getBlock(blockId);
+    if (block) {
+      const { id: _id, ...rest } = block;
+      void _id;
+      editor.insertBlocks([rest], blockId, "after");
+    }
+    onEdit();
+    closeMenu();
+  }
+
+  function remove() {
+    editor.removeBlocks([blockId]);
+    onEdit();
+    closeMenu();
+    setPosition(null);
+  }
+
+  return (
+    <>
+      <div
+        className={cn("lm-handle", menuOpen && "is-open")}
+        style={{ top: position.top, left: position.left }}
+        onMouseEnter={() => {
+          if (hideTimer.current) clearTimeout(hideTimer.current);
+        }}
+      >
+        <button
+          type="button"
+          className="lm-handle-btn"
+          title="在下方插入块"
+          onClick={insertBelow}
+        >
+          <Plus size={17} />
+        </button>
+        <button
+          type="button"
+          className="lm-handle-btn"
+          title="拖动排序，点击打开菜单"
+          onPointerDown={beginDrag}
+        >
+          <DotsSixVertical size={17} />
+        </button>
+      </div>
+
+      {dropLine && <div className="lm-drop-line" style={{ top: dropLine.top }} />}
+
+      {menuOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={closeMenu} />
+          <div
+            className="lm-block-menu"
+            style={{
+              top: position.top + 30,
+              left: Math.max(position.left + 24, 0),
+            }}
+          >
+            <button
+              onClick={() => {
+                editor.moveBlocksUp(blockId);
+                onEdit();
+                closeMenu();
+              }}
+            >
+              <ArrowUp size={20} />
+              上移
+            </button>
+            <button
+              onClick={() => {
+                editor.moveBlocksDown(blockId);
+                onEdit();
+                closeMenu();
+              }}
+            >
+              <ArrowDown size={20} />
+              下移
+            </button>
+            <button onClick={duplicate}>
+              <Copy size={20} />
+              复制块
+            </button>
+            <div className="lm-block-menu-sep" />
+            <p className="lm-block-menu-label">转为</p>
+            <div className="lm-block-menu-grid">
+              {CONVERT.map((item) => (
+                <button
+                  key={item.label}
+                  onClick={() => convert(item.type, item.level)}
+                >
+                  {item.icon}
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="lm-block-menu-sep" />
+            <button className="is-danger" onClick={remove}>
+              <Trash size={20} />
+              删除块
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

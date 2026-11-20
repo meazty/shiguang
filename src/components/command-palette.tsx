@@ -1,0 +1,182 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MagnifyingGlass, Plus } from "@/components/ui/icons";
+import { PageIcon } from "@/components/page-icon";
+import type { Page } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type Item =
+  | { kind: "page"; page: Page }
+  | { kind: "create"; title: string };
+
+export function CommandPalette({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Page[]>([]);
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      setResults([]);
+      setActive(0);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as { pages: Page[] };
+        setResults(data.pages);
+        setActive(0);
+      } catch {
+        /* aborted */
+      }
+    }, 120);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [query, open]);
+
+  const items: Item[] = [
+    ...(query.trim()
+      ? [{ kind: "create" as const, title: query.trim() }]
+      : [{ kind: "create" as const, title: "未命名页面" }]),
+    ...results.map((page) => ({ kind: "page" as const, page })),
+  ];
+
+  const create = useCallback(
+    async (title: string) => {
+      const res = await fetch("/api/pages", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      const data = (await res.json()) as { page: Page };
+      onClose();
+      router.push(`/p/${data.page.id}`);
+      router.refresh();
+    },
+    [onClose, router],
+  );
+
+  function choose(item: Item) {
+    if (item.kind === "create") {
+      void create(item.title);
+    } else {
+      onClose();
+      router.push(`/p/${item.page.id}`);
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(i + 1, items.length - 1));
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const item = items[active];
+      if (item) choose(item);
+    }
+  }
+
+  useEffect(() => {
+    const el = listRef.current?.querySelector(`[data-index="${active}"]`);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-[12vh] backdrop-blur-[2px]"
+      onMouseDown={onClose}
+    >
+      <div
+        className="surface w-full max-w-[580px] animate-in overflow-hidden"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+      >
+        <div className="p-2 pb-1">
+          <div className="lm-field-wrap flex h-10 items-center gap-2 rounded-md px-3">
+            <MagnifyingGlass size={16} className="text-faint" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索页面，或输入标题新建…"
+              className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+            />
+            <kbd className="rounded border border-line px-1.5 text-[10px] text-faint">
+              ESC
+            </kbd>
+          </div>
+        </div>
+
+        <div ref={listRef} className="max-h-[46vh] overflow-y-auto p-1.5">
+          {items.map((item, index) => (
+            <button
+              key={item.kind === "page" ? item.page.id : "create"}
+              data-index={index}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(item)}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13.5px]",
+                active === index ? "bg-hover" : "",
+              )}
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-md border border-line text-[12px] text-faint">
+                {item.kind === "create" ? (
+                  <Plus size={16} />
+                ) : (
+                  <PageIcon icon={item.page.icon} size={16} />
+                )}
+              </span>
+              <span className="min-w-0 flex-1 truncate">
+                {item.kind === "create"
+                  ? `新建「${item.title}」`
+                  : item.page.title.trim() || "未命名"}
+              </span>
+              {item.kind === "create" ? (
+                <span className="text-[11px] text-faint">新建</span>
+              ) : (
+                <span className="text-[11px] text-faint">页面</span>
+              )}
+            </button>
+          ))}
+
+          {query && results.length === 0 && (
+            <p className="px-3 py-2 text-[12.5px] text-faint">没有匹配的页面</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

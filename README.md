@@ -1,0 +1,106 @@
+# 拾光 · Gatherlight
+
+一个安静、好看的个人笔记工具。仓库名 `shiguang`，英文名 **Gatherlight**（gather + light）。区块编辑器 + 双链反链 + 每日笔记 + 只读分享，数据存在你自己电脑上的一个 SQLite 文件里。
+
+## 技术栈
+
+- Next.js 16（App Router）+ React 19 + TypeScript
+- BlockNote（ProseMirror）作为区块编辑器内核
+- **斜杠菜单、浮动格式工具栏为自绘组件**，不依赖 BlockNote 的 UI 套件，视觉与设计 token 统一
+- 图标统一使用 Tabler Icons（1.75 描边），集中在 `src/components/ui/icons.tsx`，换套只需改这一个文件
+- 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Fontsource 自托管，按需加载）
+- Tailwind CSS v4 + 自定义设计 token（`canvas / ink / surface / line`）
+- SQLite（Node 内置 `node:sqlite`），没有 ORM、没有原生依赖、没有外部服务
+
+## 快速开始
+
+要求 Node.js ≥ 22.5（内置 `node:sqlite`）。如果本机 `node -v` 还是 16，请先升级（推荐 Node 24 LTS）。
+
+```bash
+pnpm install       # 或 npm install
+pnpm dev           # http://localhost:3210
+```
+
+生产模式：
+
+```bash
+pnpm build
+pnpm start         # http://localhost:3210
+```
+
+## 数据在哪
+
+默认路径：
+
+- Windows：`%LOCALAPPDATA%\Shiguang\shiguang.db`
+- macOS / Linux：`~/.local/share/shiguang/shiguang.db`
+
+备份就是复制这个文件。想放到别处，设置环境变量：
+
+```bash
+SHIGUANG_DB=D:\notes\shiguang.db
+```
+
+> 数据库刻意放在项目目录之外：Next 开发模式会监听项目文件，写库会触发整页刷新。
+
+## 功能
+
+| 功能 | 说明 |
+| --- | --- |
+| 区块编辑 | 标题、列表、待办、引用、代码块、表格，支持拖拽与嵌套 |
+| 块手柄 | 悬停段落左侧出现 ＋ / ⠿：插入块、拖动排序、块菜单（上移下移、复制、转为、删除） |
+| 标注块 | `callout`，带 emoji 的提示块，可用 `/` 菜单或块菜单插入 |
+| 页面树 | 侧边栏多级页面，可折叠、可新建子页面 |
+| 自动保存 | 停止输入 800ms 后写入，右上角显示保存状态 |
+| 双链 / 反链 | `/` 菜单插入「页面链接」，被引用页面底部显示反向链接 |
+| 每日笔记 | 侧边栏「今日笔记」自动创建并打开当天页面 |
+| 只读分享 | 生成 `/s/<token>` 链接，任何人可看，不可编辑 |
+| 评论 | 按段落引用评论，可标记已解决 |
+| 历史版本 | 编辑时每 15 分钟自动存档，最多保留 50 版，可回滚 |
+| 命令面板 | `⌘K` / `Ctrl+K` 搜索页面，或直接输入标题新建 |
+| 暗色模式 | 浅色 / 深色 / 跟随系统，随设置即时切换 |
+| 封面 / 图标 | 6 组渐变封面 + emoji 图标 |
+| 收藏 | 星标页面会出现在侧边栏「收藏」和首页 |
+| 回收站 | 删除先进回收站，可在设置里恢复 |
+| 导出 | 单页导出为 Markdown 文件 |
+| 字数统计 | 顶栏显示保存状态与字数 |
+| 设置 | 主题、界面字体、圆角、页面图标风格、正文字号/字体/页宽、数据文件路径 |
+
+## 快捷键
+
+- `⌘K` / `Ctrl+K`：命令面板
+- `/`：插入区块菜单
+- `⌘↵` / `Ctrl+↵`：发送评论
+
+## 目录结构
+
+```
+src/
+  app/
+    (app)/           # 带侧边栏的主应用（首页、页面、每日笔记）
+    s/[token]/       # 只读分享页，独立布局
+    api/             # 页面、文档、评论、分享、版本、搜索
+  components/
+    editor/          # 页面链接内联节点
+    page/            # 编辑器页、评论、版本、分享、选择器
+    share/           # 只读渲染
+  lib/
+    db.ts            # SQLite 连接与表结构
+    pages.ts         # 数据访问（页面、文档、链接、评论、版本）
+    types.ts
+```
+
+## 脚本
+
+```bash
+node scripts/smoke.mjs   # 接口冒烟测试（需先启动 dev 或 start）
+node scripts/shots.mjs   # 截图（需 Chrome；可用 CHROME_PATH / BASE_URL 覆盖）
+```
+
+## 边界
+
+- 单人本地使用，**没有登录鉴权**。放到公网前请自行加一层认证（例如反向代理 Basic Auth）。
+- 不做实时协同编辑：多人同时编辑同一页时是「后写覆盖」。
+- 评论与分享是"轻团队"能力，没有成员管理、没有块级权限。
+- 块左侧的拖拽手柄已支持（悬停出现，按住 ⠿ 拖动排序），但只支持同级移动。
+- 暂不支持两栏布局、图片上传与实时协同。

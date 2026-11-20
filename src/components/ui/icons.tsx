@@ -1,0 +1,131 @@
+"use client";
+
+import type { ComponentProps } from "react";
+import {
+  IconAdjustmentsHorizontal,
+  IconArrowDown,
+  IconArrowUp,
+  IconBold,
+  IconBulb,
+  IconCalendarEvent,
+  IconCheck,
+  IconChevronDown,
+  IconChevronRight,
+  IconCode,
+  IconCopy,
+  IconDatabase,
+  IconDots,
+  IconDownload,
+  IconFileText,
+  IconGripVertical,
+  IconH1,
+  IconH2,
+  IconHistory,
+  IconHome,
+  IconInfoCircle,
+  IconItalic,
+  IconLink,
+  IconMessageCircle,
+  IconMoon,
+  IconMoodSmile,
+  IconPhoto,
+  IconPlus,
+  IconQuote,
+  IconRotateClockwise,
+  IconSearch,
+  IconSettings,
+  IconShare,
+  IconSquareCheck,
+  IconStar,
+  IconStrikethrough,
+  IconSun,
+  IconTrash,
+  IconTypography,
+  IconUnderline,
+  IconX,
+  type TablerIcon,
+} from "@tabler/icons-react";
+
+type IconProps = ComponentProps<TablerIcon>;
+
+/**
+ * One icon set (Tabler) for the whole app, with a shared stroke weight.
+ * Aliases keep call sites readable and make future set swaps a one-file change.
+ */
+function icon(Component: TablerIcon) {
+  const Wrapped = ({ stroke = 1.75, ...props }: IconProps) => (
+    <Component stroke={stroke} {...props} />
+  );
+  Wrapped.displayName = `Icon(${Component.displayName ?? "tabler"})`;
+  return Wrapped;
+}
+
+export const Home = icon(IconHome);
+export const House = Home;
+export const Search = icon(IconSearch);
+export const MagnifyingGlass = Search;
+export const Plus = icon(IconPlus);
+export const Star = icon(IconStar);
+export const Calendar = icon(IconCalendarEvent);
+export const CalendarDays = Calendar;
+export const CalendarDots = Calendar;
+export const FileText = icon(IconFileText);
+export const Settings = icon(IconSettings);
+export const GearSix = Settings;
+export const ChevronRight = icon(IconChevronRight);
+export const ChevronDown = icon(IconChevronDown);
+export const X = icon(IconX);
+export const Close = X;
+export const Check = icon(IconCheck);
+export const Copy = icon(IconCopy);
+export const Trash = icon(IconTrash);
+export const Trash2 = Trash;
+export const Database = icon(IconDatabase);
+export const Info = icon(IconInfoCircle);
+export const Sliders = icon(IconAdjustmentsHorizontal);
+export const SlidersHorizontal = Sliders;
+export const Type = icon(IconTypography);
+export const TextAa = Type;
+export const TextT = Type;
+export const ArrowUp = icon(IconArrowUp);
+export const ArrowDown = icon(IconArrowDown);
+export const GripVertical = icon(IconGripVertical);
+export const DotsSixVertical = GripVertical;
+export const RotateCcw = icon(IconRotateClockwise);
+export const ArrowCounterClockwise = RotateCcw;
+export const Download = icon(IconDownload);
+export const Link = icon(IconLink);
+export const Link2 = Link;
+export const LinkSimple = Link;
+export const MessageSquare = icon(IconMessageCircle);
+export const Message = MessageSquare;
+export const ChatCircle = MessageSquare;
+export const History = icon(IconHistory);
+export const ClockCounterClockwise = History;
+export const Share2 = icon(IconShare);
+export const Share = Share2;
+export const ShareNetwork = Share2;
+export const Smile = icon(IconMoodSmile);
+export const Smiley = Smile;
+export const Image = icon(IconPhoto);
+export const More = icon(IconDots);
+export const MoreHorizontal = More;
+export const DotsThree = More;
+export const Lightbulb = icon(IconBulb);
+export const Bulb = Lightbulb;
+export const Heading1 = icon(IconH1);
+export const Heading2 = icon(IconH2);
+export const TextHOne = Heading1;
+export const TextHTwo = Heading2;
+export const Quote = icon(IconQuote);
+export const Quotes = Quote;
+export const CheckSquare = icon(IconSquareCheck);
+export const SquareCheck = CheckSquare;
+export const Bold = icon(IconBold);
+export const Italic = icon(IconItalic);
+export const Underline = icon(IconUnderline);
+export const Strikethrough = icon(IconStrikethrough);
+export const Code2 = icon(IconCode);
+export const Code = Code2;
+export const Moon = icon(IconMoon);
+export const Sun = icon(IconSun);

@@ -1,0 +1,761 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  BlockNoteSchema,
+  defaultBlockSpecs,
+  defaultInlineContentSpecs,
+  type Block as DefaultBlock,
+  type PartialBlock,
+} from "@blocknote/core";
+import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
+import { zh } from "@blocknote/core/locales";
+import {
+  FormattingToolbarController,
+  SuggestionMenuController,
+  getDefaultReactSlashMenuItems,
+  useCreateBlockNote,
+  useEditorChange,
+} from "@blocknote/react";
+import { LumenSlashMenu } from "@/components/editor/slash-menu";
+import { LumenFormattingToolbar } from "@/components/editor/formatting-toolbar";
+import { Callout } from "@/components/editor/callout";
+import { BlockHandle } from "@/components/editor/block-handle";
+import { PageIcon } from "@/components/page-icon";
+import { ChevronRight } from "@/components/ui/icons";
+import {
+  ChatCircle,
+  ClockCounterClockwise,
+  Copy,
+  DotsThree,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Lightbulb,
+  LinkSimple,
+  MagnifyingGlass,
+  ShareNetwork,
+  Smiley,
+  Star,
+  Trash,
+} from "@/components/ui/icons";
+import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
+import { loadSettings } from "@/lib/settings";
+import { PageLink } from "@/components/editor/page-link";
+import { CommentsPanel } from "@/components/page/comments-panel";
+import { ShareDialog } from "@/components/page/share-dialog";
+import { VersionsDialog } from "@/components/page/versions-dialog";
+import {
+  COVERS,
+  CoverPicker,
+  IconPicker,
+  PagePicker,
+} from "@/components/page/pickers";
+import type { Backlink, Page } from "@/lib/types";
+import { cn, relativeTime } from "@/lib/utils";
+
+const schema = BlockNoteSchema.create({
+  blockSpecs: {
+    ...defaultBlockSpecs,
+    callout: Callout(),
+  },
+  inlineContentSpecs: {
+    ...defaultInlineContentSpecs,
+    pageLink: PageLink,
+  },
+});
+
+type SaveStatus = "saved" | "saving" | "dirty" | "error";
+
+export type PageViewData = {
+  page: Page;
+  doc: string | null;
+  ancestors: Page[];
+  backlinks: Backlink[];
+  openComments: number;
+};
+
+function parseDoc(doc: string | null): PartialBlock[] | undefined {
+  if (!doc) return undefined;
+  try {
+    const parsed = JSON.parse(doc) as unknown;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed as PartialBlock[];
+    }
+  } catch {
+    /* corrupt doc: start empty */
+  }
+  return undefined;
+}
+
+function blockText(block: unknown): string {
+  const parts: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const n = node as { text?: string; content?: unknown[]; children?: unknown[] };
+    if (typeof n.text === "string") parts.push(n.text);
+    n.content?.forEach(walk);
+    n.children?.forEach(walk);
+  };
+  walk(block);
+  return parts.join(" ").trim();
+}
+
+function documentStats(blocks: unknown): { chars: number; words: number } {
+  let text = "";
+  const walk = (node: unknown) => {
+    if (!node) return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (typeof node !== "object") return;
+    const n = node as { text?: string; content?: unknown[]; children?: unknown[] };
+    if (typeof n.text === "string") text += n.text;
+    n.content?.forEach(walk);
+    n.children?.forEach(walk);
+  };
+  walk(blocks);
+  const clean = text.replace(/\s+/g, "");
+  const cjk = (clean.match(/[\u4e00-\u9fa5]/g) ?? []).length;
+  const latin = (text.match(/[a-zA-Z0-9]+/g) ?? []).length;
+  return { chars: clean.length, words: cjk + latin };
+}
+
+export function PageView({ data }: { data: PageViewData }) {
+  const { page, ancestors, backlinks } = data;
+  const router = useRouter();
+
+  const [title, setTitle] = useState(page.title);
+  const [icon, setIcon] = useState(page.icon);
+  const [cover, setCover] = useState(page.cover);
+  const [pinned, setPinned] = useState(page.pinned);
+  const [status, setStatus] = useState<SaveStatus>("saved");
+  const [dark, setDark] = useState(false);
+  const [stats, setStats] = useState(() => documentStats(parseDoc(data.doc)));
+  const [showStats, setShowStats] = useState(true);
+
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreQuery, setMoreQuery] = useState("");
+  const [anchor, setAnchor] = useState<{ blockId: string | null; text: string } | null>(
+    null,
+  );
+
+  const editor = useCreateBlockNote({
+    schema,
+    initialContent: parseDoc(data.doc),
+    dictionary: {
+      ...zh,
+      placeholders: {
+        ...zh.placeholders,
+        default: "输入文字，或按 / 唤起命令…",
+      },
+    },
+  });
+
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const editorWrapRef = useRef<HTMLDivElement>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirtyRef = useRef(false);
+  const mounted = useRef(false);
+  /** Only persist after the user actually touches the document. */
+  const userEdited = useRef(false);
+  const lastSaved = useRef<string>(data.doc ?? "");
+
+  /* ------------------------------ theme ------------------------------ */
+  useEffect(() => {
+    const sync = () =>
+      setDark(document.documentElement.classList.contains("dark"));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  /* --------------------------- preferences --------------------------- */
+  useEffect(() => {
+    const sync = () => setShowStats(loadSettings().showStats);
+    sync();
+    window.addEventListener("lumen:settings", sync);
+    return () => window.removeEventListener("lumen:settings", sync);
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      const element = editor.domElement;
+      if (element) {
+        element.setAttribute("spellcheck", String(loadSettings().spellcheck));
+      }
+    };
+    sync();
+    window.addEventListener("lumen:settings", sync);
+    return () => window.removeEventListener("lumen:settings", sync);
+  }, [editor]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        setMoreQuery("");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
+
+  /* --------------------------- title sizing -------------------------- */
+  const resizeTitle = useCallback(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  useEffect(() => {
+    resizeTitle();
+  }, [resizeTitle, title]);
+
+  /* ------------------------------ saving ----------------------------- */
+  const saveDoc = useCallback(async () => {
+    const json = JSON.stringify(editor.document);
+    if (json === lastSaved.current) {
+      setStatus("saved");
+      return;
+    }
+    setStatus("saving");
+    try {
+      const res = await fetch(`/api/pages/${page.id}/doc`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ doc: editor.document }),
+      });
+      if (!res.ok) throw new Error("save failed");
+      lastSaved.current = json;
+      dirtyRef.current = false;
+      setStatus("saved");
+    } catch {
+      setStatus("error");
+    }
+  }, [editor, page.id]);
+
+  useEditorChange(() => {
+    setStats(documentStats(editor.document));
+    if (!mounted.current || !userEdited.current) return;
+    dirtyRef.current = true;
+    setStatus("dirty");
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void saveDoc(), 800);
+  }, editor);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (dirtyRef.current) {
+        void fetch(`/api/pages/${page.id}/doc`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ doc: editor.document }),
+          keepalive: true,
+        });
+      }
+    };
+  }, [editor, page.id]);
+
+  /* ------------------------------ page -------------------------------- */
+  const patchPage = useCallback(
+    async (patch: Record<string, unknown>) => {
+      await fetch(`/api/pages/${page.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+    },
+    [page.id],
+  );
+
+  function onTitleChange(value: string) {
+    setTitle(value);
+    if (titleTimer.current) clearTimeout(titleTimer.current);
+    titleTimer.current = setTimeout(async () => {
+      await patchPage({ title: value });
+      router.refresh();
+    }, 450);
+  }
+
+  async function onArchive() {
+    setMoreOpen(false);
+    await patchPage({ archived: true });
+    router.push("/");
+    router.refresh();
+  }
+
+  async function onToggleFavorite() {
+    const next = !pinned;
+    setPinned(next);
+    setMoreOpen(false);
+    await patchPage({ pinned: next });
+    router.refresh();
+  }
+
+  async function onCopyLink() {
+    setMoreOpen(false);
+    await navigator.clipboard.writeText(
+      `${window.location.origin}/p/${page.id}`,
+    );
+  }
+
+  function onExportMarkdown() {
+    setMoreOpen(false);
+    const markdown = blocksToMarkdown(editor.document);
+    downloadMarkdown(title || "未命名", markdown || `# ${title}`);
+  }
+
+  function onInsertPageLink(target: Page) {
+    editor.insertInlineContent([
+      {
+        type: "pageLink",
+        props: { pageId: target.id, title: target.title.trim() || "未命名" },
+      },
+      " ",
+    ]);
+    userEdited.current = true;
+    editor.focus();
+    void saveDoc();
+  }
+
+  function openComments() {
+    try {
+      const block = editor.getTextCursorPosition().block;
+      setAnchor({ blockId: block.id, text: blockText(block) });
+    } catch {
+      setAnchor({ blockId: null, text: "" });
+    }
+    setCommentsOpen(true);
+  }
+
+  function onRestored(doc: string) {
+    const blocks = parseDoc(doc);
+    if (!blocks) return;
+    editor.replaceBlocks(
+      editor.document as unknown as DefaultBlock[],
+      blocks as unknown as DefaultBlock[],
+    );
+    void saveDoc();
+  }
+
+  const statusLabel =
+    status === "saving"
+      ? "保存中…"
+      : status === "dirty"
+        ? "未保存"
+        : status === "error"
+          ? "保存失败"
+          : "已保存";
+
+  const pageMenu = [
+    {
+      icon: <Star size={20} />,
+      label: pinned ? "取消收藏" : "收藏页面",
+      onClick: onToggleFavorite,
+    },
+    {
+      icon: <Copy size={20} />,
+      label: "复制链接",
+      onClick: onCopyLink,
+    },
+    {
+      icon: <LinkSimple size={20} />,
+      label: "链接到页面",
+      onClick: () => {
+        setMoreOpen(false);
+        setLinkPickerOpen(true);
+      },
+    },
+    {
+      icon: <Download size={20} />,
+      label: "导出 Markdown",
+      meta: ".md",
+      onClick: onExportMarkdown,
+    },
+    {
+      icon: <ImageIcon size={20} />,
+      label: "封面",
+      separatorBefore: true,
+      onClick: () => {
+        setMoreOpen(false);
+        setCoverPickerOpen(true);
+      },
+    },
+    {
+      icon: <Smiley size={20} />,
+      label: "图标",
+      onClick: () => {
+        setMoreOpen(false);
+        setIconPickerOpen(true);
+      },
+    },
+    {
+      icon: <Trash size={20} />,
+      label: "移到回收站",
+      danger: true,
+      separatorBefore: true,
+      onClick: onArchive,
+    },
+  ];
+
+  return (
+    <div className="relative">
+      <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-3 backdrop-blur-md">
+        <div className="flex min-w-0 items-center gap-0.5 text-[12.5px] text-faint">
+          {ancestors.map((ancestor) => (
+            <span key={ancestor.id} className="flex min-w-0 items-center gap-0.5">
+              <Link
+                href={`/p/${ancestor.id}`}
+                className="max-w-[150px] truncate rounded-[4px] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+              >
+                {ancestor.title.trim() || "未命名"}
+              </Link>
+              <ChevronRight size={11} className="shrink-0" />
+            </span>
+          ))}
+          <span className="max-w-[220px] truncate rounded-[4px] px-1.5 py-1 text-muted">
+            {title.trim() || "未命名"}
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          <span
+            className={cn(
+              "mr-1.5 hidden text-[11.5px] tabular-nums sm:inline",
+              status === "error" ? "text-danger" : "text-faint",
+            )}
+          >
+            {statusLabel}
+            {showStats ? ` · ${stats.words} 字` : null}
+          </span>
+          <IconButton
+            title={pinned ? "取消收藏" : "收藏"}
+            onClick={onToggleFavorite}
+          >
+            <Star
+              size={15}
+              className={cn(pinned && "fill-[#DFAB01] text-[#DFAB01]")}
+            />
+          </IconButton>
+          <IconButton title="评论" onClick={openComments} badge={data.openComments}>
+            <ChatCircle size={17} />
+          </IconButton>
+          <IconButton title="历史版本" onClick={() => setVersionsOpen(true)}>
+            <ClockCounterClockwise size={17} />
+          </IconButton>
+          <IconButton title="分享" onClick={() => setShareOpen(true)}>
+            <ShareNetwork size={17} />
+          </IconButton>
+          <div className="relative">
+            <IconButton
+              title="更多"
+              onClick={() => setMoreOpen((value) => !value)}
+            >
+              <DotsThree size={17} />
+            </IconButton>
+            {moreOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setMoreQuery("");
+                  }}
+                />
+                <div className="lm-popover absolute right-0 top-8">
+                  <div className="lm-popover-search">
+                    <MagnifyingGlass size={16} />
+                    <input
+                      autoFocus
+                      value={moreQuery}
+                      onChange={(event) => setMoreQuery(event.target.value)}
+                      placeholder="搜索操作…"
+                    />
+                  </div>
+                  {pageMenu
+                    .filter(
+                      (item) =>
+                        !moreQuery.trim() ||
+                        item.label
+                          .toLowerCase()
+                          .includes(moreQuery.trim().toLowerCase()),
+                    )
+                    .map((item) => (
+                      <div key={item.label}>
+                        {item.separatorBefore && (
+                          <div className="lm-popover-sep" />
+                        )}
+                        <button
+                          className={`lm-popover-item${item.danger ? " is-danger" : ""}`}
+                          onClick={item.onClick}
+                        >
+                          <span className="lm-popover-icon">{item.icon}</span>
+                          <span className="lm-popover-label">{item.label}</span>
+                          {item.meta && (
+                            <span className="lm-popover-meta">{item.meta}</span>
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  {pageMenu.every(
+                    (item) =>
+                      moreQuery.trim() &&
+                      !item.label
+                        .toLowerCase()
+                        .includes(moreQuery.trim().toLowerCase()),
+                  ) && <div className="lm-popover-empty">没有匹配的操作</div>}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div
+        className="w-full transition-[padding] duration-200"
+        style={{ paddingRight: commentsOpen ? 340 : 0 }}
+      >
+        <div className="page-shell mx-auto w-full px-6 pb-44 pt-2 md:px-12">
+        {cover && COVERS[cover] && (
+          <div
+            className="mb-7 h-[180px] w-full rounded-lg"
+            style={{ background: COVERS[cover] }}
+          />
+        )}
+
+        <div className="group/icon relative -mb-1 h-12">
+          <button
+            onClick={() => setIconPickerOpen(true)}
+            className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
+            title="设置图标"
+          >
+            {icon ?? (
+              <Smiley
+                size={26}
+                className="text-faint opacity-0 transition-opacity group-hover/icon:opacity-100"
+              />
+            )}
+          </button>
+        </div>
+
+        <textarea
+          ref={titleRef}
+          value={title}
+          rows={1}
+          onChange={(e) => onTitleChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              editor.focus();
+            }
+          }}
+          placeholder="未命名"
+          className="page-title w-full resize-none overflow-hidden bg-transparent text-[40px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60"
+        />
+
+        <div
+          ref={editorWrapRef}
+          className="lumen-editor relative mt-3"
+          onKeyDownCapture={() => {
+            userEdited.current = true;
+          }}
+          onPointerDownCapture={() => {
+            userEdited.current = true;
+          }}
+        >
+          <BlockNoteView
+            editor={editor}
+            theme={dark ? "dark" : "light"}
+            formattingToolbar={false}
+            linkToolbar={false}
+            slashMenu={false}
+            sideMenu={false}
+            filePanel={false}
+            tableHandles={false}
+            emojiPicker={false}
+            comments={false}
+            attributionTooltip={false}
+          >
+            <FormattingToolbarController
+              formattingToolbar={LumenFormattingToolbar}
+            />
+            <SuggestionMenuController
+              triggerCharacter="/"
+              suggestionMenuComponent={LumenSlashMenu}
+              getItems={async (query) => {
+                const defaults =
+                  getDefaultReactSlashMenuItems(editor) as Array<
+                    ReturnType<typeof getDefaultReactSlashMenuItems>[number]
+                  >;
+                const custom = {
+                  title: "页面链接",
+                  subtext: "链接到另一篇笔记",
+                  aliases: ["link", "page", "链接", "页面"],
+                  group: "插入",
+                  icon: <LinkSimple size={16} />,
+                  onItemClick: () => setLinkPickerOpen(true),
+                };
+                const calloutItem = {
+                  title: "标注",
+                  subtext: "带图标的提示块",
+                  aliases: ["callout", "标注", "提示", "note"],
+                  group: "插入",
+                  icon: <Lightbulb size={16} />,
+                  onItemClick: () => {
+                    const block = editor.getTextCursorPosition().block;
+                    const [created] = editor.insertBlocks(
+                      [{ type: "callout" }],
+                      block,
+                      "after",
+                    );
+                    editor.setTextCursorPosition(created.id, "start");
+                    editor.focus();
+                  },
+                };
+                const all = [custom, calloutItem, ...defaults];
+                const q = query.trim().toLowerCase();
+                if (!q) return all;
+                return all.filter(
+                  (item) =>
+                    item.title.toLowerCase().includes(q) ||
+                    item.aliases?.some((alias: string) =>
+                      alias.toLowerCase().includes(q),
+                    ),
+                );
+              }}
+            />
+          </BlockNoteView>
+          <BlockHandle
+            editor={editor}
+            containerRef={editorWrapRef}
+            onEdit={() => {
+              userEdited.current = true;
+              setStatus("dirty");
+              void saveDoc();
+            }}
+          />
+        </div>
+
+        {backlinks.length > 0 && (
+          <div className="mt-14 border-t border-line pt-5">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
+              反向链接
+            </h3>
+            <div className="mt-2.5 space-y-1">
+              {backlinks.map((backlink) => (
+                <Link
+                  key={backlink.id}
+                  href={`/p/${backlink.id}`}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                >
+                  <span className="flex w-[20px] shrink-0 justify-center">
+                    <PageIcon icon={backlink.icon} size={15} />
+                  </span>
+                  <span className="truncate">
+                    {backlink.title.trim() || "未命名"}
+                  </span>
+                  <span className="ml-auto shrink-0 text-[11px] text-faint">
+                    {relativeTime(backlink.updatedAt)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+        </div>
+      </div>
+
+      <PagePicker
+        open={linkPickerOpen}
+        onClose={() => setLinkPickerOpen(false)}
+        onSelect={onInsertPageLink}
+        excludeId={page.id}
+      />
+      <CoverPicker
+        open={coverPickerOpen}
+        onClose={() => setCoverPickerOpen(false)}
+        value={cover}
+        onChange={(next) => {
+          setCover(next);
+          void patchPage({ cover: next });
+          router.refresh();
+        }}
+      />
+      <IconPicker
+        open={iconPickerOpen}
+        onClose={() => setIconPickerOpen(false)}
+        onChange={(next) => {
+          setIcon(next);
+          void patchPage({ icon: next });
+          router.refresh();
+        }}
+      />
+      <ShareDialog
+        pageId={page.id}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
+      <VersionsDialog
+        pageId={page.id}
+        open={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        onRestored={onRestored}
+      />
+      <CommentsPanel
+        pageId={page.id}
+        open={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+        anchor={anchor}
+      />
+    </div>
+  );
+}
+
+
+function IconButton({
+  title,
+  onClick,
+  children,
+  badge,
+}: {
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  badge?: number;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className="relative flex h-7 w-7 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink"
+    >
+      {children}
+      {badge ? (
+        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium text-white">
+          {badge}
+        </span>
+      ) : null}
+    </button>
+  );
+}
