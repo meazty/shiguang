@@ -485,7 +485,7 @@ export function Sidebar({
                 }
               />
             }
-            label={menu.page.pinned ? "取消最爱" : "添加到最爱"}
+            label={menu.page.pinned ? "取消收藏" : "收藏页面"}
             onClick={() => {
               void patchPage(menu.page.id, { pinned: !menu.page.pinned });
               setMenu(null);
