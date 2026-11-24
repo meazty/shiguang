@@ -30,6 +30,8 @@ import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { ChevronRight } from "@/components/ui/icons";
 import {
   ChatCircle,
+  ArrowUp,
+  Clock,
   ClockCounterClockwise,
   Columns as ColumnsIcon,
   Copy,
@@ -248,6 +250,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [showStats, setShowStats] = useState(true);
 
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -555,6 +558,43 @@ export function PageView({ data }: { data: PageViewData }) {
           ? "保存失败"
           : "已保存";
 
+  async function onDuplicate() {
+    const response = await fetch(`/api/pages/${page.id}/duplicate`, {
+      method: "POST",
+    });
+    if (!response.ok) return;
+    const data = (await response.json()) as { page?: Page };
+    if (data.page?.id) {
+      router.push(`/p/${data.page.id}`);
+      router.refresh();
+    }
+  }
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod) return;
+      const key = event.key.toLowerCase();
+      if (!event.shiftKey && !event.altKey && key === "d") {
+        event.preventDefault();
+        setMoreOpen(false);
+        void onDuplicate();
+      } else if (event.shiftKey && key === "p") {
+        event.preventDefault();
+        setMoreOpen(false);
+        setMoveOpen(true);
+      } else if (event.altKey && key === "l") {
+        event.preventDefault();
+        setMoreOpen(false);
+        onCopyLink();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moreOpen]);
+
   const pageMenu = [
     {
       icon: <Star size={20} />,
@@ -562,22 +602,46 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: onToggleFavorite,
     },
     {
-      icon: <Copy size={20} />,
-      label: "复制链接",
-      onClick: onCopyLink,
-    },
-    {
       icon: <LinkSimple size={20} />,
-      label: "链接到页面",
+      label: "复制链接",
+      meta: "Ctrl+Alt+L",
+      separatorBefore: true,
       onClick: () => {
         setMoreOpen(false);
-        setLinkPickerOpen(true);
+        onCopyLink();
+      },
+    },
+    {
+      icon: <Copy size={20} />,
+      label: "创建副本",
+      meta: "Ctrl+D",
+      onClick: () => {
+        setMoreOpen(false);
+        void onDuplicate();
+      },
+    },
+    {
+      icon: <ArrowUp size={20} />,
+      label: "移动到",
+      meta: "Ctrl+⇧+P",
+      onClick: () => {
+        setMoreOpen(false);
+        setMoveOpen(true);
+      },
+    },
+    {
+      icon: <ClockCounterClockwise size={20} />,
+      label: "版本历史",
+      onClick: () => {
+        setMoreOpen(false);
+        setVersionsOpen(true);
       },
     },
     {
       icon: <Download size={20} />,
       label: "导出 Markdown",
       meta: ".md",
+      separatorBefore: true,
       onClick: onExportMarkdown,
     },
     {
@@ -595,6 +659,14 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: () => {
         setMoreOpen(false);
         setIconPickerOpen(true);
+      },
+    },
+    {
+      icon: <LinkSimple size={20} />,
+      label: "链接到页面",
+      onClick: () => {
+        setMoreOpen(false);
+        setLinkPickerOpen(true);
       },
     },
     {
@@ -681,7 +753,7 @@ export function PageView({ data }: { data: PageViewData }) {
                     setMoreQuery("");
                   }}
                 />
-                <div className="lm-popover absolute right-0 top-8">
+                <div className="lm-popover absolute right-0 top-8" style={{ width: 265 }}>
                   <div className="lm-popover-search">
                     <MagnifyingGlass size={16} />
                     <input
@@ -723,6 +795,20 @@ export function PageView({ data }: { data: PageViewData }) {
                         .toLowerCase()
                         .includes(moreQuery.trim().toLowerCase()),
                   ) && <div className="lm-popover-empty">没有匹配的操作</div>}
+                  <div className="lm-popover-sep" />
+                  <div className="lm-popover-foot">
+                    <p className="lm-popover-foot-label">上次编辑日期</p>
+                    <div className="lm-popover-foot-row">
+                      <span className="lm-popover-avatar">拾</span>
+                      <span>我</span>
+                    </div>
+                    <p className="lm-popover-foot-date">
+                      {new Date(page.updatedAt).toLocaleString("zh-CN", {
+                        dateStyle: "long",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  </div>
                 </div>
               </>
             )}
