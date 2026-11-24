@@ -211,7 +211,7 @@ export function Sidebar({
 
   function openMenu(page: Page, trigger: HTMLElement) {
     const rect = trigger.getBoundingClientRect();
-    const width = 268;
+    const width = 340;
     let left = rect.right + 8;
     if (left + width + 16 > window.innerWidth) {
       left = Math.max(16, rect.left - width - 8);
@@ -471,15 +471,15 @@ export function Sidebar({
             position: "fixed",
             left: menu.left,
             top: menu.top,
-            width: 268,
+            width: 340,
           }}
         >
           <p className="lm-popover-heading">页面</p>
           <PageMenuItem
             icon={
               <Star
-                size={20}
-                stroke={1.5}
+                size={18}
+                stroke={1.6}
                 className={
                   menu.page.pinned ? "fill-current text-[#DFAB01]" : undefined
                 }
@@ -493,7 +493,7 @@ export function Sidebar({
           />
           <div className="lm-popover-sep" />
           <PageMenuItem
-            icon={<LinkIcon size={20} stroke={1.5} />}
+            icon={<LinkIcon size={18} stroke={1.6} />}
             label="拷贝链接"
             onClick={() => {
               void copyLink(menu.page.id);
@@ -501,7 +501,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Copy size={20} stroke={1.5} />}
+            icon={<Copy size={18} stroke={1.6} />}
             label="创建副本"
             shortcut="Ctrl+D"
             onClick={() => {
@@ -510,7 +510,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Type size={20} stroke={1.5} />}
+            icon={<Type size={18} stroke={1.6} />}
             label="重命名"
             shortcut="Ctrl+⇧+R"
             onClick={() => {
@@ -519,7 +519,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<ArrowUp size={20} stroke={1.5} />}
+            icon={<ArrowUp size={18} stroke={1.6} />}
             label="移动到"
             shortcut="Ctrl+⇧+P"
             onClick={() => {
@@ -528,7 +528,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Trash size={20} stroke={1.5} />}
+            icon={<Trash size={18} stroke={1.6} />}
             label="移至垃圾箱"
             danger
             onClick={() => {
@@ -540,7 +540,7 @@ export function Sidebar({
           />
           <div className="lm-popover-sep" />
           <PageMenuItem
-            icon={<ArrowUpRight size={20} stroke={1.5} />}
+            icon={<ArrowUpRight size={18} stroke={1.6} />}
             label="在新标签页中打开"
             shortcut="Ctrl+⇧+↩"
             onClick={() => {
