@@ -4,6 +4,7 @@ export type Page = {
   title: string;
   icon: string | null;
   cover: string | null;
+  coverY: number;
   position: string;
   pinned: boolean;
   createdAt: string;

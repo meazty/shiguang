@@ -10,6 +10,7 @@ function asPage(row: DbRow): Page {
     title: String(row.title ?? ""),
     icon: row.icon ? String(row.icon) : null,
     cover: row.cover ? String(row.cover) : null,
+    coverY: Number(row.cover_y ?? 50),
     position: String(row.position),
     pinned: Number(row.pinned) === 1,
     createdAt: String(row.created_at),
@@ -88,6 +89,7 @@ export function updatePage(
     title?: string;
     icon?: string | null;
     cover?: string | null;
+    coverY?: number;
     parentId?: string | null;
     pinned?: boolean;
   },
@@ -106,6 +108,10 @@ export function updatePage(
   if (patch.cover !== undefined) {
     sets.push("cover = ?");
     values.push(patch.cover);
+  }
+  if (patch.coverY !== undefined) {
+    sets.push("cover_y = ?");
+    values.push(Math.max(0, Math.min(100, Math.round(patch.coverY))));
   }
   if (patch.parentId !== undefined) {
     sets.push("parent_id = ?", "position = ?");

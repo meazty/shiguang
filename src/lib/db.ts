@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS pages (
   title       TEXT NOT NULL DEFAULT '',
   icon        TEXT,
   cover       TEXT,
+  cover_y     INTEGER NOT NULL DEFAULT 50,
   position    TEXT NOT NULL,
   pinned      INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL,
@@ -155,12 +156,22 @@ CREATE TABLE IF NOT EXISTS meta (
 );
 `;
 
+function migrate(db: DatabaseSync): void {
+  const columns = db
+    .prepare("PRAGMA table_info(pages)")
+    .all() as Array<{ name?: string }>;
+  if (!columns.some((column) => column.name === "cover_y")) {
+    db.exec("ALTER TABLE pages ADD COLUMN cover_y INTEGER NOT NULL DEFAULT 50");
+  }
+}
+
 function open(): DatabaseSync {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const db = new DatabaseSync(DB_PATH);
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

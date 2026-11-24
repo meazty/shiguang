@@ -54,6 +54,7 @@ import {
   COVERS,
   CoverPicker,
   coverStyle,
+  isImageCover,
   IconPicker,
   PagePicker,
 } from "@/components/page/pickers";
@@ -232,6 +233,12 @@ export function PageView({ data }: { data: PageViewData }) {
   const [title, setTitle] = useState(page.title);
   const [icon, setIcon] = useState(page.icon);
   const [cover, setCover] = useState(page.cover);
+  const [coverY, setCoverY] = useState(page.coverY ?? 50);
+  const coverDrag = useRef<{
+    startY: number;
+    startPos: number;
+    height: number;
+  } | null>(null);
   const [pinned, setPinned] = useState(page.pinned);
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [dark, setDark] = useState(false);
@@ -729,8 +736,41 @@ export function PageView({ data }: { data: PageViewData }) {
       >
         {cover && (
           <div
-            className="group/cover relative h-[140px] w-full md:h-[190px]"
-            style={coverStyle(cover)}
+            className={cn(
+              "group/cover relative h-[180px] w-full md:h-[240px]",
+              isImageCover(cover) && "cursor-grab active:cursor-grabbing",
+            )}
+            style={{
+              ...coverStyle(cover),
+              backgroundPosition: isImageCover(cover)
+                ? `50% ${coverY}%`
+                : undefined,
+            }}
+            onPointerDown={(event) => {
+              if (!isImageCover(cover)) return;
+              if ((event.target as HTMLElement).closest("button")) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              coverDrag.current = {
+                startY: event.clientY,
+                startPos: coverY,
+                height: rect.height,
+              };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              const drag = coverDrag.current;
+              if (!drag) return;
+              const delta = ((event.clientY - drag.startY) / drag.height) * 100;
+              setCoverY(
+                Math.min(100, Math.max(0, Math.round(drag.startPos - delta))),
+              );
+            }}
+            onPointerUp={() => {
+              if (!coverDrag.current) return;
+              coverDrag.current = null;
+              void patchPage({ coverY });
+              router.refresh();
+            }}
           >
             <div className="absolute bottom-2.5 right-3 flex gap-1.5 opacity-0 transition-opacity group-hover/cover:opacity-100">
               <button
@@ -996,7 +1036,8 @@ export function PageView({ data }: { data: PageViewData }) {
         value={cover}
         onChange={(next) => {
           setCover(next);
-          void patchPage({ cover: next });
+          setCoverY(50);
+          void patchPage({ cover: next, coverY: 50 });
           router.refresh();
         }}
       />

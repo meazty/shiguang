@@ -24,6 +24,7 @@ export async function PATCH(request: Request, { params }: Params) {
     title?: string;
     icon?: string | null;
     cover?: string | null;
+    coverY?: number;
     parentId?: string | null;
     pinned?: boolean;
     archived?: boolean;

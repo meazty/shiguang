@@ -36,6 +36,11 @@ const COVER_NAMES: Record<string, string> = {
   fog: "晨雾",
 };
 
+export function isImageCover(value: string | null): value is string {
+  if (!value) return false;
+  return !COVERS[value] && !value.startsWith("linear-gradient(");
+}
+
 export function coverStyle(value: string): React.CSSProperties {
   if (COVERS[value]) return { background: COVERS[value] };
   if (value.startsWith("linear-gradient(")) return { background: value };
@@ -220,6 +225,7 @@ export function CoverPicker({
       </div>
 
       <div className="mt-5 flex items-center gap-4">
+        <span className="text-[11.5px] text-faint">图片封面可上下拖动调整位置</span>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}

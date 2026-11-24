@@ -110,3 +110,9 @@
 - 修复：在编辑器捕获阶段接管 paste，优先用 text/plain 走 `tryParseMarkdownToBlocks`，再用 `repairMarkdownBlocks` 把残留的标题/列表/任务/引用/围栏转成真正的块；导入 Markdown 同样走这一步。
 
 - 存量修复：已用 scripts/repair-page.ts 把页面「ddddffdfd」里 17 个残留段落与 2 个围栏段落原位转成 20 个列表项、1 个代码块，内容未改动。
+
+### [x] 11. 封面增强
+
+- 图片封面：拖动封面可上下调整取景，松手后写入 pages.cover_y（0–100），刷新后保持；预设渐变/纯色封面不受影响。
+- 高度：桌面 190 → 240px，移动 140 → 180px。
+- 数据：pages 新增 cover_y INTEGER NOT NULL DEFAULT 50，open() 里用 PRAGMA table_info 做一次 ALTER TABLE 兼容老库。
