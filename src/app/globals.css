@@ -1278,3 +1278,19 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.lm-table-selected {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid rgba(35, 131, 226, 0.4);
+  border-radius: 2px;
+  background: rgba(35, 131, 226, 0.12);
+  pointer-events: none;
+}
+
+.lm-table-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--lm-border);
+}

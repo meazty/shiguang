@@ -71,8 +71,8 @@
 - 目标：光标在单元格内时出现小工具条，支持「向右合并」「向下合并」「拆分」。
 - 方向：DOM 里定位当前 `td` 的 row/col，读取 `editor.getBlock(tableId).content`，直接改写 `rows[].cells` 的 colspan/rowspan 与内容，再 `updateBlock`；有跨行跨列的复杂表格先禁用合并，提示先拆分。
 - 落点：新增 `src/components/editor/table-tools.tsx`、`src/components/page/page-view.tsx`。
-- 实现：`src/components/editor/table-tools.tsx`，鼠标停在单元格上时在表格下方浮出「右并 / 下并 / 拆分」；直接改写 `rows[].cells` 的 `colspan`/`rowspan` 与内容，再 `updateBlock`，BlockNote 会按 span 渲染。
-- 限制：不支持跨行合并后的拆分；不能整行/整列一次合并；表格已有跨行单元格时禁用合并（避免错位），提示先拆分。测试脚本 `scripts/table-toolbar-test.mjs`。
+- 实现：`src/components/editor/table-tools.tsx`。拖选或 Shift+点选多个单元格后，在表格右侧浮出菜单：合并 / 拆分 / 插入行 / 插入列。直接改写 `rows[].cells` 的 `colspan`/`rowspan` 与内容，再 `updateBlock`。
+- 限制：跨行（rowspan）单元格的拆分暂未实现；插入的行/列固定插在选区之后；表格已有跨行单元格时禁用合并/插入，避免列错位。测试脚本 `scripts/table-select-test.mjs`。
 
 ### [x] 8. 代码高亮
 
