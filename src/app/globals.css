@@ -1283,7 +1283,7 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   position: absolute;
   z-index: 4;
   border: 1px solid rgba(35, 131, 226, 0.4);
-  border-radius: 2px;
+  border-radius: 0;
   background: rgba(35, 131, 226, 0.12);
   pointer-events: none;
 }
