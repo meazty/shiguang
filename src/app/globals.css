@@ -1294,3 +1294,9 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   margin: 0 3px;
   background: var(--lm-border);
 }
+
+/* selecting table cells should not pop the text formatting toolbar */
+html[data-table-selecting="1"] .lm-toolbar,
+html[data-table-selecting="1"] .bn-formatting-toolbar {
+  display: none !important;
+}

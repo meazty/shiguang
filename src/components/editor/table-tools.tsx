@@ -367,6 +367,18 @@ export function TableTools({
       dragging.current = false;
     };
 
+    const onSelectionChange = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      const node = sel.anchorNode;
+      if (!node) return;
+      const element =
+        node instanceof HTMLElement ? node : node.parentElement;
+      if (element?.closest("td,th")) return;
+      setSelection(null);
+      anchor.current = null;
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setSelection(null);
@@ -379,6 +391,7 @@ export function TableTools({
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -499,6 +512,18 @@ export function TableTools({
     });
   }
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const multi =
+      selection &&
+      (selection.rect.r2 > selection.rect.r1 ||
+        selection.rect.c2 > selection.rect.c1);
+    if (multi) root.dataset.tableSelecting = "1";
+    else delete root.dataset.tableSelecting;
+    return () => {
+      delete root.dataset.tableSelecting;
+    };
+  }, [selection]);
   if (!selection) return null;
 
   const beside = selection.tableRight + 250 <= selection.containerWidth;
@@ -523,7 +548,7 @@ export function TableTools({
           top: beside ? selection.cells[0].top : selection.bottom + 8,
           left: beside
             ? selection.tableRight + 10
-            : Math.max(selection.tableLeft, 8),
+            : Math.max(selection.cells[0].left, 8),
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
