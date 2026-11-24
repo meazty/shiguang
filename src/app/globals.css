@@ -525,6 +525,7 @@ body {
 /* -------------------------- formatting toolbar -------------------------- */
 
 .lm-toolbar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1px;
@@ -1565,4 +1566,82 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
 
 .lm-table-swatch-bg {
   border: 1px solid var(--lm-border);
+}
+/* --------------------------- toolbar extensions -------------------------- */
+.lm-tb-block {
+  gap: 5px;
+  padding: 0 7px;
+}
+
+.lm-tb-block-label {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.lm-tb-caret {
+  transform: rotate(90deg);
+  color: var(--lm-fg-faint);
+}
+
+.lm-tb-text {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.lm-toolbar-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 224px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+}
+
+.lm-toolbar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--lm-radius-control);
+  font-size: 13px;
+  color: var(--lm-fg);
+  text-align: left;
+}
+
+.lm-toolbar-menu-item:hover,
+.lm-toolbar-menu-item.is-active {
+  background: var(--lm-bg-hover);
+}
+
+.lm-toolbar-palette {
+  left: 0;
+  width: 236px;
+}
+
+.lm-toolbar-link {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  display: flex;
+  width: 280px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
 }

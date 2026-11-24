@@ -350,6 +350,14 @@ export function PageView({ data }: { data: PageViewData }) {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
+  useEffect(() => {
+    const onComment = () => openComments();
+    window.addEventListener("lumen:comment-selection", onComment);
+    return () =>
+      window.removeEventListener("lumen:comment-selection", onComment);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function uploadBlockFile(file: File) {
     const blockId = fileBlockRef.current;
     if (!blockId) return;

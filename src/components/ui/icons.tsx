@@ -7,6 +7,8 @@ import {
   IconAlignLeft,
   IconAlignRight,
   IconArrowDown,
+  IconArrowLeft,
+  IconArrowRight,
   IconArrowUp,
   IconArrowUpRight,
   IconClock,
@@ -26,6 +28,11 @@ import {
   IconGripVertical,
   IconH1,
   IconH2,
+  IconH3,
+  IconH4,
+  IconList,
+  IconListNumbers,
+  IconPalette,
   IconHistory,
   IconHome,
   IconInfoCircle,
@@ -102,6 +109,8 @@ export const Type = icon(IconTypography);
 export const TextAa = Type;
 export const TextT = Type;
 export const ArrowUp = icon(IconArrowUp);
+export const ArrowLeft = icon(IconArrowLeft);
+export const ArrowRight = icon(IconArrowRight);
 export const ArrowUpRight = icon(IconArrowUpRight);
 export const Clock = icon(IconClock);
 export const ArrowDown = icon(IconArrowDown);
@@ -132,6 +141,11 @@ export const Lightbulb = icon(IconBulb);
 export const Bulb = Lightbulb;
 export const Heading1 = icon(IconH1);
 export const Heading2 = icon(IconH2);
+export const Heading3 = icon(IconH3);
+export const Heading4 = icon(IconH4);
+export const ListBullet = icon(IconList);
+export const ListNumbers = icon(IconListNumbers);
+export const Palette = icon(IconPalette);
 export const TextHOne = Heading1;
 export const TextHTwo = Heading2;
 export const Quote = icon(IconQuote);

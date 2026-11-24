@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   Copy,
   DotsSixVertical,
@@ -10,6 +12,12 @@ import {
   Plus,
   Quotes,
   CheckSquare,
+  ChevronRight,
+  Code2,
+  Heading3,
+  Heading4,
+  ListBullet,
+  ListNumbers,
   TextHOne,
   TextHTwo,
   TextT,
@@ -25,9 +33,15 @@ const CONVERT = [
   { type: "paragraph", label: "正文", icon: <TextT size={18} /> },
   { type: "heading", label: "标题 1", level: 1, icon: <TextHOne size={18} /> },
   { type: "heading", label: "标题 2", level: 2, icon: <TextHTwo size={18} /> },
-  { type: "quote", label: "引用", icon: <Quotes size={18} /> },
-  { type: "callout", label: "标注", icon: <Lightbulb size={18} /> },
+  { type: "heading", label: "标题 3", level: 3, icon: <Heading3 size={18} /> },
+  { type: "heading", label: "标题 4", level: 4, icon: <Heading4 size={18} /> },
+  { type: "bulletListItem", label: "项目符号", icon: <ListBullet size={18} /> },
+  { type: "numberedListItem", label: "有序列表", icon: <ListNumbers size={18} /> },
   { type: "checkListItem", label: "待办", icon: <CheckSquare size={18} /> },
+  { type: "toggleListItem", label: "折叠列表", icon: <ChevronRight size={18} /> },
+  { type: "quote", label: "引用", icon: <Quotes size={18} /> },
+  { type: "codeBlock", label: "代码", icon: <Code2 size={18} /> },
+  { type: "callout", label: "标注", icon: <Lightbulb size={18} /> },
 ];
 
 export function BlockHandle({
@@ -229,6 +243,24 @@ export function BlockHandle({
     closeMenu();
   }
 
+  function insertSide(placement: "before" | "after") {
+    const [created] = editor.insertBlocks(
+      [{ type: "paragraph" }],
+      blockId,
+      placement,
+    );
+    editor.setTextCursorPosition(created.id, "start");
+    editor.focus();
+    onEdit();
+    closeMenu();
+  }
+
+  function clearContent() {
+    editor.updateBlock(blockId, { content: [] });
+    onEdit();
+    closeMenu();
+  }
+
   function duplicate() {
     const block = editor.getBlock(blockId);
     if (block) {
@@ -306,9 +338,21 @@ export function BlockHandle({
               <ArrowDown size={20} />
               下移
             </button>
+            <button onClick={() => insertSide("before")}>
+              <ArrowLeft size={20} />
+              在左侧插入
+            </button>
+            <button onClick={() => insertSide("after")}>
+              <ArrowRight size={20} />
+              在右侧插入
+            </button>
             <button onClick={duplicate}>
               <Copy size={20} />
               复制块
+            </button>
+            <button onClick={clearContent}>
+              <TextT size={20} />
+              清除内容
             </button>
             <div className="lm-block-menu-sep" />
             <p className="lm-block-menu-label">转为</p>

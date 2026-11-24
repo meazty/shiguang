@@ -1,10 +1,32 @@
 "use client";
 
+import { useState } from "react";
 import { useBlockNoteEditor, useEditorState } from "@blocknote/react";
-import { Bold, Code2, Italic, Strikethrough, Underline } from "@/components/ui/icons";
+import {
+  Bold,
+  CheckSquare,
+  ChevronRight,
+  Code2,
+  Heading1,
+  Heading2,
+  Heading3,
+  Heading4,
+  Italic,
+  Lightbulb,
+  Link2,
+  ListBullet,
+  ListNumbers,
+  MessageSquare,
+  Palette,
+  Quotes,
+  Strikethrough,
+  TextT,
+  Underline,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 type StyleKey = "bold" | "italic" | "underline" | "strike" | "code";
+type MenuKind = "block" | "color" | "link" | null;
 
 const STYLES: {
   key: StyleKey;
@@ -13,21 +35,43 @@ const STYLES: {
 }[] = [
   { key: "bold", label: "加粗", icon: <Bold size={15} /> },
   { key: "italic", label: "斜体", icon: <Italic size={15} /> },
-  {
-    key: "underline",
-    label: "下划线",
-    icon: <Underline size={15} />,
-  },
-  {
-    key: "strike",
-    label: "删除线",
-    icon: <Strikethrough size={15} />,
-  },
+  { key: "underline", label: "下划线", icon: <Underline size={15} /> },
+  { key: "strike", label: "删除线", icon: <Strikethrough size={15} /> },
   { key: "code", label: "行内代码", icon: <Code2 size={15} /> },
+];
+
+const BLOCK_OPTIONS = [
+  { type: "paragraph", label: "文本", icon: <TextT size={17} /> },
+  { type: "heading", level: 1, label: "标题 1", icon: <Heading1 size={17} /> },
+  { type: "heading", level: 2, label: "标题 2", icon: <Heading2 size={17} /> },
+  { type: "heading", level: 3, label: "标题 3", icon: <Heading3 size={17} /> },
+  { type: "heading", level: 4, label: "标题 4", icon: <Heading4 size={17} /> },
+  { type: "bulletListItem", label: "项目符号列表", icon: <ListBullet size={17} /> },
+  { type: "numberedListItem", label: "有序列表", icon: <ListNumbers size={17} /> },
+  { type: "checkListItem", label: "待办事项", icon: <CheckSquare size={17} /> },
+  { type: "toggleListItem", label: "折叠列表", icon: <ChevronRight size={17} /> },
+  { type: "quote", label: "引用", icon: <Quotes size={17} /> },
+  { type: "codeBlock", label: "代码", icon: <Code2 size={17} /> },
+  { type: "callout", label: "标注", icon: <Lightbulb size={17} /> },
+];
+
+const COLORS = [
+  { name: "default", label: "默认", text: "#37352f", bg: "transparent" },
+  { name: "gray", label: "灰色", text: "#787774", bg: "#f1f1ef" },
+  { name: "brown", label: "棕色", text: "#9f6b53", bg: "#f4eeee" },
+  { name: "orange", label: "橙色", text: "#d9730d", bg: "#faebdd" },
+  { name: "yellow", label: "黄色", text: "#cb912f", bg: "#fbf3db" },
+  { name: "green", label: "绿色", text: "#448361", bg: "#edf3ec" },
+  { name: "blue", label: "蓝色", text: "#337ea9", bg: "#e7f3f8" },
+  { name: "purple", label: "紫色", text: "#9065b0", bg: "#f6f3f9" },
+  { name: "pink", label: "粉色", text: "#c14c8a", bg: "#faf1f5" },
+  { name: "red", label: "红色", text: "#d44c47", bg: "#fdebec" },
 ];
 
 export function LumenFormattingToolbar() {
   const editor = useBlockNoteEditor();
+  const [menu, setMenu] = useState<MenuKind>(null);
+  const [link, setLink] = useState("");
 
   const state = useEditorState({
     editor,
@@ -49,46 +93,81 @@ export function LumenFormattingToolbar() {
     },
   });
 
-  function setBlock(kind: "paragraph" | "heading", level?: number) {
+  function applyBlock(option: (typeof BLOCK_OPTIONS)[number]) {
     const block = editor.getTextCursorPosition().block;
-    editor.updateBlock(
-      block,
-      kind === "paragraph"
-        ? { type: "paragraph" }
-        : { type: "heading", props: { level: level ?? 1 } },
-    );
+    if (option.type === "heading") {
+      editor.updateBlock(block, {
+        type: "heading",
+        props: { level: option.level ?? 1 },
+      });
+    } else if (option.type === "callout") {
+      editor.updateBlock(block, {
+        type: "callout",
+        props: { emoji: "💡" },
+      } as never);
+    } else {
+      editor.updateBlock(block, { type: option.type as never });
+    }
+    editor.focus();
+    setMenu(null);
+  }
+
+  function applyColor(kind: "textColor" | "backgroundColor", color: string) {
+    editor.addStyles({ [kind]: color } as never);
+    editor.focus();
+    setMenu(null);
+  }
+
+  function clearFormatting() {
+    editor.removeStyles({
+      bold: true,
+      italic: true,
+      underline: true,
+      strike: true,
+      code: true,
+      textColor: "default",
+      backgroundColor: "default",
+    } as never);
     editor.focus();
   }
 
+  function applyLink() {
+    const url = link.trim();
+    if (!url) return;
+    try {
+      const api = editor as unknown as {
+        createLink?: (url: string, text?: string) => void;
+      };
+      api.createLink?.(url);
+    } catch {
+      /* ignore invalid links */
+    }
+    setLink("");
+    setMenu(null);
+    editor.focus();
+  }
+
+  const activeLabel =
+    state.type === "heading"
+      ? `标题 ${state.level}`
+      : BLOCK_OPTIONS.find((option) => option.type === state.type)?.label ??
+        "文本";
+
   return (
     <div className="lm-toolbar" role="toolbar" aria-label="文本格式">
-      <button
-        type="button"
-        className={cn(
-          "lm-tb-btn",
-          state.type === "paragraph" && "is-active",
-        )}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => setBlock("paragraph")}
-        title="正文"
-      >
-        正文
-      </button>
-      {[1, 2, 3].map((level) => (
+      <div className="relative">
         <button
-          key={level}
           type="button"
-          className={cn(
-            "lm-tb-btn",
-            state.type === "heading" && state.level === level && "is-active",
-          )}
+          className={cn("lm-tb-btn lm-tb-block", menu === "block" && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setBlock("heading", level)}
-          title={`${level} 级标题`}
+          onClick={() => setMenu((value) => (value === "block" ? null : "block"))}
+          title="文本样式"
         >
-          H{level}
+          <TextT size={15} />
+          <span className="lm-tb-block-label">{activeLabel}</span>
+          <ChevronRight size={12} className="lm-tb-caret" />
         </button>
-      ))}
+      </div>
 
       <span className="lm-tb-sep" />
 
@@ -98,15 +177,152 @@ export function LumenFormattingToolbar() {
           type="button"
           className={cn("lm-tb-btn", state[style.key] && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() =>
-            editor.toggleStyles({ [style.key]: true } as never)
-          }
+          onClick={() => editor.toggleStyles({ [style.key]: true } as never)}
           title={style.label}
           aria-label={style.label}
         >
           {style.icon}
         </button>
       ))}
+
+      <span className="lm-tb-sep" />
+
+      <div className="relative">
+        <button
+          type="button"
+          className={cn("lm-tb-btn", menu === "color" && "is-active")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setMenu((value) => (value === "color" ? null : "color"))}
+          title="文字与背景颜色"
+          aria-label="颜色"
+        >
+          <Palette size={15} />
+        </button>
+      </div>
+
+      <div className="relative">
+        <button
+          type="button"
+          className={cn("lm-tb-btn", menu === "link" && "is-active")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setMenu((value) => (value === "link" ? null : "link"))}
+          title="链接"
+          aria-label="链接"
+        >
+          <Link2 size={15} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        className="lm-tb-btn lm-tb-text"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={clearFormatting}
+        title="清除格式"
+      >
+        Tx
+      </button>
+      <button
+        type="button"
+        className="lm-tb-btn"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() =>
+          window.dispatchEvent(new CustomEvent("lumen:comment-selection"))
+        }
+        title="评论"
+        aria-label="评论"
+      >
+        <MessageSquare size={15} />
+      </button>
+
+      {menu === "block" && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+          <div className="lm-toolbar-menu">
+            {BLOCK_OPTIONS.map((option) => {
+              const active =
+                (option.type === "heading" &&
+                  state.type === "heading" &&
+                  state.level === option.level) ||
+                (option.type !== "heading" && state.type === option.type);
+              return (
+                <button
+                  key={`${option.type}-${option.level ?? 0}`}
+                  type="button"
+                  className={cn("lm-toolbar-menu-item", active && "is-active")}
+                  onClick={() => applyBlock(option)}
+                >
+                  {option.icon}
+                  <span className="flex-1 text-left">{option.label}</span>
+                  {active && <span className="text-[12px]">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {menu === "color" && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+          <div className="lm-table-palette lm-toolbar-palette">
+            <p className="lm-table-palette-title">文本颜色</p>
+            <div className="lm-table-swatches">
+              {COLORS.map((color) => (
+                <button
+                  key={color.name}
+                  type="button"
+                  title={color.label}
+                  onClick={() => applyColor("textColor", color.name)}
+                  className="lm-table-swatch"
+                  style={{ color: color.text }}
+                >
+                  A
+                </button>
+              ))}
+            </div>
+            <p className="lm-table-palette-title">背景颜色</p>
+            <div className="lm-table-swatches">
+              {COLORS.map((color) => (
+                <button
+                  key={color.name}
+                  type="button"
+                  title={color.label}
+                  onClick={() => applyColor("backgroundColor", color.name)}
+                  className="lm-table-swatch lm-table-swatch-bg"
+                  style={{ background: color.bg }}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {menu === "link" && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+          <div className="lm-toolbar-link">
+            <input
+              autoFocus
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") applyLink();
+                if (event.key === "Escape") setMenu(null);
+              }}
+              placeholder="粘贴链接…"
+              className="lm-field h-8 min-w-0 flex-1 px-2 text-[12.5px] outline-none"
+            />
+            <button
+              type="button"
+              onClick={applyLink}
+              className="h-8 shrink-0 rounded-md bg-ink px-2.5 text-[12px] font-medium text-white"
+            >
+              应用
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
