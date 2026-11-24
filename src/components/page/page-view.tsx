@@ -39,6 +39,7 @@ import {
   Lightbulb,
   LinkSimple,
   MagnifyingGlass,
+  MessageSquare,
   ShareNetwork,
   Smiley,
   Star,
@@ -796,22 +797,21 @@ export function PageView({ data }: { data: PageViewData }) {
         )}
 
         <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
-        <div className={cn("group/icon relative -mb-1 h-12 w-fit", cover && "-mt-9")}>
-          <button
-            onClick={() => setIconPickerOpen(true)}
-            className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
-            title="设置图标"
-          >
-            {icon ? (
-              <span className="text-[40px]">{icon}</span>
-            ) : (
-              <Smiley
-                size={26}
-                className="text-faint opacity-0 transition-opacity group-hover/icon:opacity-100"
-              />
+        <div className="group/head">
+        {icon && (
+          <div
+            className={cn(
+              "group/icon relative -mb-1 h-12 w-fit",
+              cover && "-mt-9",
             )}
-          </button>
-          {icon && (
+          >
+            <button
+              onClick={() => setIconPickerOpen(true)}
+              className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
+              title="设置图标"
+            >
+              <span className="text-[40px]">{icon}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -824,9 +824,36 @@ export function PageView({ data }: { data: PageViewData }) {
             >
               ×
             </button>
+          </div>
+        )}
+        <div className="flex h-7 items-center gap-1 text-[12px] text-faint opacity-0 transition-opacity duration-100 group-focus-within/head:opacity-100 group-hover/head:opacity-100">
+          {!icon && (
+            <button
+              type="button"
+              onClick={() => setIconPickerOpen(true)}
+              className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+            >
+              <Smiley size={14} />
+              添加图标
+            </button>
           )}
+          <button
+            type="button"
+            onClick={() => setCoverPickerOpen(true)}
+            className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+          >
+            <ImageIcon size={14} />
+            {cover ? "更换封面" : "添加封面"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(true)}
+            className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+          >
+            <MessageSquare size={14} />
+            添加评论
+          </button>
         </div>
-
         <textarea
           ref={titleRef}
           value={title}
@@ -841,6 +868,7 @@ export function PageView({ data }: { data: PageViewData }) {
           placeholder="未命名"
           className="page-title w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
         />
+        </div>
 
         <div
           ref={editorWrapRef}
