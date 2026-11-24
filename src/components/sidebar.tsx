@@ -479,7 +479,7 @@ export function Sidebar({
             icon={
               <Star
                 size={20}
-                stroke={1.6}
+                stroke={1.5}
                 className={
                   menu.page.pinned ? "fill-current text-[#DFAB01]" : undefined
                 }
@@ -493,7 +493,7 @@ export function Sidebar({
           />
           <div className="lm-popover-sep" />
           <PageMenuItem
-            icon={<LinkIcon size={20} stroke={1.6} />}
+            icon={<LinkIcon size={20} stroke={1.5} />}
             label="拷贝链接"
             onClick={() => {
               void copyLink(menu.page.id);
@@ -501,7 +501,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Copy size={20} stroke={1.6} />}
+            icon={<Copy size={20} stroke={1.5} />}
             label="创建副本"
             shortcut="Ctrl+D"
             onClick={() => {
@@ -510,7 +510,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Type size={20} stroke={1.6} />}
+            icon={<Type size={20} stroke={1.5} />}
             label="重命名"
             shortcut="Ctrl+⇧+R"
             onClick={() => {
@@ -519,7 +519,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<ArrowUp size={20} stroke={1.6} />}
+            icon={<ArrowUp size={20} stroke={1.5} />}
             label="移动到"
             shortcut="Ctrl+⇧+P"
             onClick={() => {
@@ -528,7 +528,7 @@ export function Sidebar({
             }}
           />
           <PageMenuItem
-            icon={<Trash size={20} stroke={1.6} />}
+            icon={<Trash size={20} stroke={1.5} />}
             label="移至垃圾箱"
             danger
             onClick={() => {
@@ -540,7 +540,7 @@ export function Sidebar({
           />
           <div className="lm-popover-sep" />
           <PageMenuItem
-            icon={<ArrowUpRight size={20} stroke={1.6} />}
+            icon={<ArrowUpRight size={20} stroke={1.5} />}
             label="在新标签页中打开"
             shortcut="Ctrl+⇧+↩"
             onClick={() => {

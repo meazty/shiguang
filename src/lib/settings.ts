@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: "medium",
   pageWidth: "standard",
   font: "serif",
-  uiFont: "lumen",
+  uiFont: "system",
   radius: "medium",
   pageIcons: "mono",
   showStats: true,

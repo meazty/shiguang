@@ -23,8 +23,9 @@
   --lm-radius-lg: 8px;
   --lm-font-ui-size: 14px;
   --lm-font-body-size: 16px;
-  --lm-font-ui: "Inter Variable", "Noto Sans SC Variable", -apple-system,
-    BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --lm-font-ui: "Inter Variable", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --lm-font-serif: "Source Serif 4 Variable", "Noto Serif SC Variable",
     "Songti SC", Georgia, serif;
   --lm-font-kai: "LXGW WenKai Screen", "Noto Serif SC Variable", serif;
@@ -76,8 +77,9 @@ html[data-radius="large"] {
 }
 
 html[data-ui-font="system"] {
-  --lm-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --lm-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
+    "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", sans-serif;
 }
 
 html[data-contrast="high"] {
@@ -964,8 +966,8 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
-  padding: 0 10px;
+  height: 48px;
+  padding: 0 8px;
   border-radius: 6px;
   font-size: 14px;
   color: var(--lm-fg);
