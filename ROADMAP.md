@@ -20,12 +20,14 @@
 - 落点：`src/components/page/page-view.tsx`、新增 `src/app/api/upload/route.ts`、`src/lib/db.ts` 旁的数据目录。
 - 实现：`POST /api/upload`（15MB 上限、png/jpeg/webp/gif/avif）+ `GET /api/files/[name]` 回读；编辑器 `uploadFile` 接住粘贴与拖入，`/` 菜单「图片」走隐藏 file input；图片存 `数据目录/uploads/`，删除页面不会自动清理附件。
 
-### [ ] 2. 折叠块与两栏布局
+### [x] 2. 折叠块与两栏布局
 
 - 现状：BlockNote 默认没有 toggle 和 column，写长文时结构手段不够。
 - 目标：`/` 菜单可插入折叠块（标题 + 可折叠内容）与两栏容器。
 - 方向：自定义 block spec，参考现有 `src/components/editor/callout.tsx` 的写法。
 - 落点：`src/components/editor/`、`src/components/page/page-view.tsx` 的 schema、`src/components/editor/slash-menu.tsx`。
+- 实现：`toggle` / `columns` / `column` 三个自定义 block spec（`editor/toggle.tsx`、`editor/columns.tsx`），`/` 菜单新增「折叠」「分栏」；折叠状态存在 block props 里，children 用 CSS `:has()` 隐藏；分栏固定两等宽列。
+- 限制：分栏不能拖拽调宽、不能三栏；折叠的展开状态不进 Markdown 导出。新增 block 类型时要同步 `share-view` 的 schema，否则分享页会白屏。
 
 ### [ ] 3. Markdown 导入
 

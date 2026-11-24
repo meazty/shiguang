@@ -11,9 +11,11 @@ import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
 import { useCreateBlockNote } from "@blocknote/react";
 import { PageLink } from "@/components/editor/page-link";
 import { Callout } from "@/components/editor/callout";
+import { Toggle } from "@/components/editor/toggle";
+import { Column, Columns } from "@/components/editor/columns";
 
 const schema = BlockNoteSchema.create({
-  blockSpecs: { ...defaultBlockSpecs, callout: Callout() },
+  blockSpecs: { ...defaultBlockSpecs, callout: Callout(), toggle: Toggle(), columns: Columns(), column: Column() },
   inlineContentSpecs: {
     ...defaultInlineContentSpecs,
     pageLink: PageLink,

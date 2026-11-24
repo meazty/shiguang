@@ -12,6 +12,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconCode,
+  IconColumns,
   IconCopy,
   IconDatabase,
   IconDots,
@@ -78,6 +79,7 @@ export const X = icon(IconX);
 export const Close = X;
 export const Check = icon(IconCheck);
 export const Copy = icon(IconCopy);
+export const Columns = icon(IconColumns);
 export const Trash = icon(IconTrash);
 export const Trash2 = Trash;
 export const Database = icon(IconDatabase);

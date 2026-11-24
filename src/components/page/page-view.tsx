@@ -22,12 +22,15 @@ import {
 import { LumenSlashMenu } from "@/components/editor/slash-menu";
 import { LumenFormattingToolbar } from "@/components/editor/formatting-toolbar";
 import { Callout } from "@/components/editor/callout";
+import { Toggle } from "@/components/editor/toggle";
+import { Column, Columns } from "@/components/editor/columns";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { PageIcon } from "@/components/page-icon";
 import { ChevronRight } from "@/components/ui/icons";
 import {
   ChatCircle,
   ClockCounterClockwise,
+  Columns as ColumnsIcon,
   Copy,
   DotsThree,
   Download,
@@ -60,6 +63,9 @@ const schema = BlockNoteSchema.create({
   blockSpecs: {
     ...defaultBlockSpecs,
     callout: Callout(),
+    toggle: Toggle(),
+    columns: Columns(),
+    column: Column(),
   },
   inlineContentSpecs: {
     ...defaultInlineContentSpecs,
@@ -144,12 +150,36 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
     }) as PartialBlock[];
 }
 
+const KNOWN_BLOCK_TYPES = new Set<string>([
+  ...Object.keys(defaultBlockSpecs),
+  "callout",
+  "toggle",
+  "columns",
+  "column",
+]);
+
+/** Drop blocks whose type is not in the schema (e.g. leftovers from a probe). */
+function pruneUnknownBlocks(blocks: unknown[]): unknown[] {
+  return blocks
+    .filter((block) => block && typeof block === "object")
+    .map((block) => {
+      const record = block as Record<string, unknown>;
+      const children = Array.isArray(record.children)
+        ? pruneUnknownBlocks(record.children)
+        : record.children;
+      return { ...record, children };
+    })
+    .filter((block) => {
+      const type = (block as Record<string, unknown>).type;
+      return typeof type === "string" && KNOWN_BLOCK_TYPES.has(type);
+    });
+}
 function parseDoc(doc: string | null): PartialBlock[] | undefined {
   if (!doc) return undefined;
   try {
     const parsed = JSON.parse(doc) as unknown;
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return normalizeBlocks(parsed);
+      return pruneUnknownBlocks(normalizeBlocks(parsed)) as PartialBlock[];
     }
   } catch {
     /* corrupt doc: start empty */
@@ -161,10 +191,10 @@ function blockText(block: unknown): string {
   const parts: string[] = [];
   const walk = (node: unknown) => {
     if (!node || typeof node !== "object") return;
-    const n = node as { text?: string; content?: unknown[]; children?: unknown[] };
+    const n = node as { text?: string; content?: unknown; children?: unknown };
     if (typeof n.text === "string") parts.push(n.text);
-    n.content?.forEach(walk);
-    n.children?.forEach(walk);
+    if (Array.isArray(n.content)) n.content.forEach(walk);
+    if (Array.isArray(n.children)) n.children.forEach(walk);
   };
   walk(block);
   return parts.join(" ").trim();
@@ -736,6 +766,49 @@ export function PageView({ data }: { data: PageViewData }) {
                     editor.focus();
                   },
                 };
+                const toggleItem = {
+                  title: "折叠",
+                  subtext: "可展开收起的内容块",
+                  aliases: ["toggle", "折叠", "收起", "collapse"],
+                  group: "插入",
+                  icon: <ChevronRight size={16} />,
+                  onItemClick: () => {
+                    const block = editor.getTextCursorPosition().block;
+                    const [created] = editor.insertBlocks(
+                      [{ type: "toggle" }],
+                      block,
+                      "after",
+                    );
+                    editor.setTextCursorPosition(created.id, "start");
+                    editor.focus();
+                  },
+                };
+                const columnsItem = {
+                  title: "分栏",
+                  subtext: "两栏并排布局",
+                  aliases: ["columns", "分栏", "两栏", "布局", "layout"],
+                  group: "插入",
+                  icon: <ColumnsIcon size={16} />,
+                  onItemClick: () => {
+                    const block = editor.getTextCursorPosition().block;
+                    const [created] = editor.insertBlocks(
+                      [
+                        {
+                          type: "columns",
+                          children: [
+                            { type: "column", children: [{ type: "paragraph" }] },
+                            { type: "column", children: [{ type: "paragraph" }] },
+                          ],
+                        },
+                      ],
+                      block,
+                      "after",
+                    );
+                    const first = created.children?.[0]?.children?.[0];
+                    if (first) editor.setTextCursorPosition(first.id, "start");
+                    editor.focus();
+                  },
+                };
                 const imageItem = {
                   title: "图片",
                   subtext: "粘贴、拖入或从本地选择",
@@ -747,6 +820,8 @@ export function PageView({ data }: { data: PageViewData }) {
                 const all = [
                   custom,
                   calloutItem,
+                  toggleItem,
+                  columnsItem,
                   imageItem,
                   ...defaults.filter(
                     (item) => item.title !== "图片" && item.title !== "Image",
