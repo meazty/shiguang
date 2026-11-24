@@ -7,7 +7,9 @@ import {
   Copy,
   Database,
   Info,
+  House,
   MagnifyingGlass,
+  Shield,
   SlidersHorizontal,
   TextAa,
   Trash,
@@ -29,8 +31,11 @@ import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
+import { WorkspaceSettings } from "@/components/workspace-settings";
+import { AccountSettings } from "@/components/account-settings";
+import { formatDateTime } from "@/lib/format";
 
-type Tab = "prefs" | "editor" | "data" | "trash" | "about";
+type Tab = "prefs" | "account" | "editor" | "workspace" | "data" | "trash" | "about";
 
 const NAV: {
   group: string;
@@ -38,12 +43,16 @@ const NAV: {
 }[] = [
   {
     group: "账号",
-    items: [{ id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} /> }],
+    items: [
+      { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} /> },
+      { id: "account", label: "账号与安全", icon: <Shield size={18} /> },
+    ],
   },
   {
     group: "工作空间",
     items: [
       { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
+      { id: "workspace", label: "工作空间", icon: <House size={18} /> },
       { id: "data", label: "数据", icon: <Database size={18} /> },
       { id: "trash", label: "回收站", icon: <Trash size={18} /> },
     ],
@@ -68,6 +77,18 @@ export function SettingsDialog({
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [copied, setCopied] = useState(false);
   const [trash, setTrash] = useState<Page[] | null>(null);
+  const [shares, setShares] = useState<
+    | Array<{
+        token: string;
+        role: string;
+        createdAt: string;
+        pageId: string;
+        title: string;
+        icon: string | null;
+        archivedAt: string | null;
+      }>
+    | null
+  >(null);
 
   useEffect(() => {
     if (!open) return;
@@ -98,6 +119,19 @@ export function SettingsDialog({
     applySettings(next);
   }
 
+  async function loadShares() {
+    const response = await fetch("/api/shares");
+    const data = (await response.json()) as { shares?: typeof shares };
+    setShares(data.shares ?? []);
+  }
+
+  async function revokeShare(token: string) {
+    await fetch(`/api/shares?token=${encodeURIComponent(token)}`, {
+      method: "DELETE",
+    });
+    void loadShares();
+  }
+
   async function loadTrash() {
     const res = await fetch("/api/pages?archived=1");
     const data = (await res.json()) as { pages: Page[] };
@@ -114,8 +148,10 @@ export function SettingsDialog({
   }
 
   const titles: Record<Tab, { title: string; subtitle: string }> = {
-    prefs: { title: "偏好", subtitle: "选择你喜欢的 Lumen 外观和行为" },
+    prefs: { title: "偏好", subtitle: "选择你喜欢的时光外观和行为" },
+    account: { title: "账号与安全", subtitle: "访问密钥与登录状态" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
+    workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
     data: { title: "数据", subtitle: "备份、存储与导入" },
     trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
@@ -206,7 +242,7 @@ export function SettingsDialog({
             {tab === "prefs" && (
               <>
                 <Section title="外观">
-                  <Row label="主题" desc="在此设备上选择 Lumen 的外观">
+                  <Row label="主题" desc="在此设备上选择时光的外观">
                     <Select
                       value={settings.theme}
                       width={132}
@@ -285,6 +321,91 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
+                <Section title="输入选项">
+                  <Row
+                    label="使用 Enter 键开始新的一行"
+                    desc="关闭时 Enter 直接发送，Shift+Enter 换行；开启后 Enter 换行，⌘/Ctrl+Enter 发送。"
+                  >
+                    <Toggle
+                      label="使用 Enter 键开始新的一行"
+                      checked={settings.enterNewline}
+                      onChange={(enterNewline) => update({ enterNewline })}
+                    />
+                  </Row>
+                </Section>
+
+                <Section title="语言与时间">
+                  <Row label="语言" desc="影响日期、数字的显示语言">
+                    <Select
+                      value={settings.language}
+                      width={132}
+                      options={[
+                        { value: "zh", label: "简体中文" },
+                        { value: "en", label: "English" },
+                      ]}
+                      onChange={(value) =>
+                        update({ language: value as Settings["language"] })
+                      }
+                    />
+                  </Row>
+                  <Row label="数字格式" desc="统计数字是否使用千位分隔">
+                    <Select
+                      value={settings.numberFormat}
+                      width={150}
+                      options={[
+                        { value: "grouped", label: "默认（1,234）" },
+                        { value: "plain", label: "无分隔（1234）" },
+                      ]}
+                      onChange={(value) =>
+                        update({ numberFormat: value as Settings["numberFormat"] })
+                      }
+                    />
+                  </Row>
+                  <Row label="每周开始于周一" desc="影响周相关日期与日历的起算方式">
+                    <Toggle
+                      label="每周开始于周一"
+                      checked={settings.weekStartsMonday}
+                      onChange={(weekStartsMonday) => update({ weekStartsMonday })}
+                    />
+                  </Row>
+                  <Row label="日期格式" desc="设置菜单、回收站等地点的默认格式">
+                    <Select
+                      value={settings.dateFormat}
+                      width={132}
+                      options={[
+                        { value: "full", label: "完整日期" },
+                        { value: "relative", label: "相对时间" },
+                        { value: "iso", label: "ISO" },
+                      ]}
+                      onChange={(value) =>
+                        update({ dateFormat: value as Settings["dateFormat"] })
+                      }
+                    />
+                  </Row>
+                  <Row label="使用你的位置自动设置时区" desc="按系统时区显示日期与时间">
+                    <Toggle
+                      label="自动设置时区"
+                      checked={settings.autoTimezone}
+                      onChange={(autoTimezone) => update({ autoTimezone })}
+                    />
+                  </Row>
+                  <Row label="时区" desc="关闭自动时区后生效">
+                    <Select
+                      value={settings.timezone}
+                      width={210}
+                      options={[
+                        { value: "Asia/Shanghai", label: "(GMT+8:00) 上海" },
+                        { value: "Asia/Tokyo", label: "(GMT+9:00) 东京" },
+                        { value: "Asia/Singapore", label: "(GMT+8:00) 新加坡" },
+                        { value: "Europe/London", label: "(GMT+0:00) 伦敦" },
+                        { value: "Europe/Berlin", label: "(GMT+1:00) 柏林" },
+                        { value: "America/New_York", label: "(GMT-5:00) 纽约" },
+                        { value: "UTC", label: "(GMT+0:00) UTC" },
+                      ]}
+                      onChange={(timezone) => update({ timezone })}
+                    />
+                  </Row>
+                </Section>
                 <Section title="侧边栏">
                   <Row label="收藏分组" desc="在侧边栏显示收藏的页面">
                     <Toggle
@@ -386,6 +507,14 @@ export function SettingsDialog({
               </>
             )}
 
+            {tab === "account" && (
+              <Section title="访问保护">
+                <AccountSettings />
+              </Section>
+            )}
+
+            {tab === "workspace" && <WorkspaceSettings />}
+
             {tab === "data" && (
               <>
                 <Section title="数据文件">
@@ -418,6 +547,62 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
+                <Section title="分享页面">
+                  <Row
+                    label="已分享的页面"
+                    desc="任何拿到链接的人都可以只读查看，可随时撤销"
+                  >
+                    <button
+                      onClick={loadShares}
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[5px] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                    >
+                      <Copy size={13} />
+                      {shares === null ? "查看" : "刷新"}
+                    </button>
+                  </Row>
+
+                  {shares && (
+                    <div className="mt-2 overflow-hidden rounded-md border border-line">
+                      {shares.length === 0 && (
+                        <p className="px-3 py-6 text-center text-[12.5px] text-faint">
+                          还没有分享的页面
+                        </p>
+                      )}
+                      {shares.map((share) => (
+                        <div
+                          key={share.token}
+                          className="flex items-center gap-2 border-b border-line px-3 py-2 last:border-0"
+                        >
+                          <span className="w-5 text-center text-[13px]">
+                            {share.icon ?? "📄"}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[13px]">
+                            {share.title.trim() || "未命名"}
+                          </span>
+                          <span className="text-[11px] text-faint">
+                            {formatDateTime(share.createdAt, loadSettings())}
+                          </span>
+                          <button
+                            onClick={() => {
+                              void navigator.clipboard.writeText(
+                                `${window.location.origin}/s/${share.token}`,
+                              );
+                            }}
+                            className="rounded px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                          >
+                            复制链接
+                          </button>
+                          <button
+                            onClick={() => void revokeShare(share.token)}
+                            className="rounded px-2 py-1 text-[12px] text-danger transition-colors hover:bg-danger/10"
+                          >
+                            撤销
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Section>
                 <Section title="存储与图库">
                   <StorageSettings />
                 </Section>
@@ -469,7 +654,7 @@ export function SettingsDialog({
                             {page.title.trim() || "未命名"}
                           </span>
                           <span className="text-[11px] text-faint">
-                            {relativeTime(page.archivedAt ?? page.updatedAt)}
+                            {formatDateTime(page.archivedAt ?? page.updatedAt, loadSettings())}
                           </span>
                           <button
                             onClick={() => restore(page.id)}

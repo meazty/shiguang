@@ -42,6 +42,7 @@ import {
   IconSearch,
   IconSettings,
   IconShare,
+  IconShield,
   IconSquareCheck,
   IconStar,
   IconStrikethrough,
@@ -144,4 +145,5 @@ export const Strikethrough = icon(IconStrikethrough);
 export const Code2 = icon(IconCode);
 export const Code = Code2;
 export const Moon = icon(IconMoon);
+export const Shield = icon(IconShield);
 export const Sun = icon(IconSun);

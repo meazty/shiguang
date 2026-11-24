@@ -1,0 +1,222 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { PageIcon } from "@/components/page-icon";
+import { IconPicker } from "@/components/page/pickers";
+
+import {
+  getActiveWorkspaceId,
+  setActiveWorkspaceId,
+} from "@/lib/active-workspace";
+import type { Workspace } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export function WorkspaceSettings() {
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [icon, setIcon] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [iconOpen, setIconOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const active = workspaces.find((workspace) => workspace.id === activeId) ?? null;
+
+  useEffect(() => {
+    fetch("/api/workspaces")
+      .then((response) => response.json())
+      .then((data: { workspaces?: Workspace[] }) => {
+        const list = data.workspaces ?? [];
+        setWorkspaces(list);
+        const stored = getActiveWorkspaceId();
+        const id = list.some((workspace) => workspace.id === stored)
+          ? stored!
+          : (list[0]?.id ?? null);
+        setActiveId(id);
+        const workspace = list.find((item) => item.id === id);
+        if (workspace) {
+          setName(workspace.name);
+          setDescription(workspace.description);
+          setIcon(workspace.icon);
+        }
+      })
+      .catch(() => setMessage("读取工作空间失败"));
+  }, []);
+
+  async function select(id: string) {
+    setActiveId(id);
+    setActiveWorkspaceId(id);
+    const workspace = workspaces.find((item) => item.id === id);
+    if (workspace) {
+      setName(workspace.name);
+      setDescription(workspace.description);
+      setIcon(workspace.icon);
+    }
+    setMessage(null);
+  }
+
+  async function save() {
+    if (!active) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/workspaces/${active.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, description, icon }),
+      });
+      const data = (await response.json()) as { workspace?: Workspace };
+      if (!response.ok || !data.workspace) throw new Error("保存失败");
+      setWorkspaces((list) =>
+        list.map((item) => (item.id === data.workspace!.id ? data.workspace! : item)),
+      );
+      setMessage("已保存");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function create() {
+    if (!newName.trim()) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/workspaces", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: newName.trim() }),
+      });
+      const data = (await response.json()) as { workspace?: Workspace };
+      if (!response.ok || !data.workspace) throw new Error("创建失败");
+      setWorkspaces((list) => [...list, data.workspace!]);
+      setNewName("");
+      await select(data.workspace.id);
+      setMessage("已创建并切换");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5 pt-4">
+      <div className="overflow-hidden rounded-[10px] border border-line">
+        {workspaces.map((workspace) => (
+          <button
+            key={workspace.id}
+            type="button"
+            onClick={() => void select(workspace.id)}
+            className={cn(
+              "flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 transition-colors",
+              workspace.id === activeId ? "bg-surface" : "hover:bg-hover",
+            )}
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-surface text-[15px]">
+              {workspace.icon ? (
+                <PageIcon icon={workspace.icon} size={28} />
+              ) : (
+                workspace.name.slice(0, 1)
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium text-ink">
+                {workspace.name}
+              </span>
+              <span className="block truncate text-[11.5px] text-faint">
+                {workspace.description || "没有简介"}
+              </span>
+            </span>
+            {workspace.id === activeId && (
+              <span className="text-[11px] text-muted">当前</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {active && (
+        <div className="rounded-[10px] border border-line p-4">
+          <p className="text-[13.5px] font-medium text-ink">当前空间</p>
+          <p className="mt-0.5 text-[12px] text-faint">
+            名称、图标与简介会显示在左上角和空间切换菜单里
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
+            <label className="col-span-2 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIconOpen(true)}
+                className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-surface text-[20px]"
+                title="设置图标"
+              >
+                {icon ? <PageIcon icon={icon} size={32} /> : "拾"}
+              </button>
+              <span className="text-[12px] text-muted">
+                点击更换图标
+                <span className="mt-0.5 block text-[11px] text-faint">
+                  支持 emoji、线性图标与图片
+                </span>
+              </span>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11.5px] text-faint">名称</span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11.5px] text-faint">简介</span>
+              <input
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="一句话说明这个空间"
+                className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint"
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={save}
+              disabled={busy}
+              className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              保存
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-[10px] border border-line p-4">
+        <p className="text-[13.5px] font-medium text-ink">新建工作空间</p>
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            placeholder="空间名称"
+            className="lm-field h-8 flex-1 px-2.5 text-[12.5px] outline-none placeholder:text-faint"
+          />
+          <button
+            type="button"
+            onClick={create}
+            disabled={busy || !newName.trim()}
+            className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            创建
+          </button>
+        </div>
+      </div>
+
+      {message && <p className="text-[11.5px] text-faint">{message}</p>}
+
+      <IconPicker
+        open={iconOpen}
+        onClose={() => setIconOpen(false)}
+        onChange={(next) => setIcon(next)}
+      />
+    </div>
+  );
+}

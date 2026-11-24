@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, MessageSquare, Trash2, X } from "@/components/ui/icons";
 import type { Comment } from "@/lib/types";
 import { cn, relativeTime, truncate } from "@/lib/utils";
+import { loadSettings } from "@/lib/settings";
 
 export function CommentsPanel({
   pageId,
@@ -169,7 +170,10 @@ export function CommentsPanel({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            const send =
+              (e.metaKey || e.ctrlKey) ||
+              (!loadSettings().enterNewline && !e.shiftKey);
+            if (send && e.key === "Enter") {
               e.preventDefault();
               void add();
             }

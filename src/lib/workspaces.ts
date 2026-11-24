@@ -1,0 +1,87 @@
+import { getDb, newId, nowIso } from "./db";
+
+export type Workspace = {
+  id: string;
+  name: string;
+  icon: string | null;
+  description: string;
+  createdAt: string;
+};
+
+type Row = Record<string, unknown>;
+
+function asWorkspace(row: Row): Workspace {
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    icon: row.icon ? String(row.icon) : null,
+    description: String(row.description ?? ""),
+    createdAt: String(row.created_at),
+  };
+}
+
+export function listWorkspaces(): Workspace[] {
+  const rows = getDb()
+    .prepare("SELECT * FROM workspaces ORDER BY created_at ASC")
+    .all() as Row[];
+  return rows.map(asWorkspace);
+}
+
+export function getWorkspace(id: string): Workspace | null {
+  const row = getDb()
+    .prepare("SELECT * FROM workspaces WHERE id = ?")
+    .get(id) as Row | undefined;
+  return row ? asWorkspace(row) : null;
+}
+
+export function getDefaultWorkspace(): Workspace {
+  const first = listWorkspaces()[0];
+  if (first) return first;
+  return createWorkspace({ name: "拾光" });
+}
+
+export function createWorkspace(input: {
+  name: string;
+  icon?: string | null;
+  description?: string;
+}): Workspace {
+  const id = newId();
+  getDb()
+    .prepare(
+      "INSERT INTO workspaces (id, name, icon, description, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(
+      id,
+      input.name.trim() || "未命名空间",
+      input.icon ?? null,
+      input.description ?? "",
+      nowIso(),
+    );
+  return getWorkspace(id)!;
+}
+
+export function updateWorkspace(
+  id: string,
+  patch: { name?: string; icon?: string | null; description?: string },
+): Workspace | null {
+  const sets: string[] = [];
+  const values: (string | null)[] = [];
+  if (patch.name !== undefined) {
+    sets.push("name = ?");
+    values.push(patch.name.trim() || "未命名空间");
+  }
+  if (patch.icon !== undefined) {
+    sets.push("icon = ?");
+    values.push(patch.icon);
+  }
+  if (patch.description !== undefined) {
+    sets.push("description = ?");
+    values.push(patch.description);
+  }
+  if (sets.length) {
+    getDb()
+      .prepare(`UPDATE workspaces SET ${sets.join(", ")} WHERE id = ?`)
+      .run(...values, id);
+  }
+  return getWorkspace(id);
+}

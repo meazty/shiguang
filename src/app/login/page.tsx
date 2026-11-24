@@ -1,0 +1,72 @@
+"use client";
+
+import { Suspense, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+
+function LoginForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [key, setKey] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "登录失败");
+      router.replace(params.get("next") || "/");
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-[360px] rounded-[12px] border border-line bg-bg p-6 shadow-sm"
+      >
+        <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-[15px] font-semibold text-canvas">
+          拾
+        </div>
+        <h1 className="mt-4 text-[20px] font-semibold tracking-tight">拾光</h1>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-faint">
+          此空间已启用访问密钥，请输入密钥继续。
+        </p>
+        <input
+          autoFocus
+          type="password"
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+          placeholder="访问密钥"
+          className="lm-field mt-5 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
+        />
+        {error && <p className="mt-2 text-[12px] text-danger">{error}</p>}
+        <button
+          type="submit"
+          disabled={busy || !key}
+          className="mt-4 h-10 w-full rounded-md bg-ink text-[13px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {busy ? "验证中…" : "进入"}
+        </button>
+      </form>
+    </div>
+  );
+}
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <LoginForm />
+    </Suspense>
+  );
+}

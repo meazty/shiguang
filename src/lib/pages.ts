@@ -6,6 +6,7 @@ type DbRow = Record<string, unknown>;
 function asPage(row: DbRow): Page {
   return {
     id: String(row.id),
+    workspaceId: row.workspace_id ? String(row.workspace_id) : null,
     parentId: row.parent_id ? String(row.parent_id) : null,
     title: String(row.title ?? ""),
     icon: row.icon ? String(row.icon) : null,
@@ -21,12 +22,20 @@ function asPage(row: DbRow): Page {
 
 /* ------------------------------- pages ---------------------------------- */
 
-export function listPages(): Page[] {
-  const rows = getDb()
-    .prepare(
-      "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY position ASC, created_at ASC",
-    )
-    .all() as DbRow[];
+export function listPages(workspaceId?: string): Page[] {
+  const rows = (
+    workspaceId
+      ? getDb()
+          .prepare(
+            "SELECT * FROM pages WHERE archived_at IS NULL AND workspace_id = ? ORDER BY position ASC, created_at ASC",
+          )
+          .all(workspaceId)
+      : getDb()
+          .prepare(
+            "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY position ASC, created_at ASC",
+          )
+          .all()
+  ) as DbRow[];
   return rows.map(asPage);
 }
 
@@ -64,13 +73,14 @@ export function createPage(input: {
   title?: string;
   parentId?: string | null;
   icon?: string | null;
+  workspaceId?: string | null;
 }): Page {
   const db = getDb();
   const id = newId();
   const now = nowIso();
   db.prepare(
-    `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at)
-     VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?)`,
+    `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at, workspace_id)
+     VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?, ?)`,
   ).run(
     id,
     input.parentId ?? null,
@@ -79,6 +89,7 @@ export function createPage(input: {
     nextPosition(input.parentId ?? null),
     now,
     now,
+    input.workspaceId ?? null,
   );
   return getPage(id)!;
 }

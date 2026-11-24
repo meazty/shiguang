@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight } from "@/components/ui/icons";
+import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -27,6 +27,13 @@ import { PagePicker } from "@/components/page/pickers";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Page } from "@/lib/types";
 import { loadSettings } from "@/lib/settings";
+import {
+  getActiveWorkspaceId,
+  setActiveWorkspaceId,
+  WORKSPACE_EVENT,
+} from "@/lib/active-workspace";
+import type { Workspace } from "@/lib/types";
+import { formatDateTime } from "@/lib/format";
 import { cn, relativeTime } from "@/lib/utils";
 
 type Node = Page & { children: Node[] };
@@ -63,10 +70,17 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const tree = useMemo(() => buildTree(pages), [pages]);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeWorkspace = workspaces.find((workspace) => workspace.id === activeId) ?? workspaces[0] ?? null;
+  const scopedPages = useMemo(
+    () => (activeId ? pages.filter((page) => !page.workspaceId || page.workspaceId === activeId) : pages),
+    [pages, activeId],
+  );
+  const tree = useMemo(() => buildTree(scopedPages), [scopedPages]);
   const favorites = useMemo(
-    () => pages.filter((page) => page.pinned).slice(0, 6),
-    [pages],
+    () => scopedPages.filter((page) => page.pinned).slice(0, 6),
+    [scopedPages],
   );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
@@ -82,6 +96,7 @@ export function Sidebar({
     value: string;
   } | null>(null);
   const [movePage, setMovePage] = useState<Page | null>(null);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const renameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -97,6 +112,33 @@ export function Sidebar({
     return () => window.removeEventListener("lumen:settings", sync);
   }, []);
 
+  useEffect(() => {
+    fetch("/api/workspaces")
+      .then((response) => response.json())
+      .then((data: { workspaces?: Workspace[] }) => {
+        const list = data.workspaces ?? [];
+        setWorkspaces(list);
+        const stored = getActiveWorkspaceId();
+        const valid = list.some((workspace) => workspace.id === stored);
+        setActiveId(valid ? stored! : (list[0]?.id ?? null));
+      })
+      .catch(() => setWorkspaces([]));
+  }, []);
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (id) setActiveId(id);
+    };
+    window.addEventListener(WORKSPACE_EVENT, sync);
+    return () => window.removeEventListener(WORKSPACE_EVENT, sync);
+  }, []);
+
+  useEffect(() => {
+    if (!activeWorkspace) return;
+    document.title = `${activeWorkspace.name} · 把散落的片刻收进一页纸`;
+  }, [activeWorkspace]);
+
   async function createPage(parentId: string | null) {
     if (creating) return;
     setCreating(true);
@@ -104,7 +146,11 @@ export function Sidebar({
       const res = await fetch("/api/pages", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ parentId, title: "" }),
+        body: JSON.stringify({
+          parentId,
+          title: "",
+          workspaceId: activeWorkspace?.id ?? null,
+        }),
       });
       const data = (await res.json()) as { page: Page };
       router.push(`/p/${data.page.id}`);
@@ -349,19 +395,74 @@ export function Sidebar({
   return (
     <aside className="flex h-full w-[258px] shrink-0 flex-col border-r border-line bg-surface">
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-1">
-        <Link
-          href="/"
-          onClick={onNavigate}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-hover"
-        >
-          <span className="flex h-[22px] w-[22px] items-center justify-center rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
-            拾
-          </span>
-          <span className="truncate text-[14px] font-medium tracking-tight">
-            拾光
-          </span>
-          <ChevronDown size={14} className="shrink-0 text-faint" />
-        </Link>
+        <div className="relative min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setWorkspaceMenuOpen((value) => !value)}
+            className="flex min-w-0 w-full items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover"
+          >
+            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
+              {activeWorkspace?.icon ? (
+                <PageIcon icon={activeWorkspace.icon} size={22} />
+              ) : (
+                (activeWorkspace?.name ?? "拾光").slice(0, 1)
+              )}
+            </span>
+            <span className="truncate text-[14px] font-medium tracking-tight">
+              {activeWorkspace?.name ?? "拾光"}
+            </span>
+            <ChevronDown size={14} className="shrink-0 text-faint" />
+          </button>
+
+          {workspaceMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setWorkspaceMenuOpen(false)}
+              />
+              <div className="lm-popover absolute left-0 top-8 z-40 w-[250px]">
+                <p className="lm-popover-heading">工作空间</p>
+                {workspaces.map((workspace) => (
+                  <button
+                    key={workspace.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveWorkspaceId(workspace.id);
+                      setWorkspaceMenuOpen(false);
+                    }}
+                    className="lm-popover-item"
+                  >
+                    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[13px]">
+                      {workspace.icon ? (
+                        <PageIcon icon={workspace.icon} size={18} />
+                      ) : (
+                        workspace.name.slice(0, 1)
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {workspace.name}
+                    </span>
+                    {workspace.id === activeWorkspace?.id && (
+                      <Check size={14} className="text-muted" />
+                    )}
+                  </button>
+                ))}
+                <div className="lm-popover-sep" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  className="lm-popover-item"
+                >
+                  <GearSix size={18} />
+                  管理工作空间…
+                </button>
+              </div>
+            </>
+          )}
+        </div>
         <button
           onClick={() => setSettingsOpen(true)}
           className="ghost-btn h-7 w-7 justify-center p-0"
@@ -556,10 +657,7 @@ export function Sidebar({
               <span>我</span>
             </div>
             <p className="lm-popover-foot-date">
-              {new Date(menu.page.updatedAt).toLocaleString("zh-CN", {
-                dateStyle: "long",
-                timeStyle: "short",
-              })}
+              {formatDateTime(menu.page.updatedAt, loadSettings())}
             </p>
           </div>
         </div>

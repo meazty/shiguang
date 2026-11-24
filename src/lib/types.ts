@@ -1,4 +1,5 @@
 export type Page = {
+  workspaceId: string | null;
   id: string;
   parentId: string | null;
   title: string;
@@ -36,6 +37,14 @@ export type Share = {
 };
 
 export type TreePage = Page & { children: TreePage[] };
+
+export type Workspace = {
+  id: string;
+  name: string;
+  icon: string | null;
+  description: string;
+  createdAt: string;
+};
 
 export type Backlink = {
   id: string;

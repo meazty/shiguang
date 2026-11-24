@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { createPage, listArchivedPages, listPages } from "@/lib/pages";
+import { getDefaultWorkspace } from "@/lib/workspaces";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const archived = new URL(request.url).searchParams.get("archived") === "1";
+  const url = new URL(request.url);
+  const archived = url.searchParams.get("archived") === "1";
+  const workspaceId = url.searchParams.get("workspaceId") ?? undefined;
   return NextResponse.json({
-    pages: archived ? listArchivedPages() : listPages(),
+    pages: archived ? listArchivedPages() : listPages(workspaceId),
   });
 }
 
@@ -15,11 +18,13 @@ export async function POST(request: Request) {
     title?: string;
     parentId?: string | null;
     icon?: string | null;
+    workspaceId?: string | null;
   };
   const page = createPage({
     title: body.title ?? "",
     parentId: body.parentId ?? null,
     icon: body.icon ?? null,
+    workspaceId: body.workspaceId ?? getDefaultWorkspace().id,
   });
   return NextResponse.json({ page }, { status: 201 });
 }

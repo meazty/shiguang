@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -150,6 +151,14 @@ CREATE TABLE IF NOT EXISTS page_links (
 );
 CREATE INDEX IF NOT EXISTS idx_links_target ON page_links(target_id);
 
+CREATE TABLE IF NOT EXISTS workspaces (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  icon        TEXT,
+  description TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -163,6 +172,22 @@ function migrate(db: DatabaseSync): void {
   if (!columns.some((column) => column.name === "cover_y")) {
     db.exec("ALTER TABLE pages ADD COLUMN cover_y INTEGER NOT NULL DEFAULT 50");
   }
+  if (!columns.some((column) => column.name === "workspace_id")) {
+    db.exec("ALTER TABLE pages ADD COLUMN workspace_id TEXT");
+  }
+  const existing = db
+    .prepare("SELECT id FROM workspaces ORDER BY created_at ASC LIMIT 1")
+    .get() as { id?: string } | undefined;
+  let workspaceId = existing?.id;
+  if (!workspaceId) {
+    workspaceId = crypto.randomUUID();
+    db.prepare(
+      "INSERT INTO workspaces (id, name, icon, description, created_at) VALUES (?, ?, ?, ?, ?)",
+    ).run(workspaceId, "拾光", null, "", nowIso());
+  }
+  db.prepare("UPDATE pages SET workspace_id = ? WHERE workspace_id IS NULL").run(
+    workspaceId,
+  );
 }
 
 function open(): DatabaseSync {

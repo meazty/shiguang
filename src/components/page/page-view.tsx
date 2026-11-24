@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/icons";
 import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
 import { loadSettings } from "@/lib/settings";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
 import { ShareDialog } from "@/components/page/share-dialog";
@@ -716,7 +717,7 @@ export function PageView({ data }: { data: PageViewData }) {
             )}
           >
             {statusLabel}
-            {showStats ? ` · ${stats.words} 字` : null}
+            {showStats ? ` · ${formatNumber(stats.words, loadSettings())} ${loadSettings().language === "en" ? "words" : "字"}` : null}
           </span>
           <IconButton
             title={pinned ? "取消收藏" : "收藏"}

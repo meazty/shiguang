@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "@/components/ui/icons";
+import { getActiveWorkspaceId } from "@/lib/active-workspace";
 
 export function NewPageButton({ parentId = null }: { parentId?: string | null }) {
   const router = useRouter();
@@ -15,7 +16,11 @@ export function NewPageButton({ parentId = null }: { parentId?: string | null })
       const res = await fetch("/api/pages", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ parentId, title: "" }),
+        body: JSON.stringify({
+          parentId,
+          title: "",
+          workspaceId: getActiveWorkspaceId(),
+        }),
       });
       const data = (await res.json()) as { page: { id: string } };
       router.push(`/p/${data.page.id}`);

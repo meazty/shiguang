@@ -7,6 +7,9 @@ export type FontFamily = "sans" | "wenkai" | "serif";
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
+export type Language = "zh" | "en";
+export type DateFormat = "full" | "relative" | "iso";
+export type NumberFormat = "grouped" | "plain";
 
 export type Settings = {
   theme: ThemeMode;
@@ -23,6 +26,13 @@ export type Settings = {
   codeHighlight: boolean;
   showFavorites: boolean;
   showDaily: boolean;
+  language: Language;
+  dateFormat: DateFormat;
+  numberFormat: NumberFormat;
+  weekStartsMonday: boolean;
+  autoTimezone: boolean;
+  timezone: string;
+  enterNewline: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +50,13 @@ export const DEFAULT_SETTINGS: Settings = {
   codeHighlight: true,
   showFavorites: true,
   showDaily: true,
+  language: "zh",
+  dateFormat: "full",
+  numberFormat: "grouped",
+  weekStartsMonday: false,
+  autoTimezone: true,
+  timezone: "Asia/Shanghai",
+  enterNewline: false,
 };
 
 const KEY = "lumen-settings";
