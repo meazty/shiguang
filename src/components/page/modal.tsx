@@ -11,6 +11,7 @@ export function Modal({
   children,
   width = 520,
   footer,
+  bordered = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function Modal({
   children: React.ReactNode;
   width?: number;
   footer?: React.ReactNode;
+  bordered?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -36,14 +38,22 @@ export function Modal({
       onMouseDown={onClose}
     >
       <div
-        className="surface animate-in flex max-h-[80vh] w-full flex-col overflow-hidden"
+        className={cn(
+          "surface animate-in flex max-h-[80vh] w-full flex-col overflow-hidden",
+          !bordered && "border-0",
+        )}
         style={{ maxWidth: width }}
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div
+          className={cn(
+            "flex items-center justify-between px-4 py-3",
+            bordered && "border-b border-line",
+          )}
+        >
           <h2 className="text-[14px] font-medium">{title}</h2>
           <button
             onClick={onClose}

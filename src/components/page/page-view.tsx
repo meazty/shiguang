@@ -52,6 +52,7 @@ import { VersionsDialog } from "@/components/page/versions-dialog";
 import {
   COVERS,
   CoverPicker,
+  coverStyle,
   IconPicker,
   PagePicker,
 } from "@/components/page/pickers";
@@ -678,10 +679,10 @@ export function PageView({ data }: { data: PageViewData }) {
           commentsOpen && "md:pr-[340px]",
         )}
       >
-        {cover && COVERS[cover] && (
+        {cover && (
           <div
             className="group/cover relative h-[140px] w-full md:h-[190px]"
-            style={{ background: COVERS[cover] }}
+            style={coverStyle(cover)}
           >
             <div className="absolute bottom-2.5 right-3 flex gap-1.5 opacity-0 transition-opacity group-hover/cover:opacity-100">
               <button

@@ -472,7 +472,7 @@ body {
   width: 28px;
   height: 28px;
   border: 1px solid var(--lm-border);
-  border-radius: 7px;
+  border-radius: var(--lm-radius-sm);
   background: var(--lm-bg-subtle);
   color: var(--lm-fg-muted);
   font-size: 14px;
@@ -930,7 +930,7 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   margin: 2px 2px 8px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-sm);
   background: var(--lm-bg-subtle);
   color: var(--lm-fg-faint);
   transition:
@@ -1098,7 +1098,7 @@ html[data-code-wrap] .lm-code-gutter {
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--lm-border);
-  border-radius: 7px;
+  border-radius: var(--lm-radius-lg);
   background: var(--lm-bg);
   box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
 }
@@ -1320,4 +1320,35 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
 html[data-table-selecting="1"] .lm-toolbar,
 html[data-table-selecting="1"] .bn-formatting-toolbar {
   display: none !important;
+}
+
+/* -------------------------------- scrollbars ----------------------------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--lm-fg-faint) 45%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--lm-fg-faint) 38%, transparent);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--lm-fg-faint) 62%, transparent);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
