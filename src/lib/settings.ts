@@ -27,6 +27,7 @@ export type Settings = {
   spellcheck: boolean;
   density: "comfortable" | "compact";
   codeHighlight: boolean;
+  showBrand: boolean;
   showFavorites: boolean;
   showDaily: boolean;
   language: Language;
@@ -54,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spellcheck: true,
   density: "comfortable",
   codeHighlight: true,
+  showBrand: true,
   showFavorites: true,
   showDaily: true,
   language: "zh",

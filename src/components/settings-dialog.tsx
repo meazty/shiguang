@@ -446,6 +446,16 @@ export function SettingsDialog({
                   </Row>
                 </Section>
                 <Section title="侧边栏">
+                  <Row
+                    label="显示 Logo 与名称"
+                    desc="在左上角显示当前空间的图标与名称"
+                  >
+                    <Toggle
+                      label="显示 Logo 与名称"
+                      checked={settings.showBrand}
+                      onChange={(showBrand) => update({ showBrand })}
+                    />
+                  </Row>
                   <Row label="收藏分组" desc="在侧边栏显示收藏的页面">
                     <Toggle
                       label="收藏分组"

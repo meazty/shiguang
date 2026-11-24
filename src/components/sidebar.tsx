@@ -85,7 +85,11 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [prefs, setPrefs] = useState({ showFavorites: true, showDaily: true });
+  const [prefs, setPrefs] = useState({
+    showBrand: true,
+    showFavorites: true,
+    showDaily: true,
+  });
   const [menu, setMenu] = useState<{
     page: Page;
     left: number;
@@ -103,6 +107,7 @@ export function Sidebar({
     const sync = () => {
       const settings = loadSettings();
       setPrefs({
+        showBrand: settings.showBrand,
         showFavorites: settings.showFavorites,
         showDaily: settings.showDaily,
       });
@@ -395,23 +400,33 @@ export function Sidebar({
   return (
     <aside className="flex h-full w-[258px] shrink-0 flex-col border-r border-line bg-surface">
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-1">
-        <div className="relative min-w-0 flex-1">
+        <div className={cn("relative", prefs.showBrand ? "min-w-0 flex-1" : "shrink-0")}>
           <button
             type="button"
             onClick={() => setWorkspaceMenuOpen((value) => !value)}
-            className="flex min-w-0 w-full items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover"
+            className={cn(
+              "flex items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover",
+              prefs.showBrand ? "w-full min-w-0" : "h-7 w-7 justify-center",
+            )}
           >
-            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
-              {activeWorkspace?.icon ? (
-                <PageIcon icon={activeWorkspace.icon} size={22} />
-              ) : (
-                (activeWorkspace?.name ?? "拾光").slice(0, 1)
-              )}
-            </span>
-            <span className="truncate text-[14px] font-medium tracking-tight">
-              {activeWorkspace?.name ?? "拾光"}
-            </span>
-            <ChevronDown size={14} className="shrink-0 text-faint" />
+            {prefs.showBrand && (
+              <>
+                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
+                  {activeWorkspace?.icon ? (
+                    <PageIcon icon={activeWorkspace.icon} size={22} />
+                  ) : (
+                    (activeWorkspace?.name ?? "拾光").slice(0, 1)
+                  )}
+                </span>
+                <span className="truncate text-[14px] font-medium tracking-tight">
+                  {activeWorkspace?.name ?? "拾光"}
+                </span>
+              </>
+            )}
+            <ChevronDown
+              size={prefs.showBrand ? 14 : 16}
+              className="shrink-0 text-faint"
+            />
           </button>
 
           {workspaceMenuOpen && (
