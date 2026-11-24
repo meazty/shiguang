@@ -251,6 +251,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -302,6 +303,19 @@ export function PageView({ data }: { data: PageViewData }) {
     } catch (error) {
       console.error("插入图片失败", error);
     }
+  }
+
+  function insertImageUrl(url: string) {
+    const block = editor.getTextCursorPosition().block;
+    if (/^\s*\/\S*\s*$/.test(plainText(block))) {
+      editor.updateBlock(block.id, { content: [] as never });
+    }
+    editor.insertBlocks(
+      [{ type: "image", props: { url, previewWidth: 720 } }],
+      block.id,
+      "after",
+    );
+    editor.focus();
   }
 
   /* ------------------------------ theme ------------------------------ */
@@ -1051,7 +1065,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   aliases: ["image", "img", "图片", "照片", "截图"],
                   group: "插入",
                   icon: <ImageIcon size={16} />,
-                  onItemClick: () => imageInputRef.current?.click(),
+                  onItemClick: () => setImagePickerOpen(true),
                 };
                 const all = [
                   custom,

@@ -192,7 +192,8 @@ export function CoverPicker({
   value: string | null;
   onChange: (cover: string | null) => void;
 }) {
-  const [tab, setTab] = useState<"gallery" | "upload" | "link">("gallery");
+  const [tab, setTab] = useState<"gallery" | "library" | "upload" | "link">("gallery");
+  const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
   const [from, setFrom] = useState("#f7b7a3");
   const [to, setTo] = useState("#a8c8e6");
   const [url, setUrl] = useState("");
@@ -204,6 +205,10 @@ export function CoverPicker({
     if (!open) return;
     setTab("gallery");
     setUrl("");
+    fetch("/api/gallery")
+      .then((response) => response.json())
+      .then((data) => setGallery(data.items ?? []))
+      .catch(() => setGallery([]));
   }, [open]);
 
   async function upload(file: File) {
@@ -227,6 +232,7 @@ export function CoverPicker({
         {(
           [
             ["gallery", "画廊"],
+            ...(gallery.length ? ([["library", "图库"]] as const) : []),
             ["upload", "上传"],
             ["link", "链接"],
           ] as const
@@ -319,6 +325,32 @@ export function CoverPicker({
         </div>
       )}
 
+
+      {tab === "library" && (
+        <div className="pt-4">
+          {gallery.length === 0 ? (
+            <p className="py-8 text-center text-[12.5px] text-faint">
+              图库为空，先在设置里配置 S3 存储，或向该桶上传图片。
+            </p>
+          ) : (
+            <div className="grid max-h-[360px] grid-cols-4 gap-2.5 overflow-y-auto">
+              {gallery.map((item) => (
+                <button
+                  key={item.url}
+                  type="button"
+                  title={item.name}
+                  onClick={() => {
+                    onChange(item.url);
+                    onClose();
+                  }}
+                  className="h-[62px] w-full rounded-md bg-cover bg-center shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
+                  style={{ backgroundImage: `url("${item.url}")` }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {tab === "upload" && (
         <div className="pt-5">
           <button
@@ -563,6 +595,7 @@ export function IconPicker({
         </div>
       )}
 
+
       {tab === "upload" && (
         <div className="pt-5">
           <button
@@ -623,4 +656,123 @@ function prefersEmojiPresentation(char: string): string | null {
   if (code >= 0x1f000) return char;
   const withSelector = `${char}\uFE0F`;
   return emojiSupported(withSelector) ? withSelector : null;
+}
+export function ImagePicker({
+  open,
+  onClose,
+  onSelect,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelect: (url: string) => void;
+}) {
+  const [tab, setTab] = useState<"upload" | "library">("upload");
+  const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTab("upload");
+    fetch("/api/gallery")
+      .then((response) => response.json())
+      .then((data) => setGallery(data.items ?? []))
+      .catch(() => setGallery([]));
+  }, [open]);
+
+  async function upload(file: File) {
+    setBusy(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      const response = await fetch("/api/upload", { method: "POST", body: data });
+      if (!response.ok) return;
+      const payload = (await response.json()) as { url: string };
+      onSelect(payload.url);
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="插入图片"
+      width={560}
+      bordered={false}
+      hideHeader
+    >
+      <div className="flex items-center gap-1 border-b border-line">
+        {(
+          [
+            ["upload", "上传"],
+            ...(gallery.length ? ([["library", "图库"]] as const) : []),
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px border-b-2 px-2.5 pb-2 text-[13px] transition-colors",
+              tab === key
+                ? "border-ink text-ink"
+                : "border-transparent text-faint hover:text-muted",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "upload" && (
+        <div className="pt-5">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="flex h-[92px] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong text-[13px] text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+          >
+            <Upload size={20} />
+            {busy ? "上传中…" : "上传图片"}
+          </button>
+          <p className="mt-3 text-center text-[12px] text-faint">
+            上传后会插入到当前光标位置。
+          </p>
+        </div>
+      )}
+
+      {tab === "library" && (
+        <div className="grid max-h-[380px] grid-cols-4 gap-2.5 overflow-y-auto pt-4">
+          {gallery.map((item) => (
+            <button
+              key={item.url}
+              type="button"
+              title={item.name}
+              onClick={() => {
+                onSelect(item.url);
+                onClose();
+              }}
+              className="h-[62px] w-full rounded-md bg-cover bg-center shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
+              style={{ backgroundImage: `url("${item.url}")` }}
+            />
+          ))}
+        </div>
+      )}
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void upload(file);
+          event.target.value = "";
+        }}
+      />
+    </Modal>
+  );
 }

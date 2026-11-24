@@ -28,6 +28,7 @@ import { cn, relativeTime } from "@/lib/utils";
 import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
+import { StorageSettings } from "@/components/storage-settings";
 
 type Tab = "prefs" | "editor" | "data" | "about";
 
@@ -415,7 +416,7 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
-                <Section title="导入">
+                <Section title="存储">\n                  <StorageSettings />\n                </Section>\n\n                <Section title="导入">
                   <Row
                     label="Markdown 文件"
                     desc="支持 .md / .markdown / .txt，标题取文件名"

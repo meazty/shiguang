@@ -2,10 +2,16 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
+import {
+  makeObjectKey,
+  putObject,
+  readStorageConfig,
+  s3Ready,
+} from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
 
 const EXTENSIONS: Record<string, string> = {
   "image/png": "png",
@@ -13,6 +19,11 @@ const EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif",
   "image/avif": "avif",
+  "application/pdf": "pdf",
+  "text/plain": "txt",
+  "text/markdown": "md",
+  "application/zip": "zip",
+  "application/json": "json",
 };
 
 export async function POST(request: Request) {
@@ -28,18 +39,42 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "缺少文件" }, { status: 400 });
   }
 
-  const extension = EXTENSIONS[file.type];
-  if (!extension) {
+  if (file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: `不支持的图片格式：${file.type || "未知"}` },
-      { status: 415 },
+      { error: "文件超过 25MB，请压缩后再试" },
+      { status: 413 },
     );
   }
 
-  if (file.size > MAX_BYTES) {
+  const storage = readStorageConfig();
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  if (s3Ready(storage)) {
+    try {
+      const key = makeObjectKey(file.name || "upload");
+      const uploaded = await putObject(
+        key,
+        buffer,
+        file.type || "application/octet-stream",
+      );
+      return NextResponse.json({ url: uploaded.url, key: uploaded.key });
+    } catch (error) {
+      return NextResponse.json(
+        { error: (error as Error).message || "上传到 S3 失败" },
+        { status: 500 },
+      );
+    }
+  }
+
+  const extension =
+    EXTENSIONS[file.type] ??
+    (file.name.includes(".")
+      ? file.name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g, "")
+      : "bin");
+  if (!extension) {
     return NextResponse.json(
-      { error: "图片超过 15MB，请压缩后再试" },
-      { status: 413 },
+      { error: `不支持的文件类型：${file.type || "未知"}` },
+      { status: 415 },
     );
   }
 
@@ -50,10 +85,10 @@ export async function POST(request: Request) {
     await fs.mkdir(directory, { recursive: true });
     await fs.writeFile(
       path.join(/* turbopackIgnore: true */ directory, name),
-      Buffer.from(await file.arrayBuffer()),
+      buffer,
     );
   } catch {
-    return NextResponse.json({ error: "写入图片失败" }, { status: 500 });
+    return NextResponse.json({ error: "写入文件失败" }, { status: 500 });
   }
 
   return NextResponse.json({ url: `/api/files/${name}` });
