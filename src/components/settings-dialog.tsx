@@ -7,6 +7,7 @@ import {
   Copy,
   Database,
   Info,
+  Link2,
   House,
   MagnifyingGlass,
   Shield,
@@ -33,9 +34,9 @@ import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 
-type Tab = "prefs" | "account" | "editor" | "workspace" | "data" | "trash" | "about";
+type Tab = "prefs" | "account" | "editor" | "workspace" | "data" | "shares" | "trash" | "about";
 
 const NAV: {
   group: string;
@@ -52,8 +53,9 @@ const NAV: {
     group: "工作空间",
     items: [
       { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
-      { id: "workspace", label: "工作空间", icon: <House size={18} /> },
+      { id: "workspace", label: "空间管理", icon: <House size={18} /> },
       { id: "data", label: "数据", icon: <Database size={18} /> },
+      { id: "shares", label: "分享", icon: <Link2 size={18} /> },
       { id: "trash", label: "回收站", icon: <Trash size={18} /> },
     ],
   },
@@ -81,6 +83,9 @@ export function SettingsDialog({
     | Array<{
         token: string;
         role: string;
+        permission: string;
+        expiresAt: string | null;
+        hasKey: number;
         createdAt: string;
         pageId: string;
         title: string;
@@ -153,6 +158,7 @@ export function SettingsDialog({
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
     workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
     data: { title: "数据", subtitle: "备份、存储与导入" },
+    shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
     trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
   };
@@ -547,7 +553,26 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
-                <Section title="分享页面">
+                
+                <Section title="存储与图库">
+                  <StorageSettings />
+                </Section>
+
+                <Section title="导入">
+                  <Row
+                    label="Markdown 文件"
+                    desc="支持 .md / .markdown / .txt，标题取文件名"
+                  >
+                    <ImportMarkdown onDone={onClose} />
+                  </Row>
+                </Section>
+
+                
+              </>
+            )}
+
+            {tab === "shares" && (
+<Section title="分享链接">
                   <Row
                     label="已分享的页面"
                     desc="任何拿到链接的人都可以只读查看，可随时撤销"
@@ -580,6 +605,17 @@ export function SettingsDialog({
                             {share.title.trim() || "未命名"}
                           </span>
                           <span className="text-[11px] text-faint">
+                            {share.permission === "commenter" ? "可评论" : "只读"}
+                          </span>
+                          <span className="text-[11px] text-faint">
+                            {share.expiresAt
+                              ? `至 ${formatDate(share.expiresAt, loadSettings())}`
+                              : "永久"}
+                          </span>
+                          {share.hasKey ? (
+                            <span className="text-[11px] text-faint">密钥</span>
+                          ) : null}
+                          <span className="text-[11px] text-faint">
                             {formatDateTime(share.createdAt, loadSettings())}
                           </span>
                           <button
@@ -603,21 +639,6 @@ export function SettingsDialog({
                     </div>
                   )}
                 </Section>
-                <Section title="存储与图库">
-                  <StorageSettings />
-                </Section>
-
-                <Section title="导入">
-                  <Row
-                    label="Markdown 文件"
-                    desc="支持 .md / .markdown / .txt，标题取文件名"
-                  >
-                    <ImportMarkdown onDone={onClose} />
-                  </Row>
-                </Section>
-
-                
-              </>
             )}
 
             {tab === "trash" && (

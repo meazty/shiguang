@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createShare, getShareForPage, revokeShare } from "@/lib/pages";
+import { getShareForPage, revokeShare, upsertShare } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +10,14 @@ export async function GET(_request: Request, { params }: Params) {
   return NextResponse.json({ share: getShareForPage(pageId) });
 }
 
-export async function POST(_request: Request, { params }: Params) {
+export async function POST(request: Request, { params }: Params) {
   const { pageId } = await params;
-  const share = createShare(pageId);
+  const body = (await request.json().catch(() => ({}))) as {
+    permission?: "viewer" | "commenter";
+    expiresAt?: string | null;
+    accessKey?: string | null;
+  };
+  const share = upsertShare(pageId, body);
   return NextResponse.json({ share }, { status: 201 });
 }
 

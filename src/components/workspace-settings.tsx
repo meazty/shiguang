@@ -129,8 +129,10 @@ export function WorkspaceSettings() {
                 {workspace.description || "没有简介"}
               </span>
             </span>
-            {workspace.id === activeId && (
-              <span className="text-[11px] text-muted">当前</span>
+            {workspace.id === activeId ? (
+              <span className="shrink-0 text-[11px] text-muted">当前</span>
+            ) : (
+              <span className="shrink-0 text-[11px] text-accent">切换</span>
             )}
           </button>
         ))}
@@ -167,13 +169,14 @@ export function WorkspaceSettings() {
                 className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="col-span-2 flex flex-col gap-1">
               <span className="text-[11.5px] text-faint">简介</span>
-              <input
+              <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="一句话说明这个空间"
-                className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint"
+                rows={3}
+                placeholder="这个空间用来做什么？给未来的自己留一句说明。"
+                className="lm-field w-full resize-none px-2.5 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-faint"
               />
             </label>
           </div>

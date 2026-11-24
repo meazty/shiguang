@@ -130,6 +130,10 @@ CREATE TABLE IF NOT EXISTS page_shares (
   token      TEXT PRIMARY KEY,
   page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
   role       TEXT NOT NULL DEFAULT 'viewer',
+  permission TEXT NOT NULL DEFAULT 'viewer',
+  expires_at TEXT,
+  key_salt   TEXT,
+  key_hash   TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -188,6 +192,23 @@ function migrate(db: DatabaseSync): void {
   db.prepare("UPDATE pages SET workspace_id = ? WHERE workspace_id IS NULL").run(
     workspaceId,
   );
+  const shareColumns = db
+    .prepare("PRAGMA table_info(page_shares)")
+    .all() as Array<{ name?: string }>;
+  if (!shareColumns.some((column) => column.name === "permission")) {
+    db.exec(
+      "ALTER TABLE page_shares ADD COLUMN permission TEXT NOT NULL DEFAULT 'viewer'",
+    );
+  }
+  if (!shareColumns.some((column) => column.name === "expires_at")) {
+    db.exec("ALTER TABLE page_shares ADD COLUMN expires_at TEXT");
+  }
+  if (!shareColumns.some((column) => column.name === "key_salt")) {
+    db.exec("ALTER TABLE page_shares ADD COLUMN key_salt TEXT");
+  }
+  if (!shareColumns.some((column) => column.name === "key_hash")) {
+    db.exec("ALTER TABLE page_shares ADD COLUMN key_hash TEXT");
+  }
 }
 
 function open(): DatabaseSync {

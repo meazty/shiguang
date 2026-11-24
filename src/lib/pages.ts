@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { getDb, newId, nextPosition, nowIso } from "./db";
 import type { Backlink, Comment, Page, PageVersion } from "./types";
 
@@ -314,23 +315,84 @@ export function deleteComment(id: string): void {
 
 /* -------------------------------- shares -------------------------------- */
 
-export function getShareForPage(pageId: string): { token: string } | null {
-  const row = getDb()
-    .prepare("SELECT token FROM page_shares WHERE page_id = ? LIMIT 1")
-    .get(pageId) as { token: string } | undefined;
-  return row ?? null;
+export type ShareSettings = {
+  token: string;
+  pageId: string;
+  permission: "viewer" | "commenter";
+  expiresAt: string | null;
+  hasKey: boolean;
+  createdAt: string;
+};
+
+type ShareRow = Record<string, unknown>;
+
+function asShare(row: ShareRow): ShareSettings {
+  return {
+    token: String(row.token),
+    pageId: String(row.page_id),
+    permission: row.permission === "commenter" ? "commenter" : "viewer",
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+    hasKey: Boolean(row.key_hash),
+    createdAt: String(row.created_at),
+  };
 }
 
-export function createShare(pageId: string): { token: string } {
+export function getShareForPage(pageId: string): ShareSettings | null {
+  const row = getDb()
+    .prepare("SELECT * FROM page_shares WHERE page_id = ? LIMIT 1")
+    .get(pageId) as ShareRow | undefined;
+  return row ? asShare(row) : null;
+}
+
+export function getShareByToken(token: string): ShareSettings | null {
+  const row = getDb()
+    .prepare("SELECT * FROM page_shares WHERE token = ?")
+    .get(token) as ShareRow | undefined;
+  return row ? asShare(row) : null;
+}
+
+export function upsertShare(
+  pageId: string,
+  input: {
+    permission?: "viewer" | "commenter";
+    expiresAt?: string | null;
+    accessKey?: string | null;
+  },
+): ShareSettings {
   const existing = getShareForPage(pageId);
-  if (existing) return existing;
-  const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  const permission = input.permission ?? existing?.permission ?? "viewer";
+  const expiresAt =
+    input.expiresAt !== undefined ? input.expiresAt : (existing?.expiresAt ?? null);
+
+  if (!existing) {
+    const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const salt = input.accessKey ? crypto.randomBytes(16).toString("hex") : null;
+    const hash = input.accessKey
+      ? crypto.scryptSync(input.accessKey, salt!, 32).toString("hex")
+      : null;
+    getDb()
+      .prepare(
+        "INSERT INTO page_shares (token, page_id, role, permission, expires_at, key_salt, key_hash, created_at) VALUES (?, ?, 'viewer', ?, ?, ?, ?, ?)",
+      )
+      .run(token, pageId, permission, expiresAt, salt, hash, nowIso());
+    return getShareForPage(pageId)!;
+  }
+
+  const sets = ["permission = ?", "expires_at = ?"];
+  const values: (string | null)[] = [permission, expiresAt];
+  if (input.accessKey !== undefined) {
+    if (input.accessKey) {
+      const salt = crypto.randomBytes(16).toString("hex");
+      sets.push("key_salt = ?", "key_hash = ?");
+      values.push(salt, crypto.scryptSync(input.accessKey, salt, 32).toString("hex"));
+    } else {
+      sets.push("key_salt = NULL", "key_hash = NULL");
+    }
+  }
   getDb()
-    .prepare(
-      "INSERT INTO page_shares (token, page_id, role, created_at) VALUES (?, ?, 'viewer', ?)",
-    )
-    .run(token, pageId, nowIso());
-  return { token };
+    .prepare(`UPDATE page_shares SET ${sets.join(", ")} WHERE page_id = ?`)
+    .run(...values, pageId);
+  return getShareForPage(pageId)!;
 }
 
 export function revokeShare(pageId: string): void {
@@ -339,16 +401,44 @@ export function revokeShare(pageId: string): void {
 
 export function getSharedPage(
   token: string,
-): { page: Page; doc: string | null } | null {
-  const row = getDb()
-    .prepare("SELECT page_id FROM page_shares WHERE token = ?")
-    .get(token) as { page_id: string } | undefined;
-  if (!row) return null;
-  const page = getPage(row.page_id);
+): { page: Page; doc: string | null; share: ShareSettings } | null {
+  const share = getShareByToken(token);
+  if (!share) return null;
+  if (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now()) {
+    return null;
+  }
+  const page = getPage(share.pageId);
   if (!page) return null;
-  return { page, doc: getDoc(page.id) };
+  return { page, doc: getDoc(page.id), share };
 }
 
+export function shareCookieName(token: string): string {
+  return `sg_share_${token}`;
+}
+
+export function shareCookieValue(token: string): string {
+  const row = getDb()
+    .prepare("SELECT key_hash FROM page_shares WHERE token = ?")
+    .get(token) as { key_hash?: string | null } | undefined;
+  return crypto
+    .createHash("sha256")
+    .update(`${token}:${row?.key_hash ?? ""}`)
+    .digest("hex");
+}
+
+export function verifyShareKey(token: string, key: string): boolean {
+  const row = getDb()
+    .prepare("SELECT key_salt, key_hash FROM page_shares WHERE token = ?")
+    .get(token) as { key_salt?: string | null; key_hash?: string | null } | undefined;
+  if (!row?.key_salt || !row.key_hash) return false;
+  const actual = crypto.scryptSync(key, row.key_salt, 32).toString("hex");
+  const expected = Buffer.from(row.key_hash, "hex");
+  const candidate = Buffer.from(actual, "hex");
+  return (
+    expected.length === candidate.length &&
+    crypto.timingSafeEqual(expected, candidate)
+  );
+}
 /* -------------------------------- links --------------------------------- */
 
 type InlineNode = {

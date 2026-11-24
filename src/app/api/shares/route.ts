@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const rows = getDb()
     .prepare(
-      `SELECT s.token, s.role, s.created_at AS createdAt,
+      `SELECT s.token, s.role, s.permission, s.expires_at AS expiresAt,
+              s.key_hash IS NOT NULL AS hasKey, s.created_at AS createdAt,
               p.id AS pageId, p.title, p.icon, p.archived_at AS archivedAt
        FROM page_shares s
        JOIN pages p ON p.id = s.page_id
@@ -15,6 +16,9 @@ export async function GET() {
     .all() as Array<{
     token: string;
     role: string;
+    permission: string;
+    expiresAt: string | null;
+    hasKey: number;
     createdAt: string;
     pageId: string;
     title: string;
