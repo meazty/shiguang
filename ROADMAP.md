@@ -139,3 +139,4 @@
 - 宽度对齐：菜单 340 → 360px。之前对比图中 Notion 截图约 1.55x、项目截图 2x，直接看宽度会失真；换算到 CSS 像素后 Notion 约 353-358、项目 360，行节距均约 37。
 - 宽度按用户指定改为 265px（与 Notion 一致），菜单项左右内边距 8 → 6，标签与快捷键在 265 内均完整显示。
 - 依据 Notion DevTools 实测：菜单项 `height: 28px`、`padding: 0 8px`，据此把行高 37 → 28，菜单宽 265。
+- 快捷键整体左移 8px（`.lm-popover-shortcut` 增加 `padding-right: 8px`），不再贴菜单右边缘。

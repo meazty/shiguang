@@ -1401,6 +1401,7 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
 .lm-popover-shortcut {
   margin-left: auto;
   padding-left: 12px;
+  padding-right: 8px;
   font-size: 12px;
   color: var(--lm-fg-faint);
   white-space: nowrap;
