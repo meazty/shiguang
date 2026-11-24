@@ -1352,3 +1352,27 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ------------------------------ inline code ------------------------------ */
+
+.lumen-editor .bn-block-content code {
+  padding: 1px 4px;
+  border-radius: max(calc(var(--lm-radius-sm) - 2px), 2px);
+  background: color-mix(in srgb, var(--lm-fg) 8%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--lm-fg);
+  white-space: break-spaces;
+}
+
+.dark .lumen-editor .bn-block-content code {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lumen-editor .bn-block-content[data-content-type="codeBlock"] code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  color: inherit;
+}
