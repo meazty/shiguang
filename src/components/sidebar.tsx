@@ -128,7 +128,36 @@ export function Sidebar({
       setMenu(null);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
+      if (event.key === "Escape") {
+        setMenu(null);
+        return;
+      }
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod) return;
+      const key = event.key.toLowerCase();
+      if (!event.shiftKey && key === "d") {
+        event.preventDefault();
+        void duplicate(menu.page.id);
+        setMenu(null);
+        return;
+      }
+      if (event.shiftKey && key === "r") {
+        event.preventDefault();
+        setRenaming({ id: menu.page.id, value: menu.page.title });
+        setMenu(null);
+        return;
+      }
+      if (event.shiftKey && key === "p") {
+        event.preventDefault();
+        setMovePage(menu.page);
+        setMenu(null);
+        return;
+      }
+      if (event.shiftKey && event.key === "Enter") {
+        event.preventDefault();
+        window.open(`/p/${menu.page.id}`, "_blank", "noopener");
+        setMenu(null);
+      }
     };
     document.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
@@ -182,7 +211,7 @@ export function Sidebar({
 
   function openMenu(page: Page, trigger: HTMLElement) {
     const rect = trigger.getBoundingClientRect();
-    const width = 252;
+    const width = 268;
     let left = rect.right + 8;
     if (left + width + 16 > window.innerWidth) {
       left = Math.max(16, rect.left - width - 8);
@@ -442,115 +471,99 @@ export function Sidebar({
             position: "fixed",
             left: menu.left,
             top: menu.top,
-            width: 252,
+            width: 268,
           }}
         >
-          <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
-            页面
-          </p>
-          <button
-            className="lm-popover-item"
-            onClick={() => {
-              void patchPage(menu.page.id, { pinned: !menu.page.pinned });
-              setMenu(null);
-            }}
-          >
-            <span className="lm-popover-icon">
+          <p className="lm-popover-heading">页面</p>
+          <PageMenuItem
+            icon={
               <Star
                 size={20}
+                stroke={1.6}
                 className={
                   menu.page.pinned ? "fill-current text-[#DFAB01]" : undefined
                 }
               />
-            </span>
-            <span className="lm-popover-label">
-              {menu.page.pinned ? "取消最爱" : "添加到最爱"}
-            </span>
-          </button>
-          <button
-            className="lm-popover-item"
+            }
+            label={menu.page.pinned ? "取消最爱" : "添加到最爱"}
+            onClick={() => {
+              void patchPage(menu.page.id, { pinned: !menu.page.pinned });
+              setMenu(null);
+            }}
+          />
+          <div className="lm-popover-sep" />
+          <PageMenuItem
+            icon={<LinkIcon size={20} stroke={1.6} />}
+            label="拷贝链接"
             onClick={() => {
               void copyLink(menu.page.id);
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <LinkIcon size={20} />
-            </span>
-            <span className="lm-popover-label">拷贝链接</span>
-          </button>
-          <button
-            className="lm-popover-item"
+          />
+          <PageMenuItem
+            icon={<Copy size={20} stroke={1.6} />}
+            label="创建副本"
+            shortcut="Ctrl+D"
             onClick={() => {
               void duplicate(menu.page.id);
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <Copy size={20} />
-            </span>
-            <span className="lm-popover-label">创建副本</span>
-          </button>
-          <button
-            className="lm-popover-item"
+          />
+          <PageMenuItem
+            icon={<Type size={20} stroke={1.6} />}
+            label="重命名"
+            shortcut="Ctrl+⇧+R"
             onClick={() => {
               setRenaming({ id: menu.page.id, value: menu.page.title });
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <Type size={20} />
-            </span>
-            <span className="lm-popover-label">重命名</span>
-          </button>
-          <button
-            className="lm-popover-item"
+          />
+          <PageMenuItem
+            icon={<ArrowUp size={20} stroke={1.6} />}
+            label="移动到"
+            shortcut="Ctrl+⇧+P"
             onClick={() => {
               setMovePage(menu.page);
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <ArrowUp size={20} />
-            </span>
-            <span className="lm-popover-label">移动到</span>
-          </button>
-          <div className="lm-popover-sep" />
-          <button
-            className="lm-popover-item is-danger"
+          />
+          <PageMenuItem
+            icon={<Trash size={20} stroke={1.6} />}
+            label="移至垃圾箱"
+            danger
             onClick={() => {
               void patchPage(menu.page.id, { archived: true }).then(() => {
                 if (pathname === `/p/${menu.page.id}`) router.push("/");
               });
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <Trash size={20} />
-            </span>
-            <span className="lm-popover-label">移至垃圾箱</span>
-          </button>
+          />
           <div className="lm-popover-sep" />
-          <button
-            className="lm-popover-item"
+          <PageMenuItem
+            icon={<ArrowUpRight size={20} stroke={1.6} />}
+            label="在新标签页中打开"
+            shortcut="Ctrl+⇧+↩"
             onClick={() => {
               window.open(`/p/${menu.page.id}`, "_blank", "noopener");
               setMenu(null);
             }}
-          >
-            <span className="lm-popover-icon">
-              <ArrowUpRight size={20} />
-            </span>
-            <span className="lm-popover-label">在新标签页中打开</span>
-          </button>
+          />
           <div className="lm-popover-sep" />
-          <p className="flex items-center gap-1.5 px-2.5 pb-2 pt-1 text-[11.5px] text-faint">
-            <Clock size={14} />
-            上次编辑 {relativeTime(menu.page.updatedAt)}
-          </p>
+          <div className="lm-popover-foot">
+            <p className="lm-popover-foot-label">上次编辑日期</p>
+            <div className="lm-popover-foot-row">
+              <span className="lm-popover-avatar">拾</span>
+              <span>我</span>
+            </div>
+            <p className="lm-popover-foot-date">
+              {new Date(menu.page.updatedAt).toLocaleString("zh-CN", {
+                dateStyle: "long",
+                timeStyle: "short",
+              })}
+            </p>
+          </div>
         </div>
       )}
-
       <PagePicker
         open={Boolean(movePage)}
         onClose={() => setMovePage(null)}
@@ -604,5 +617,30 @@ function NavItem({
       <span className="flex w-[20px] shrink-0 items-center justify-center text-faint">{icon}</span>
       {label}
     </Link>
+  );
+}
+function PageMenuItem({
+  icon,
+  label,
+  shortcut,
+  danger,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  shortcut?: string;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      role="menuitem"
+      className={cn("lm-popover-item", danger && "is-danger")}
+      onClick={onClick}
+    >
+      <span className="lm-popover-icon">{icon}</span>
+      <span className="lm-popover-label">{label}</span>
+      {shortcut && <span className="lm-popover-shortcut">{shortcut}</span>}
+    </button>
   );
 }
