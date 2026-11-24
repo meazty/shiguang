@@ -38,15 +38,18 @@ const span = (value: unknown) => (typeof value === "number" ? value : 1);
 function buildGrid(content: TableContent): {
   grid: Array<Array<Owner | null>>;
   cols: number;
+  start: Map<string, number>;
 } {
   const rowCount = content.rows.length;
   const grid: Array<Array<Owner | null>> = Array.from({ length: rowCount }, () => []);
+  const start = new Map<string, number>();
 
   for (let r = 0; r < rowCount; r += 1) {
     let col = 0;
     for (let i = 0; i < content.rows[r].cells.length; i += 1) {
       while (grid[r][col]) col += 1;
       const cell = content.rows[r].cells[i];
+      start.set(`${r}:${i}`, col);
       const colspan = span(cell.props.colspan);
       const rowspan = span(cell.props.rowspan);
       for (let dr = 0; dr < rowspan && r + dr < rowCount; dr += 1) {
@@ -62,7 +65,7 @@ function buildGrid(content: TableContent): {
   for (const row of grid) {
     for (let c = 0; c < cols; c += 1) if (!row[c]) row[c] = null;
   }
-  return { grid, cols };
+  return { grid, cols, start };
 }
 
 function ownerExtent(content: TableContent, owner: Owner) {
@@ -439,22 +442,59 @@ export function TableTools({
 
   function insertRow() {
     const current = selection;
-    if (!current || current.hasSpans) return;
+    if (!current) return;
     rewrite((content) => {
-      const width = content.rows[0]?.cells.length ?? 1;
-      content.rows.splice(current.rect.r2 + 1, 0, {
-        cells: Array.from({ length: width }, emptyCell),
+      const insertAt = current.rect.r2 + 1;
+      const { cols } = buildGrid(content);
+
+      // a row inserted inside a vertical span extends that span
+      let covered = 0;
+      for (let r = 0; r < content.rows.length; r += 1) {
+        for (const cell of content.rows[r].cells) {
+          const rowspan = span(cell.props.rowspan);
+          if (r < insertAt && r + rowspan - 1 >= insertAt) {
+            cell.props.rowspan = rowspan + 1;
+            covered += span(cell.props.colspan);
+          }
+        }
+      }
+
+      const free = Math.max(1, cols - covered);
+      content.rows.splice(insertAt, 0, {
+        cells: Array.from({ length: free }, emptyCell),
       });
     });
   }
 
   function insertColumn() {
     const current = selection;
-    if (!current || current.hasSpans) return;
+    if (!current) return;
     rewrite((content) => {
       const at = current.rect.c2 + 1;
-      for (const row of content.rows) {
-        row.cells.splice(Math.min(at, row.cells.length), 0, emptyCell());
+      const { grid, start } = buildGrid(content);
+      const extended = new Set<string>();
+
+      for (let r = 0; r < content.rows.length; r += 1) {
+        const left = grid[r]?.[at - 1];
+        const right = grid[r]?.[at];
+        if (left && right && left.r === right.r && left.i === right.i) {
+          // the column falls inside an existing horizontal span: widen it
+          const key = `${left.r}:${left.i}`;
+          if (!extended.has(key)) {
+            const cell = content.rows[left.r].cells[left.i];
+            cell.props.colspan = span(cell.props.colspan) + 1;
+            extended.add(key);
+          }
+          continue;
+        }
+
+        let insertIndex = 0;
+        for (let i = 0; i < content.rows[r].cells.length; i += 1) {
+          const c = start.get(`${r}:${i}`) ?? 0;
+          if (c < at) insertIndex = i + 1;
+          else break;
+        }
+        content.rows[r].cells.splice(insertIndex, 0, emptyCell());
       }
     });
   }
@@ -509,18 +549,16 @@ export function TableTools({
         <button
           type="button"
           className="lm-table-tool"
-          disabled={selection.hasSpans}
           onClick={insertRow}
-          title={selection.hasSpans ? "含跨行单元格的表格暂不支持插入" : "在下方插入一行"}
+          title="在下方插入一行"
         >
           插入行
         </button>
         <button
           type="button"
           className="lm-table-tool"
-          disabled={selection.hasSpans}
           onClick={insertColumn}
-          title={selection.hasSpans ? "含跨行单元格的表格暂不支持插入" : "在右侧插入一列"}
+          title="在右侧插入一列"
         >
           插入列
         </button>

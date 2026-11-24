@@ -72,7 +72,7 @@
 - 方向：DOM 里定位当前 `td` 的 row/col，读取 `editor.getBlock(tableId).content`，直接改写 `rows[].cells` 的 colspan/rowspan 与内容，再 `updateBlock`；有跨行跨列的复杂表格先禁用合并，提示先拆分。
 - 落点：新增 `src/components/editor/table-tools.tsx`、`src/components/page/page-view.tsx`。
 - 实现：`src/components/editor/table-tools.tsx`。拖选或 Shift+点选多个单元格后，在表格右侧浮出菜单：合并 / 拆分 / 插入行 / 插入列。直接改写 `rows[].cells` 的 `colspan`/`rowspan` 与内容，再 `updateBlock`。
-- 合并/拆分按网格占位计算：表格里已有跨行/跨列单元格时依然可用，选区必须完整覆盖若干整单元格；拆分支持 colspan 与 rowspan。插入行/列仍只在没有 span 的普通表格可用（需要按网格重建整行，暂未实现）。测试脚本：`table-select-test.mjs`、`table-span-test.mjs`、`table-rowspan-test.mjs`。
+- 合并/拆分/插入行/插入列全部按网格占位计算：表格里已有跨行/跨列单元格时依然可用。插入到跨行单元格内部会扩展其 rowspan，插入到跨列单元格内部会扩展其 colspan；其余行补空单元格。选区必须完整覆盖若干整单元格才能合并。测试脚本：`table-select-test.mjs`、`table-span-test.mjs`、`table-rowspan-test.mjs`。
 
 ### [x] 8. 代码高亮
 
