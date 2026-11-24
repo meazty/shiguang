@@ -3,6 +3,7 @@ import {
   archivePage,
   deletePage,
   getPage,
+  isDescendantOf,
   unarchivePage,
   updatePage,
 } from "@/lib/pages";
@@ -31,6 +32,9 @@ export async function PATCH(request: Request, { params }: Params) {
   };
   if (body.parentId === pageId) {
     return NextResponse.json({ error: "不能移动到自身" }, { status: 400 });
+  }
+  if (body.parentId && isDescendantOf(pageId, body.parentId)) {
+    return NextResponse.json({ error: "不能移动到子页面" }, { status: 400 });
   }
   if (body.archived === true) archivePage(pageId);
   if (body.archived === false) unarchivePage(pageId);

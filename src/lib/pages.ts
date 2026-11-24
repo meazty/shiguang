@@ -523,3 +523,44 @@ export function getOrCreateDaily(dateKey: string): Page {
   if (existing) return asPage(existing);
   return createPage({ title: dateKey, parentId: parent.id, icon: "📅" });
 }
+/* ------------------------------ duplicates ------------------------------- */
+
+export function duplicatePage(id: string): Page | null {
+  const source = getPage(id);
+  if (!source) return null;
+  const db = getDb();
+  const copyId = newId();
+  const title = source.title.trim() ? `${source.title.trim()} 副本` : "未命名 副本";
+  db.prepare(
+    `INSERT INTO pages (id, parent_id, title, icon, cover, cover_y, position, pinned, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+  ).run(
+    copyId,
+    source.parentId,
+    title,
+    source.icon,
+    source.cover,
+    source.coverY,
+    nextPosition(source.parentId),
+    nowIso(),
+    nowIso(),
+  );
+  const doc = getDoc(id);
+  if (doc) db.prepare("INSERT INTO page_docs (page_id, doc) VALUES (?, ?)").run(copyId, doc);
+  return getPage(copyId);
+}
+
+export function isDescendantOf(pageId: string, candidateParentId: string): boolean {
+  let cursor: string | null = candidateParentId;
+  const seen = new Set<string>();
+  while (cursor) {
+    if (cursor === pageId) return true;
+    if (seen.has(cursor)) return false;
+    seen.add(cursor);
+    const row = getDb()
+      .prepare("SELECT parent_id FROM pages WHERE id = ?")
+      .get(cursor) as { parent_id?: string | null } | undefined;
+    cursor = row?.parent_id ?? null;
+  }
+  return false;
+}

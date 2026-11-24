@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, FileText, Search } from "@/components/ui/icons";
+import { Check, FileText, House, Search } from "@/components/ui/icons";
 import { Modal } from "./modal";
 import type { Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -62,11 +62,15 @@ export function PagePicker({
   onClose,
   onSelect,
   excludeId,
+  filter,
+  onRoot,
 }: {
   open: boolean;
   onClose: () => void;
   onSelect: (page: Page) => void;
   excludeId?: string;
+  filter?: (page: Page) => boolean;
+  onRoot?: () => void;
 }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [query, setQuery] = useState("");
@@ -84,9 +88,10 @@ export function PagePicker({
     const q = query.trim().toLowerCase();
     return pages
       .filter((p) => p.id !== excludeId)
+      .filter((p) => (filter ? filter(p) : true))
       .filter((p) => !q || (p.title || "未命名").toLowerCase().includes(q))
       .slice(0, 40);
-  }, [pages, query, excludeId]);
+  }, [pages, query, excludeId, filter]);
 
   return (
     <Modal open={open} onClose={onClose} title="链接到页面" width={480}>
@@ -100,6 +105,18 @@ export function PagePicker({
           className="h-9 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint"
         />
       </div>
+      {onRoot && (
+        <button
+          onClick={() => {
+            onRoot();
+            onClose();
+          }}
+          className="mt-2 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[13.5px] transition-colors hover:bg-hover"
+        >
+          <House size={14} className="text-faint" />
+          顶层（无父页面）
+        </button>
+      )}
       <div className="-mx-1 mt-2">
         {filtered.map((page) => (
           <button

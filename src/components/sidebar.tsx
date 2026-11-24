@@ -1,24 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight } from "@/components/ui/icons";
 import {
+  ArrowUp,
+  ArrowUpRight,
   CalendarDots,
+  Clock,
+  Copy,
   FileText,
   GearSix,
   House,
+  Link as LinkIcon,
   MagnifyingGlass,
+  More,
   Plus,
   Star,
+  Trash,
+  Type,
 } from "@/components/ui/icons";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { PageIcon } from "@/components/page-icon";
+import { PagePicker } from "@/components/page/pickers";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Page } from "@/lib/types";
 import { loadSettings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 
 type Node = Page & { children: Node[] };
 
@@ -63,6 +72,17 @@ export function Sidebar({
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [prefs, setPrefs] = useState({ showFavorites: true, showDaily: true });
+  const [menu, setMenu] = useState<{
+    page: Page;
+    left: number;
+    top: number;
+  } | null>(null);
+  const [renaming, setRenaming] = useState<{
+    id: string;
+    value: string;
+  } | null>(null);
+  const [movePage, setMovePage] = useState<Page | null>(null);
+  const renameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -94,6 +114,116 @@ export function Sidebar({
       setCreating(false);
     }
   }
+
+  useEffect(() => {
+    setMenu(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest(".page-row-menu")) return;
+      if (target.closest('[data-page-menu-trigger="true"]')) return;
+      setMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  useEffect(() => {
+    if (!renaming) return;
+    requestAnimationFrame(() => {
+      renameRef.current?.focus();
+      renameRef.current?.select();
+    });
+    // only when entering rename mode, not on each keystroke
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renaming?.id]);
+
+  async function patchPage(id: string, patch: Record<string, unknown>) {
+    await fetch(`/api/pages/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    router.refresh();
+  }
+
+  async function duplicate(pageId: string) {
+    const response = await fetch(`/api/pages/${pageId}/duplicate`, {
+      method: "POST",
+    });
+    if (!response.ok) return;
+    const data = (await response.json()) as { page?: Page };
+    if (data.page) {
+      router.push(`/p/${data.page.id}`);
+      router.refresh();
+      onNavigate?.();
+    }
+  }
+
+  async function copyLink(pageId: string) {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/p/${pageId}`,
+      );
+    } catch {
+      /* clipboard may be blocked */
+    }
+  }
+
+  function openMenu(page: Page, trigger: HTMLElement) {
+    const rect = trigger.getBoundingClientRect();
+    const width = 252;
+    let left = rect.right + 8;
+    if (left + width + 16 > window.innerWidth) {
+      left = Math.max(16, rect.left - width - 8);
+    }
+    const top = Math.min(Math.max(12, rect.top - 6), window.innerHeight - 460);
+    setMenu({ page, left, top: Math.max(12, top) });
+  }
+
+  function commitRename() {
+    if (!renaming) return;
+    const { id, value } = renaming;
+    setRenaming(null);
+    const current = pages.find((page) => page.id === id)?.title ?? "";
+    if (value !== current) {
+      void patchPage(id, { title: value });
+      router.refresh();
+    }
+  }
+
+  const descendantIds = useMemo(() => {
+    if (!movePage) return new Set<string>();
+    const byParent = new Map<string, string[]>();
+    for (const page of pages) {
+      if (!page.parentId) continue;
+      const list = byParent.get(page.parentId) ?? [];
+      list.push(page.id);
+      byParent.set(page.parentId, list);
+    }
+    const out = new Set<string>([movePage.id]);
+    const stack = [movePage.id];
+    while (stack.length) {
+      const current = stack.pop() as string;
+      for (const child of byParent.get(current) ?? []) {
+        if (!out.has(child)) {
+          out.add(child);
+          stack.push(child);
+        }
+      }
+    }
+    return out;
+  }, [movePage, pages]);
 
   function toggle(id: string) {
     setCollapsed((prev) => {
@@ -136,16 +266,32 @@ export function Sidebar({
               )}
             />
           </button>
-          <Link
-            href={`/p/${node.id}`}
-            onClick={onNavigate}
-            className="flex min-w-0 flex-1 items-center gap-1.5 py-[3px]"
-          >
-            <span className="flex w-[20px] shrink-0 items-center justify-center">
-              <PageIcon icon={node.icon} size={18} />
-            </span>
-            <span className="truncate">{node.title.trim() || "未命名"}</span>
-          </Link>
+          {renaming?.id === node.id ? (
+            <input
+              ref={renameRef}
+              value={renaming.value}
+              onChange={(event) =>
+                setRenaming({ id: node.id, value: event.target.value })
+              }
+              onBlur={commitRename}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") commitRename();
+                if (event.key === "Escape") setRenaming(null);
+              }}
+              className="min-w-0 flex-1 truncate rounded-[4px] border border-accent bg-canvas px-1 py-[2px] text-[14px] outline-none"
+            />
+          ) : (
+            <Link
+              href={`/p/${node.id}`}
+              onClick={onNavigate}
+              className="flex min-w-0 flex-1 items-center gap-1.5 py-[3px]"
+            >
+              <span className="flex w-[20px] shrink-0 items-center justify-center">
+                <PageIcon icon={node.icon} size={18} />
+              </span>
+              <span className="truncate">{node.title.trim() || "未命名"}</span>
+            </Link>
+          )}
           <button
             onClick={() => createPage(node.id)}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
@@ -153,6 +299,15 @@ export function Sidebar({
             title="新建子页面"
           >
             <Plus size={17} />
+          </button>
+          <button
+            data-page-menu-trigger="true"
+            onClick={(event) => openMenu(node, event.currentTarget)}
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
+            aria-label="页面更多"
+            title="页面更多"
+          >
+            <More size={17} />
           </button>
         </div>
         {hasChildren && !isCollapsed && (
@@ -278,6 +433,140 @@ export function Sidebar({
         </button>
         <ThemeToggle />
       </div>
+
+      {menu && (
+        <div
+          className="page-row-menu lm-popover"
+          role="menu"
+          style={{
+            position: "fixed",
+            left: menu.left,
+            top: menu.top,
+            width: 252,
+          }}
+        >
+          <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+            页面
+          </p>
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              void patchPage(menu.page.id, { pinned: !menu.page.pinned });
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <Star
+                size={20}
+                className={
+                  menu.page.pinned ? "fill-current text-[#DFAB01]" : undefined
+                }
+              />
+            </span>
+            <span className="lm-popover-label">
+              {menu.page.pinned ? "取消最爱" : "添加到最爱"}
+            </span>
+          </button>
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              void copyLink(menu.page.id);
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <LinkIcon size={20} />
+            </span>
+            <span className="lm-popover-label">拷贝链接</span>
+          </button>
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              void duplicate(menu.page.id);
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <Copy size={20} />
+            </span>
+            <span className="lm-popover-label">创建副本</span>
+          </button>
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              setRenaming({ id: menu.page.id, value: menu.page.title });
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <Type size={20} />
+            </span>
+            <span className="lm-popover-label">重命名</span>
+          </button>
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              setMovePage(menu.page);
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <ArrowUp size={20} />
+            </span>
+            <span className="lm-popover-label">移动到</span>
+          </button>
+          <div className="lm-popover-sep" />
+          <button
+            className="lm-popover-item is-danger"
+            onClick={() => {
+              void patchPage(menu.page.id, { archived: true }).then(() => {
+                if (pathname === `/p/${menu.page.id}`) router.push("/");
+              });
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <Trash size={20} />
+            </span>
+            <span className="lm-popover-label">移至垃圾箱</span>
+          </button>
+          <div className="lm-popover-sep" />
+          <button
+            className="lm-popover-item"
+            onClick={() => {
+              window.open(`/p/${menu.page.id}`, "_blank", "noopener");
+              setMenu(null);
+            }}
+          >
+            <span className="lm-popover-icon">
+              <ArrowUpRight size={20} />
+            </span>
+            <span className="lm-popover-label">在新标签页中打开</span>
+          </button>
+          <div className="lm-popover-sep" />
+          <p className="flex items-center gap-1.5 px-2.5 pb-2 pt-1 text-[11.5px] text-faint">
+            <Clock size={14} />
+            上次编辑 {relativeTime(menu.page.updatedAt)}
+          </p>
+        </div>
+      )}
+
+      <PagePicker
+        open={Boolean(movePage)}
+        onClose={() => setMovePage(null)}
+        excludeId={movePage?.id}
+        filter={(page) => !descendantIds.has(page.id)}
+        onRoot={() => {
+          if (!movePage) return;
+          void patchPage(movePage.id, { parentId: null });
+          setMovePage(null);
+        }}
+        onSelect={(target) => {
+          if (!movePage) return;
+          void patchPage(movePage.id, { parentId: target.id });
+          setMovePage(null);
+        }}
+      />
 
       <SettingsDialog
         open={settingsOpen}

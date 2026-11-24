@@ -8,6 +8,8 @@ import {
   IconAlignRight,
   IconArrowDown,
   IconArrowUp,
+  IconArrowUpRight,
+  IconClock,
   IconBold,
   IconBulb,
   IconCalendarEvent,
@@ -99,6 +101,8 @@ export const Type = icon(IconTypography);
 export const TextAa = Type;
 export const TextT = Type;
 export const ArrowUp = icon(IconArrowUp);
+export const ArrowUpRight = icon(IconArrowUpRight);
+export const Clock = icon(IconClock);
 export const ArrowDown = icon(IconArrowDown);
 export const GripVertical = icon(IconGripVertical);
 export const DotsSixVertical = GripVertical;
