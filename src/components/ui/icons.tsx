@@ -26,6 +26,7 @@ import {
   IconInfoCircle,
   IconItalic,
   IconLink,
+  IconMenu2,
   IconMessageCircle,
   IconMoon,
   IconMoodSmile,
@@ -103,6 +104,7 @@ export const Link2 = Link;
 export const LinkSimple = Link;
 export const MessageSquare = icon(IconMessageCircle);
 export const Message = MessageSquare;
+export const Menu = icon(IconMenu2);
 export const ChatCircle = MessageSquare;
 export const History = icon(IconHistory);
 export const ClockCounterClockwise = History;

@@ -55,12 +55,15 @@
 - 落点：`src/lib/pages.ts` 的 `searchPages`、`src/components/command-palette.tsx`。
 - 实现：`searchPages` 额外返回 `snippet`（取正文命中位置前后各 40 字，压掉换行、两端加省略号），命令面板在标题下渲染摘要并用 `<mark>` 高亮关键词；标题命中但正文没命中时不显示摘要。
 
-### [ ] 6. 窄屏与 PWA
+### [x] 6. 窄屏与 PWA
 
 - 现状：侧边栏固定 258px，手机上不可用。
 - 目标：窄屏收起侧边栏（抽屉）、工具栏不遮挡正文；可添加到桌面。
 - 方向：断点 + `manifest.webmanifest` + 简单 service worker 缓存静态资源。
 - 落点：`src/components/app-shell.tsx`、`src/components/sidebar.tsx`、`src/app/`。
+- 实现：`md` 断点以下隐藏侧边栏，顶栏加菜单按钮 + 抽屉（`app-shell` 已有骨架，本次修掉品牌写死 Lumen、换成图标）；页面标题 40→30px、封面 180→120px、正文左右留白收紧、评论面板在窄屏全宽覆盖且不再挤压正文。
+- PWA：`src/app/manifest.ts` + `public/icons/*`（由 `scripts/make-icons.mjs` 从 icon.svg 生成）+ `public/sw.js`（静态资源 cache-first、导航 network-first 回落缓存、API 永不缓存），`PwaRegister` 仅在 production 注册。
+- 限制：离线只能打开已缓存的壳与静态资源，正文接口仍需在线；iOS 需 Safari「分享 → 添加到主屏幕」；桌面端弹窗在小屏上仍是同一套尺寸。
 
 ## 不做
 

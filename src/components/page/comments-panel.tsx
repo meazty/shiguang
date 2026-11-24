@@ -80,7 +80,7 @@ export function CommentsPanel({
   const openCount = comments.filter((c) => !c.resolvedAt).length;
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-[340px] flex-col border-l border-line bg-canvas shadow-[var(--shadow)]">
+    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[340px] flex-col border-l border-line bg-canvas shadow-[var(--shadow)]">
       <div className="flex h-12 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-2 text-[13.5px] font-medium">
           <MessageSquare size={15} className="text-faint" />

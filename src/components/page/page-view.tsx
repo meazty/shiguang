@@ -546,7 +546,7 @@ export function PageView({ data }: { data: PageViewData }) {
           if (file) void insertImage(file);
         }}
       />
-      <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-3 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
         <div className="flex min-w-0 items-center gap-0.5 text-[12.5px] text-faint">
           {ancestors.map((ancestor) => (
             <span key={ancestor.id} className="flex min-w-0 items-center gap-0.5">
@@ -658,13 +658,15 @@ export function PageView({ data }: { data: PageViewData }) {
       </header>
 
       <div
-        className="w-full transition-[padding] duration-200"
-        style={{ paddingRight: commentsOpen ? 340 : 0 }}
+        className={cn(
+          "w-full transition-[padding] duration-200",
+          commentsOpen && "md:pr-[340px]",
+        )}
       >
-        <div className="page-shell mx-auto w-full px-6 pb-44 pt-2 md:px-12">
+        <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
         {cover && COVERS[cover] && (
           <div
-            className="mb-7 h-[180px] w-full rounded-lg"
+            className="mb-7 h-[120px] w-full rounded-lg md:h-[180px]"
             style={{ background: COVERS[cover] }}
           />
         )}
@@ -696,7 +698,7 @@ export function PageView({ data }: { data: PageViewData }) {
             }
           }}
           placeholder="未命名"
-          className="page-title w-full resize-none overflow-hidden bg-transparent text-[40px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60"
+          className="page-title w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
         />
 
         <div

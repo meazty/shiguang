@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/sidebar";
+import { Menu as MenuIcon } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
 import type { Page } from "@/lib/types";
 
@@ -65,9 +66,9 @@ export function AppShell({
             onClick={() => setMobileNav(true)}
             aria-label="打开导航"
           >
-            ☰
+            <MenuIcon size={18} />
           </button>
-          <span className="text-sm font-medium">Lumen</span>
+          <span className="text-sm font-medium">拾光</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </main>

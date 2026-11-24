@@ -5,10 +5,13 @@ import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
 
 export const metadata: Metadata = {
   title: "拾光",
   description: "拾光 · 把散落的片刻收进一页纸",
+  applicationName: "拾光",
+  appleWebApp: { capable: true, title: "拾光", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -34,7 +37,10 @@ export default function RootLayout({
         <link rel="stylesheet" href="/fonts/wenkai/wenkai.css" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }
