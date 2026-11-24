@@ -801,16 +801,16 @@ export function PageView({ data }: { data: PageViewData }) {
         {icon && (
           <div
             className={cn(
-              "group/icon relative -mb-1 h-12 w-fit",
-              cover && "-mt-9",
+              "group/icon relative -mb-2 h-[78px] w-[78px]",
+              cover && "-mt-10",
             )}
           >
             <button
               onClick={() => setIconPickerOpen(true)}
-              className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
+              className="flex h-[78px] w-[78px] items-center justify-center rounded-lg text-[60px] leading-none transition-colors hover:bg-hover"
               title="设置图标"
             >
-              <span className="text-[40px]">{icon}</span>
+              <span className="text-[60px]">{icon}</span>
             </button>
             <button
               type="button"
@@ -819,7 +819,7 @@ export function PageView({ data }: { data: PageViewData }) {
                 void patchPage({ icon: null });
                 router.refresh();
               }}
-              className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-black/45 text-[13px] leading-none text-white shadow-sm group-hover/icon:flex"
+              className="absolute -right-2 -top-2 hidden h-6 w-6 items-center justify-center rounded-full bg-black/45 text-[14px] leading-none text-white shadow-sm group-hover/icon:flex"
               title="移除图标"
             >
               ×
@@ -837,14 +837,16 @@ export function PageView({ data }: { data: PageViewData }) {
               添加图标
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setCoverPickerOpen(true)}
-            className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
-          >
-            <ImageIcon size={14} />
-            {cover ? "更换封面" : "添加封面"}
-          </button>
+          {!cover && (
+            <button
+              type="button"
+              onClick={() => setCoverPickerOpen(true)}
+              className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+            >
+              <ImageIcon size={14} />
+              添加封面
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setCommentsOpen(true)}
