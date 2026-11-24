@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, FileText, House, Search } from "@/components/ui/icons";
+import { Check, FileText, House, Search, Upload } from "@/components/ui/icons";
+import { ICON_CATALOG } from "@/components/ui/icon-catalog";
+import {
+  EMOJI_GROUP_LABELS,
+  EMOJI_GROUP_ORDER,
+  loadEmojis,
+  type EmojiItem,
+} from "@/lib/emojis";
 import { Modal } from "./modal";
 import type { Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -19,6 +26,18 @@ export const COVERS: Record<string, string> = {
   sea: "linear-gradient(120deg,#dcf3ef 0%,#a9dcd6 50%,#7cc4c1 100%)",
   rose: "linear-gradient(120deg,#ffe1ea 0%,#f6bfd2 50%,#e59ab6 100%)",
   fog: "linear-gradient(120deg,#f2f1ee 0%,#dedcd7 50%,#c6c3bc 100%)",
+  aurora: "linear-gradient(120deg,#c2e9fb 0%,#a1c4fd 50%,#8fb8f6 100%)",
+  lavender: "linear-gradient(120deg,#efe6ff 0%,#d9c8f5 50%,#c0a8e8 100%)",
+  mint: "linear-gradient(120deg,#e4f7ef 0%,#bfe8d8 50%,#96d3bd 100%)",
+  sunset: "linear-gradient(120deg,#ffd0a1 0%,#ff9d8a 45%,#f2739b 100%)",
+  ocean: "linear-gradient(120deg,#d6f0f7 0%,#9ed3e8 50%,#69b3d6 100%)",
+  forest: "linear-gradient(120deg,#dfe9d5 0%,#b6cda6 50%,#8baa7c 100%)",
+  berry: "linear-gradient(120deg,#f7dce6 0%,#e8aec8 50%,#cf87ad 100%)",
+  clay: "linear-gradient(120deg,#f3e3d3 0%,#dfc0a5 50%,#c49a7c 100%)",
+  steel: "linear-gradient(120deg,#e6ebef 0%,#c5ced6 50%,#9faab5 100%)",
+  butter: "linear-gradient(120deg,#fff4cf 0%,#ffe49a 50%,#f5cd68 100%)",
+  blush: "linear-gradient(120deg,#ffeef2 0%,#ffd0dc 50%,#f5aec2 100%)",
+  graphite: "linear-gradient(120deg,#3a3a3a 0%,#555 50%,#707070 100%)",
 };
 
 const COVER_NAMES: Record<string, string> = {
@@ -34,6 +53,18 @@ const COVER_NAMES: Record<string, string> = {
   sea: "海盐",
   rose: "玫瑰",
   fog: "晨雾",
+  aurora: "极光",
+  lavender: "薰衣草",
+  mint: "薄荷",
+  sunset: "日落",
+  ocean: "海洋",
+  forest: "森林",
+  berry: "莓果",
+  clay: "陶土",
+  steel: "钢铁",
+  butter: "奶油",
+  blush: "胭脂",
+  graphite: "石墨",
 };
 
 export function isImageCover(value: string | null): value is string {
@@ -154,11 +185,19 @@ export function CoverPicker({
   value: string | null;
   onChange: (cover: string | null) => void;
 }) {
+  const [tab, setTab] = useState<"gallery" | "upload" | "link">("gallery");
   const [from, setFrom] = useState("#f7b7a3");
   const [to, setTo] = useState("#a8c8e6");
+  const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const customGradient = `linear-gradient(120deg, ${from} 0%, ${to} 100%)`;
+
+  useEffect(() => {
+    if (!open) return;
+    setTab("gallery");
+    setUrl("");
+  }, [open]);
 
   async function upload(file: File) {
     setBusy(true);
@@ -176,105 +215,165 @@ export function CoverPicker({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="封面" width={472} bordered={false}>
-      <div className="grid grid-cols-3 gap-3">
-        {Object.entries(COVERS).map(([key, background]) => (
-          <div key={key} className="group">
-            <button
-              onClick={() => {
-                onChange(key);
-                onClose();
-              }}
-              className={cn(
-                "relative h-[68px] w-full rounded-lg shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]",
-                value === key && "ring-2 ring-ink/30 ring-offset-2 ring-offset-bg",
-              )}
-              style={{ background }}
-            >
-              {value === key && (
-                <Check
-                  size={14}
-                  className="absolute right-1.5 top-1.5 text-white drop-shadow"
-                />
-              )}
-            </button>
-            <p className="mt-1.5 text-center text-[11.5px] text-faint">
-              {COVER_NAMES[key] ?? key}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
-          自定义渐变
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            type="color"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-            aria-label="渐变起始色"
-            className="h-8 w-9 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
-          />
-          <input
-            type="color"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-            aria-label="渐变结束色"
-            className="h-8 w-9 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
-          />
-          <span
-            className="h-8 flex-1 rounded-md shadow-[inset_0_0_0_1px_rgba(15,15,15,0.06)]"
-            style={{ background: customGradient }}
-          />
+    <Modal open={open} onClose={onClose} title="封面" width={560} bordered={false}>
+      <div className="flex items-center gap-1 border-b border-line">
+        {(
+          [
+            ["gallery", "画廊"],
+            ["upload", "上传"],
+            ["link", "链接"],
+          ] as const
+        ).map(([key, label]) => (
           <button
+            key={key}
             type="button"
-            onClick={() => {
-              onChange(customGradient);
-              onClose();
-            }}
-            className="h-8 rounded-md bg-ink px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px border-b-2 px-2.5 pb-2 text-[13px] transition-colors",
+              tab === key
+                ? "border-ink text-ink"
+                : "border-transparent text-faint hover:text-muted",
+            )}
           >
-            应用
+            {label}
           </button>
-        </div>
-      </div>
-
-      <div className="mt-5 flex items-center gap-4">
-        <span className="text-[11.5px] text-faint">图片封面可上下拖动调整位置</span>
+        ))}
         <button
           type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={busy}
-          className="text-[12.5px] text-muted transition-colors hover:text-ink disabled:opacity-50"
-        >
-          {busy ? "上传中…" : "上传图片"}
-        </button>
-        <button
           onClick={() => {
             onChange(null);
             onClose();
           }}
-          className="text-[12.5px] text-muted transition-colors hover:text-ink"
+          className="ml-auto pb-2 text-[13px] text-faint transition-colors hover:text-ink"
         >
-          移除封面
+          移除
         </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void upload(file);
-            event.target.value = "";
-          }}
-        />
       </div>
+
+      {tab === "gallery" && (
+        <div className="pt-4">
+          <div className="grid grid-cols-4 gap-2.5">
+            {Object.entries(COVERS).map(([key, background]) => (
+              <button
+                key={key}
+                onClick={() => {
+                  onChange(key);
+                  onClose();
+                }}
+                className={cn(
+                  "relative h-[62px] w-full rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]",
+                  value === key && "ring-2 ring-ink/30 ring-offset-2 ring-offset-bg",
+                )}
+                style={{ background }}
+                title={COVER_NAMES[key]}
+              >
+                {value === key && (
+                  <Check size={14} className="absolute right-1.5 top-1.5 text-white drop-shadow" />
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+              自定义渐变
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="color"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+                aria-label="渐变起始色"
+                className="h-8 w-9 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
+              />
+              <input
+                type="color"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+                aria-label="渐变结束色"
+                className="h-8 w-9 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
+              />
+              <span
+                className="h-8 flex-1 rounded-md shadow-[inset_0_0_0_1px_rgba(15,15,15,0.06)]"
+                style={{ background: customGradient }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(customGradient);
+                  onClose();
+                }}
+                className="h-8 rounded-md bg-ink px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+              >
+                应用
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "upload" && (
+        <div className="pt-5">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="flex h-[92px] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong text-[13px] text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+          >
+            <Upload size={20} />
+            {busy ? "上传中…" : "上传图片"}
+          </button>
+          <p className="mt-3 text-center text-[12px] text-faint">
+            或将图片拖入 / 粘贴到页面后设置为封面
+          </p>
+        </div>
+      )}
+
+      {tab === "link" && (
+        <form
+          className="pt-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const next = url.trim();
+            if (!next) return;
+            onChange(next);
+            onClose();
+          }}
+        >
+          <input
+            autoFocus
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="粘贴图片链接…"
+            className="lm-field h-10 w-full px-3 text-[13.5px]"
+          />
+          <button
+            type="submit"
+            className="mt-4 h-9 w-full rounded-md bg-ink text-[13px] font-medium text-white transition-opacity hover:opacity-90"
+          >
+            提交
+          </button>
+          <p className="mt-3 text-center text-[12px] text-faint">
+            适用于网络上任何图片。
+          </p>
+        </form>
+      )}
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void upload(file);
+          event.target.value = "";
+        }}
+      />
     </Modal>
   );
 }
+
 export function IconPicker({
   open,
   onClose,
@@ -284,31 +383,195 @@ export function IconPicker({
   onClose: () => void;
   onChange: (icon: string | null) => void;
 }) {
+  const [tab, setTab] = useState<"emoji" | "icon" | "upload">("emoji");
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("Smileys & Emotion");
+  const [emojis, setEmojis] = useState<EmojiItem[]>([]);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setTab("emoji");
+    void loadEmojis().then(setEmojis);
+  }, [open]);
+
+  const emojiList = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q) {
+      return emojis
+        .filter(
+          (item) =>
+            item.name.includes(q) ||
+            (EMOJI_GROUP_LABELS[item.group] ?? "").includes(q),
+        )
+        .slice(0, 240);
+    }
+    return emojis.filter((item) => item.group === group).slice(0, 240);
+  }, [emojis, group, query]);
+
+  const iconList = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return ICON_CATALOG;
+    return ICON_CATALOG.filter(
+      (item) => item.label.includes(q) || item.id.includes(q),
+    );
+  }, [query]);
+
+  const pick = (icon: string) => {
+    onChange(icon);
+    onClose();
+  };
+
+  async function upload(file: File) {
+    setBusy(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      const response = await fetch("/api/upload", { method: "POST", body: data });
+      if (!response.ok) return;
+      const payload = (await response.json()) as { url: string };
+      pick(payload.url);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <Modal open={open} onClose={onClose} title="页面图标" width={392}>
-      <div className="grid grid-cols-9 gap-0.5">
-        {EMOJIS.map((emoji) => (
+    <Modal open={open} onClose={onClose} title="页面图标" width={560} bordered={false}>
+      <div className="flex items-center gap-1 border-b border-line">
+        {(
+          [
+            ["emoji", "表情符号"],
+            ["icon", "图标"],
+            ["upload", "上传"],
+          ] as const
+        ).map(([key, label]) => (
           <button
-            key={emoji}
-            onClick={() => {
-              onChange(emoji);
-              onClose();
-            }}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[19px] transition-colors hover:bg-hover"
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px border-b-2 px-2.5 pb-2 text-[13px] transition-colors",
+              tab === key
+                ? "border-ink text-ink"
+                : "border-transparent text-faint hover:text-muted",
+            )}
           >
-            {emoji}
+            {label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            onChange(null);
+            onClose();
+          }}
+          className="ml-auto pb-2 text-[13px] text-faint transition-colors hover:text-ink"
+        >
+          移除
+        </button>
       </div>
-      <button
-        onClick={() => {
-          onChange(null);
-          onClose();
+
+      {tab !== "upload" && (
+        <div className="lm-field-wrap mt-4 flex items-center gap-2 rounded-md px-2.5">
+          <Search size={14} className="text-faint" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="筛选…"
+            className="h-9 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint"
+          />
+        </div>
+      )}
+
+      {tab === "emoji" && (
+        <>
+          {!query.trim() && (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {EMOJI_GROUP_ORDER.filter((name) => name !== "Component").map(
+                (name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setGroup(name)}
+                    className={cn(
+                      "h-7 rounded-md px-2 text-[12px] transition-colors",
+                      group === name
+                        ? "bg-active text-ink"
+                        : "text-muted hover:bg-hover",
+                    )}
+                  >
+                    {EMOJI_GROUP_LABELS[name]}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+          <div className="mt-3 grid max-h-[320px] grid-cols-9 gap-0.5 overflow-y-auto">
+            {emojiList.map((item) => (
+              <button
+                key={item.char}
+                type="button"
+                title={item.name}
+                onClick={() => pick(item.char)}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-[19px] transition-colors hover:bg-hover"
+              >
+                {item.char}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === "icon" && (
+        <div className="mt-3 grid max-h-[360px] grid-cols-9 gap-0.5 overflow-y-auto">
+          {iconList.map((item) => {
+            const Icon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.label}
+                onClick={() => pick(`tabler:${item.id}`)}
+                className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                <Icon size={20} stroke={1.75} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "upload" && (
+        <div className="pt-5">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="flex h-[92px] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong text-[13px] text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+          >
+            <Upload size={20} />
+            {busy ? "上传中…" : "上传图片"}
+          </button>
+          <p className="mt-3 text-center text-[12px] text-faint">
+            或粘贴图片链接后上传
+          </p>
+        </div>
+      )}
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void upload(file);
+          event.target.value = "";
         }}
-        className="mt-3 text-[12.5px] text-muted transition-colors hover:text-ink"
-      >
-        移除图标
-      </button>
+      />
     </Modal>
   );
 }

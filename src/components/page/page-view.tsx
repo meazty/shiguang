@@ -26,6 +26,7 @@ import { CodeBlockTools } from "@/components/editor/code-tools";
 import { TableTools } from "@/components/editor/table-tools";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
+import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { ChevronRight } from "@/components/ui/icons";
 import {
   ChatCircle,
@@ -738,7 +739,7 @@ export function PageView({ data }: { data: PageViewData }) {
         {cover && (
           <div
             className={cn(
-              "group/cover relative h-[180px] w-full md:h-[240px]",
+              "group/cover relative h-[180px] w-full md:h-[250px]",
               isImageCover(cover) && "cursor-grab active:cursor-grabbing",
             )}
             style={{
@@ -810,7 +811,7 @@ export function PageView({ data }: { data: PageViewData }) {
               className="flex h-[78px] w-[78px] items-center justify-center rounded-lg text-[60px] leading-none transition-colors hover:bg-hover"
               title="设置图标"
             >
-              <span className="text-[60px]">{icon}</span>
+              <PageIconGlyph icon={icon} size={68} />
             </button>
             <button
               type="button"
@@ -826,7 +827,7 @@ export function PageView({ data }: { data: PageViewData }) {
             </button>
           </div>
         )}
-        <div className="flex h-7 items-center gap-1 text-[12px] text-faint opacity-0 transition-opacity duration-100 group-focus-within/head:opacity-100 group-hover/head:opacity-100">
+        <div className={cn("flex h-7 items-center gap-1 text-[12px] text-faint opacity-0 transition-opacity duration-100 group-focus-within/head:opacity-100 group-hover/head:opacity-100", icon && "mt-4")}>
           {!icon && (
             <button
               type="button"

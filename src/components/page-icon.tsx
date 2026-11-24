@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText } from "@/components/ui/icons";
+import { isCustomIcon, PageIconGlyph } from "@/components/page-icon-glyph";
 
 /**
  * Renders both variants and lets CSS pick one from `html[data-page-icons]`.
@@ -19,6 +20,18 @@ export function PageIcon({
   size?: number;
   className?: string;
 }) {
+  if (icon && isCustomIcon(icon)) {
+    return (
+      <span
+        className="page-icon"
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      >
+        <PageIconGlyph icon={icon} size={size} />
+      </span>
+    );
+  }
+
   return (
     <span
       className={`page-icon${icon ? " has-emoji" : ""}`}
