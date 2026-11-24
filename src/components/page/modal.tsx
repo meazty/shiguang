@@ -75,15 +75,7 @@ export function Modal({
         >
           {children}
         </div>
-        {hideHeader && (
-          <button
-            onClick={onClose}
-            className="ghost-btn absolute right-2.5 top-2.5 z-10 h-7 w-7 justify-center p-0"
-            aria-label="关闭"
-          >
-            <X size={16} />
-          </button>
-        )}
+
         {footer && (
           <div className="border-t border-line px-4 py-3">{footer}</div>
         )}

@@ -216,7 +216,7 @@ export function CoverPicker({
 
   return (
     <Modal open={open} onClose={onClose} title="封面" width={560} bordered={false} hideHeader>
-      <div className="flex items-center gap-1 border-b border-line pr-8">
+      <div className="flex items-center gap-1 border-b border-line">
         {(
           [
             ["gallery", "画廊"],
@@ -440,7 +440,7 @@ export function IconPicker({
 
   return (
     <Modal open={open} onClose={onClose} title="页面图标" width={560} bordered={false} hideHeader>
-      <div className="flex items-center gap-1 border-b border-line pr-8">
+      <div className="flex items-center gap-1 border-b border-line">
         {(
           [
             ["emoji", "表情符号"],
