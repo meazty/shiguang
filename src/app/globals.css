@@ -1376,3 +1376,13 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
   font-size: inherit;
   color: inherit;
 }
+
+.lm-table-tool.lm-table-icon {
+  padding: 0 6px;
+  color: var(--lm-fg-muted);
+}
+
+.lm-table-tool.is-active {
+  background: var(--lm-bg-active);
+  color: var(--lm-fg);
+}

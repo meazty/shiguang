@@ -75,7 +75,7 @@
 - 整行被选区完全覆盖时，合并会把这些行并掉（BlockNote 要求每行至少一个单元格，留空行会抛 `Invalid content for node tableRow`）。
 - 圆角设置（无/小/中/大）覆盖弹出菜单与代码块：菜单用 `--lm-radius-lg`，按钮与代码块用 `--lm-radius-sm`。
 - 表格菜单按钮改为 inline-flex 垂直居中，顶部/底部间距一致。
-- 表格选区期间隐藏文字格式工具条（`html[data-table-selecting]`），选中文字时才显示；菜单优先贴在表格右侧，空间不足时贴着选区左缘。
+- 表格选区菜单支持左/中/右对齐：按选区覆盖的单元格批量设置 `textAlignment`，当前对齐方式在按钮上高亮；对齐后保持选区，可连续切换。`r`n- 表格选区期间隐藏文字格式工具条（`html[data-table-selecting]`），选中文字时才显示；菜单优先贴在表格右侧，空间不足时贴着选区左缘。
 - 合并/拆分/插入行/插入列全部按网格占位计算：表格里已有跨行/跨列单元格时依然可用。插入到跨行单元格内部会扩展其 rowspan，插入到跨列单元格内部会扩展其 colspan；其余行补空单元格。选区必须完整覆盖若干整单元格才能合并。测试脚本：`table-select-test.mjs`、`table-span-test.mjs`、`table-rowspan-test.mjs`、`table-fullrow-test.mjs`。
 
 ### [x] 8. 代码高亮

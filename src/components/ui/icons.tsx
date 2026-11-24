@@ -3,6 +3,9 @@
 import type { ComponentProps } from "react";
 import {
   IconAdjustmentsHorizontal,
+  IconAlignCenter,
+  IconAlignLeft,
+  IconAlignRight,
   IconArrowDown,
   IconArrowUp,
   IconBold,
@@ -63,6 +66,9 @@ function icon(Component: TablerIcon) {
   return Wrapped;
 }
 
+export const AlignLeft = icon(IconAlignLeft);
+export const AlignCenter = icon(IconAlignCenter);
+export const AlignRight = icon(IconAlignRight);
 export const Home = icon(IconHome);
 export const House = Home;
 export const Search = icon(IconSearch);

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
+import { AlignCenter, AlignLeft, AlignRight } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
 type Cell = {
   type: "tableCell";
@@ -30,6 +32,7 @@ type Selection = {
   hasSpans: boolean;
   mergeable: boolean;
   splittable: boolean;
+  alignment: "left" | "center" | "right" | null;
 };
 
 const span = (value: unknown) => (typeof value === "number" ? value : 1);
@@ -320,6 +323,15 @@ export function TableTools({
       }
     }
     const owners = [...touched.values()];
+    const alignments = new Set(
+      owners.map((owner) =>
+        String(content.rows[owner.r]?.cells[owner.i]?.props?.textAlignment ?? "left"),
+      ),
+    );
+    const alignment =
+      alignments.size === 1
+        ? (([...alignments][0] as "left" | "center" | "right") ?? "left")
+        : null;
     let splittable = false;
     if (covered && owners.length === 1) {
       const only = content.rows[owners[0].r]?.cells[owners[0].i];
@@ -339,6 +351,7 @@ export function TableTools({
       hasSpans,
       mergeable: covered && owners.length > 1,
       splittable,
+      alignment,
     };
   }
 
@@ -419,7 +432,7 @@ export function TableTools({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerRef, editor]);
 
-  function rewrite(mutate: (content: TableContent) => void) {
+  function rewrite(mutate: (content: TableContent) => void, keepSelection = false) {
     const current = selection;
     if (!current) return;
     const content = contentOf(current.tableId);
@@ -439,8 +452,10 @@ export function TableTools({
     mutate(copy);
     editor.updateBlock(current.tableId, { content: copy as never });
     onEdit();
-    setSelection(null);
-    anchor.current = null;
+    if (!keepSelection) {
+      setSelection(null);
+      anchor.current = null;
+    }
   }
 
   const emptyCell = (): Cell => ({
@@ -470,6 +485,26 @@ export function TableTools({
       const header = buildGrid(content).grid[current.rect.r1]?.[current.rect.c1];
       if (header) splitCell(content, header.r, header.i);
     });
+  }
+
+  function align(value: "left" | "center" | "right") {
+    const current = selection;
+    if (!current) return;
+    rewrite((content) => {
+      const { grid } = buildGrid(content);
+      const touched = new Map<string, Owner>();
+      for (let r = current.rect.r1; r <= current.rect.r2; r += 1) {
+        for (let c = current.rect.c1; c <= current.rect.c2; c += 1) {
+          const owner = grid[r]?.[c];
+          if (owner) touched.set(`${owner.r}:${owner.i}`, owner);
+        }
+      }
+      for (const owner of touched.values()) {
+        const cell = content.rows[owner.r]?.cells[owner.i];
+        if (cell) cell.props.textAlignment = value;
+      }
+    }, true);
+    setSelection((prev) => (prev ? { ...prev, alignment: value } : prev));
   }
 
   function insertRow() {
@@ -588,6 +623,43 @@ export function TableTools({
           title="拆分合并单元格"
         >
           拆分
+        </button>
+        <span className="lm-table-sep" />
+        <button
+          type="button"
+          className={cn(
+            "lm-table-tool lm-table-icon",
+            selection.alignment === "left" && "is-active",
+          )}
+          onClick={() => align("left")}
+          title="左对齐"
+          aria-label="左对齐"
+        >
+          <AlignLeft size={15} />
+        </button>
+        <button
+          type="button"
+          className={cn(
+            "lm-table-tool lm-table-icon",
+            selection.alignment === "center" && "is-active",
+          )}
+          onClick={() => align("center")}
+          title="居中对齐"
+          aria-label="居中对齐"
+        >
+          <AlignCenter size={15} />
+        </button>
+        <button
+          type="button"
+          className={cn(
+            "lm-table-tool lm-table-icon",
+            selection.alignment === "right" && "is-active",
+          )}
+          onClick={() => align("right")}
+          title="右对齐"
+          aria-label="右对齐"
+        >
+          <AlignRight size={15} />
         </button>
         <span className="lm-table-sep" />
         <button
