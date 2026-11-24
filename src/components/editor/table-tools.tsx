@@ -17,12 +17,12 @@ type TableContent = {
 };
 
 type Rect = { r1: number; c1: number; r2: number; c2: number };
+type Owner = { r: number; i: number };
 
 type Selection = {
   tableId: string;
   rect: Rect;
   cells: Array<{ top: number; left: number; width: number; height: number }>;
-  tableTop: number;
   tableLeft: number;
   tableRight: number;
   containerWidth: number;
@@ -34,21 +34,169 @@ type Selection = {
 
 const span = (value: unknown) => (typeof value === "number" ? value : 1);
 
-function normalize(anchor: { row: number; cell: number }, current: { row: number; cell: number }): Rect {
+/** Expand the table into a row/column grid of cell owners. */
+function buildGrid(content: TableContent): {
+  grid: Array<Array<Owner | null>>;
+  cols: number;
+} {
+  const rowCount = content.rows.length;
+  const grid: Array<Array<Owner | null>> = Array.from({ length: rowCount }, () => []);
+
+  for (let r = 0; r < rowCount; r += 1) {
+    let col = 0;
+    for (let i = 0; i < content.rows[r].cells.length; i += 1) {
+      while (grid[r][col]) col += 1;
+      const cell = content.rows[r].cells[i];
+      const colspan = span(cell.props.colspan);
+      const rowspan = span(cell.props.rowspan);
+      for (let dr = 0; dr < rowspan && r + dr < rowCount; dr += 1) {
+        for (let dc = 0; dc < colspan; dc += 1) {
+          grid[r + dr][col + dc] = { r, i };
+        }
+      }
+      col += colspan;
+    }
+  }
+
+  const cols = Math.max(1, ...grid.map((row) => row.length));
+  for (const row of grid) {
+    for (let c = 0; c < cols; c += 1) if (!row[c]) row[c] = null;
+  }
+  return { grid, cols };
+}
+
+function ownerExtent(content: TableContent, owner: Owner) {
+  const { grid } = buildGrid(content);
+  let c1 = 0;
+  outer: for (let r = 0; r < grid.length; r += 1) {
+    for (let c = 0; c < grid[r].length; c += 1) {
+      const cell = grid[r][c];
+      if (cell && cell.r === owner.r && cell.i === owner.i) {
+        c1 = c;
+        break outer;
+      }
+    }
+  }
+  const cell = content.rows[owner.r].cells[owner.i];
   return {
-    r1: Math.min(anchor.row, current.row),
-    c1: Math.min(anchor.cell, current.cell),
-    r2: Math.max(anchor.row, current.row),
-    c2: Math.max(anchor.cell, current.cell),
+    r1: owner.r,
+    c1,
+    r2: owner.r + span(cell.props.rowspan) - 1,
+    c2: c1 + span(cell.props.colspan) - 1,
   };
 }
 
+/** Rewrite the table so a rectangular selection becomes one merged cell. */
+function mergeRect(content: TableContent, rect: Rect): boolean {
+  const { grid } = buildGrid(content);
+  const owners = new Map<string, Owner>();
+  for (let r = rect.r1; r <= rect.r2; r += 1) {
+    for (let c = rect.c1; c <= rect.c2; c += 1) {
+      const owner = grid[r]?.[c];
+      if (!owner) return false;
+      owners.set(`${owner.r}:${owner.i}`, owner);
+    }
+  }
+
+  // every touching cell must be fully inside the rectangle
+  for (const owner of owners.values()) {
+    const extent = ownerExtent(content, owner);
+    if (
+      extent.r1 < rect.r1 ||
+      extent.c1 < rect.c1 ||
+      extent.r2 > rect.r2 ||
+      extent.c2 > rect.c2
+    ) {
+      return false;
+    }
+  }
+
+  const ordered = [...owners.values()].sort((a, b) =>
+    a.r === b.r ? a.i - b.i : a.r - b.r,
+  );
+  const collected: unknown[] = [];
+  for (const owner of ordered) {
+    collected.push(...content.rows[owner.r].cells[owner.i].content);
+  }
+
+  const insertIndex = ordered[0].i;
+  for (const row of content.rows) {
+    row.cells = row.cells.filter((_, index) => {
+      const r = content.rows.indexOf(row);
+      return !ordered.some((owner) => owner.r === r && owner.i === index);
+    });
+  }
+
+  const merged: Cell = {
+    type: "tableCell",
+    props: {
+      colspan: rect.c2 - rect.c1 + 1,
+      rowspan: rect.r2 - rect.r1 + 1,
+      backgroundColor: "default",
+      textColor: "default",
+      textAlignment: "left",
+    },
+    content: collected,
+  };
+  content.rows[rect.r1].cells.splice(Math.min(insertIndex, content.rows[rect.r1].cells.length), 0, merged);
+  return true;
+}
+
+/** Split one merged cell back into the cells it covers. */
+function splitCell(content: TableContent, row: number, index: number): boolean {
+  const cell = content.rows[row]?.cells[index];
+  if (!cell) return false;
+  const colspan = span(cell.props.colspan);
+  const rowspan = span(cell.props.rowspan);
+  if (colspan === 1 && rowspan === 1) return false;
+
+  const startCol = ownerExtent(content, { r: row, i: index }).c1;
+
+  const replacements: Cell[] = Array.from({ length: colspan }, (_, offset) => ({
+    type: "tableCell",
+    props: {
+      colspan: 1,
+      rowspan: 1,
+      backgroundColor: "default",
+      textColor: "default",
+      textAlignment: "left",
+    },
+    content: offset === 0 ? cell.content : [],
+  }));
+  content.rows[row].cells.splice(index, 1, ...replacements);
+
+  for (let dr = 1; dr < rowspan; dr += 1) {
+    const target = content.rows[row + dr];
+    if (!target) break;
+    let insertAt = 0;
+    let col = 0;
+    for (let i = 0; i < target.cells.length; i += 1) {
+      if (col >= startCol) break;
+      col += span(target.cells[i].props.colspan);
+      insertAt = i + 1;
+    }
+    target.cells.splice(
+      insertAt,
+      0,
+      ...Array.from({ length: colspan }, (): Cell => ({
+        type: "tableCell",
+        props: {
+          colspan: 1,
+          rowspan: 1,
+          backgroundColor: "default",
+          textColor: "default",
+          textAlignment: "left",
+        },
+        content: [],
+      })),
+    );
+  }
+  return true;
+}
+
 /**
- * Cell-range selection for tables: drag (or Shift-click) to select a block of
- * cells, then merge / split / insert rows or columns from the floating menu.
- *
- * BlockNote 0.57 ships no table commands, so every action rewrites the table
- * block's content and calls updateBlock.
+ * Cell-range selection for tables: drag (or Shift-click) to select, then merge,
+ * split, or insert rows/columns. Works on tables that already contain spans.
  */
 export function TableTools({
   editor,
@@ -60,12 +208,12 @@ export function TableTools({
   onEdit: () => void;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
-  const anchor = useRef<{ row: number; cell: number } | null>(null);
+  const anchor = useRef<{ row: number; i: number } | null>(null);
   const dragging = useRef(false);
 
   function cellAt(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return null;
-    const cellEl = target.closest<HTMLTableCellElement>("td");
+    const cellEl = target.closest<HTMLTableCellElement>("td,th");
     const table = cellEl?.closest("table");
     const blockEl = table?.closest<HTMLElement>(".bn-block");
     if (!cellEl || !table || !blockEl) return null;
@@ -76,32 +224,49 @@ export function TableTools({
       table,
       tableId: blockEl.dataset.id ?? "",
       row: rowEl ? rows.indexOf(rowEl) : -1,
-      cell: cellEl.cellIndex,
+      i: cellEl.cellIndex,
     };
   }
 
   function contentOf(tableId: string): TableContent | null {
-    const content = editor.getBlock(tableId)?.content as unknown as TableContent | undefined;
+    const content = editor.getBlock(tableId)?.content as unknown as
+      | TableContent
+      | undefined;
     return content && content.type === "tableContent" ? content : null;
   }
 
   function buildSelection(
     tableId: string,
-    rect: Rect,
+    start: { row: number; i: number },
+    end: { row: number; i: number },
     tableEl: HTMLTableElement,
   ): Selection | null {
     const container = containerRef.current;
     const content = contentOf(tableId);
-    if (!container || !content) return null;
+    if (!container || !content || start.row < 0 || end.row < 0) return null;
+
+    const a = ownerExtent(content, { r: start.row, i: start.i });
+    const b = ownerExtent(content, { r: end.row, i: end.i });
+    const rect: Rect = {
+      r1: Math.min(a.r1, b.r1),
+      c1: Math.min(a.c1, b.c1),
+      r2: Math.max(a.r2, b.r2),
+      c2: Math.max(a.c2, b.c2),
+    };
 
     const base = container.getBoundingClientRect();
     const tableRect = tableEl.getBoundingClientRect();
+    const { grid } = buildGrid(content);
     const cells: Selection["cells"] = [];
+    const seen = new Set<string>();
     for (let r = rect.r1; r <= rect.r2; r += 1) {
-      const rowEl = tableEl.rows[r];
-      if (!rowEl) continue;
       for (let c = rect.c1; c <= rect.c2; c += 1) {
-        const cellEl = rowEl.cells[c];
+        const owner = grid[r]?.[c];
+        if (!owner) continue;
+        const key = `${owner.r}:${owner.i}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const cellEl = tableEl.rows[owner.r]?.cells[owner.i];
         if (!cellEl) continue;
         const cellRect = cellEl.getBoundingClientRect();
         cells.push({
@@ -112,32 +277,46 @@ export function TableTools({
         });
       }
     }
-    if (cells.length === 0) return null;
 
     const hasSpans = content.rows.some((row) =>
-      row.cells.some((cell) => span(cell.props.colspan) > 1 || span(cell.props.rowspan) > 1),
+      row.cells.some(
+        (cell) => span(cell.props.colspan) > 1 || span(cell.props.rowspan) > 1,
+      ),
     );
-    const target = content.rows[rect.r1]?.cells[rect.c1];
-    const single = rect.r1 === rect.r2 && rect.c1 === rect.c2;
-    const mergeable =
-      !hasSpans && (rect.r2 > rect.r1 || rect.c2 > rect.c1);
+
+    // which individual cells does the rectangle touch?
+    const touched = new Map<string, Owner>();
+    let covered = true;
+    for (let r = rect.r1; r <= rect.r2 && covered; r += 1) {
+      for (let c = rect.c1; c <= rect.c2; c += 1) {
+        const owner = grid[r]?.[c];
+        if (!owner) {
+          covered = false;
+          break;
+        }
+        touched.set(`${owner.r}:${owner.i}`, owner);
+      }
+    }
+    const owners = [...touched.values()];
+    let splittable = false;
+    if (covered && owners.length === 1) {
+      const only = content.rows[owners[0].r]?.cells[owners[0].i];
+      splittable = Boolean(
+        only && (span(only.props.colspan) > 1 || span(only.props.rowspan) > 1),
+      );
+    }
 
     return {
       tableId,
       rect,
       cells,
-      tableTop: tableRect.top - base.top,
       tableLeft: tableRect.left - base.left,
       tableRight: tableRect.right - base.left,
       containerWidth: base.width,
       bottom: Math.max(...cells.map((cell) => cell.top + cell.height)),
       hasSpans,
-      mergeable,
-      splittable: Boolean(
-        single &&
-          target &&
-          (span(target.props.colspan) > 1 || span(target.props.rowspan) > 1),
-      ),
+      mergeable: covered && owners.length > 1,
+      splittable,
     };
   }
 
@@ -155,30 +334,30 @@ export function TableTools({
         return;
       }
       if (event.shiftKey && anchor.current) {
-        // extend from the existing anchor
-        const rect = normalize(anchor.current, hit);
-        setSelection(buildSelection(hit.tableId, rect, hit.table));
+        setSelection(buildSelection(hit.tableId, anchor.current, hit, hit.table));
         event.preventDefault();
         return;
       }
-      anchor.current = { row: hit.row, cell: hit.cell };
+      anchor.current = { row: hit.row, i: hit.i };
       dragging.current = false;
-      setSelection(buildSelection(hit.tableId, normalize(hit, hit), hit.table));
+      setSelection(buildSelection(hit.tableId, hit, hit, hit.table));
     };
 
     const onPointerMove = (event: PointerEvent) => {
       if (!anchor.current || event.buttons === 0) return;
       const hit = cellAt(event.target);
       if (!hit || !hit.table) return;
-      if (hit.row === anchor.current.row && hit.cell === anchor.current.cell && !dragging.current) {
+      if (
+        hit.row === anchor.current.row &&
+        hit.i === anchor.current.i &&
+        !dragging.current
+      ) {
         return;
       }
       dragging.current = true;
-      // stop the browser from selecting text while dragging across cells
       event.preventDefault();
       window.getSelection()?.removeAllRanges();
-      const rect = normalize(anchor.current, hit);
-      setSelection(buildSelection(hit.tableId, rect, hit.table));
+      setSelection(buildSelection(hit.tableId, anchor.current, hit, hit.table));
     };
 
     const onPointerUp = () => {
@@ -243,46 +422,18 @@ export function TableTools({
 
   function merge() {
     const current = selection;
-    if (!current || !current.mergeable) return;
+    if (!current) return;
     rewrite((content) => {
-      const { r1, c1, r2, c2 } = current.rect;
-      const collected: unknown[] = [];
-      for (let r = r1; r <= r2; r += 1) {
-        const row = content.rows[r];
-        if (!row) continue;
-        for (let c = c1; c <= c2; c += 1) {
-          const cell = row.cells[c];
-          if (cell) collected.push(...cell.content);
-        }
-        row.cells.splice(c1, c2 - c1 + 1);
-      }
-      const merged: Cell = {
-        ...emptyCell(),
-        props: {
-          ...emptyCell().props,
-          colspan: c2 - c1 + 1,
-          rowspan: r2 - r1 + 1,
-        },
-        content: collected,
-      };
-      content.rows[r1].cells.splice(c1, 0, merged);
+      mergeRect(content, current.rect);
     });
   }
 
   function split() {
     const current = selection;
-    if (!current || !current.splittable) return;
+    if (!current) return;
     rewrite((content) => {
-      const { r1, c1 } = current.rect;
-      const row = content.rows[r1];
-      const cell = row.cells[c1];
-      const colspan = span(cell.props.colspan);
-      if (span(cell.props.rowspan) > 1) return;
-      const replacements = Array.from({ length: colspan }, (_, index) => ({
-        ...emptyCell(),
-        content: index === 0 ? cell.content : [],
-      }));
-      row.cells.splice(c1, 1, ...replacements);
+      const header = buildGrid(content).grid[current.rect.r1]?.[current.rect.c1];
+      if (header) splitCell(content, header.r, header.i);
     });
   }
 
@@ -291,8 +442,9 @@ export function TableTools({
     if (!current || current.hasSpans) return;
     rewrite((content) => {
       const width = content.rows[0]?.cells.length ?? 1;
-      const row: Row = { cells: Array.from({ length: width }, emptyCell) };
-      content.rows.splice(current.rect.r2 + 1, 0, row);
+      content.rows.splice(current.rect.r2 + 1, 0, {
+        cells: Array.from({ length: width }, emptyCell),
+      });
     });
   }
 
@@ -308,6 +460,8 @@ export function TableTools({
   }
 
   if (!selection) return null;
+
+  const beside = selection.tableRight + 250 <= selection.containerWidth;
 
   return (
     <>
@@ -326,14 +480,10 @@ export function TableTools({
       <div
         className="lm-table-tools"
         style={{
-          top:
-            selection.tableRight + 250 <= selection.containerWidth
-              ? selection.cells[0].top
-              : selection.bottom + 8,
-          left:
-            selection.tableRight + 250 <= selection.containerWidth
-              ? selection.tableRight + 10
-              : Math.max(selection.tableLeft, 8),
+          top: beside ? selection.cells[0].top : selection.bottom + 8,
+          left: beside
+            ? selection.tableRight + 10
+            : Math.max(selection.tableLeft, 8),
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -361,7 +511,7 @@ export function TableTools({
           className="lm-table-tool"
           disabled={selection.hasSpans}
           onClick={insertRow}
-          title="在下方插入一行"
+          title={selection.hasSpans ? "含跨行单元格的表格暂不支持插入" : "在下方插入一行"}
         >
           插入行
         </button>
@@ -370,7 +520,7 @@ export function TableTools({
           className="lm-table-tool"
           disabled={selection.hasSpans}
           onClick={insertColumn}
-          title="在右侧插入一列"
+          title={selection.hasSpans ? "含跨行单元格的表格暂不支持插入" : "在右侧插入一列"}
         >
           插入列
         </button>
