@@ -1519,3 +1519,50 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
 .lumen-editor [data-content-type="checkListItem"] {
   align-items: flex-start;
 }
+/* ---------------------------- table palette ----------------------------- */
+.lm-table-palette {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 236px;
+  padding: 8px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+}
+
+.lm-table-palette-title {
+  margin: 4px 4px 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--lm-fg-faint);
+}
+
+.lm-table-swatches {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+}
+
+.lm-table-swatch {
+  display: flex;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: max(calc(var(--lm-radius-control) * 0.5), 2px);
+  font-size: 12px;
+  font-weight: 500;
+  background: transparent;
+  transition: background 100ms ease;
+}
+
+.lm-table-swatch:hover {
+  background: var(--lm-bg-hover);
+}
+
+.lm-table-swatch-bg {
+  border: 1px solid var(--lm-border);
+}

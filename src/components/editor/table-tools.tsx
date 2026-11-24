@@ -35,6 +35,19 @@ type Selection = {
   alignment: "left" | "center" | "right" | null;
 };
 
+const TABLE_COLORS = [
+  { name: "default", label: "默认", text: "#37352f", bg: "transparent" },
+  { name: "gray", label: "灰色", text: "#787774", bg: "#f1f1ef" },
+  { name: "brown", label: "棕色", text: "#9f6b53", bg: "#f4eeee" },
+  { name: "orange", label: "橙色", text: "#d9730d", bg: "#faebdd" },
+  { name: "yellow", label: "黄色", text: "#cb912f", bg: "#fbf3db" },
+  { name: "green", label: "绿色", text: "#448361", bg: "#edf3ec" },
+  { name: "blue", label: "蓝色", text: "#337ea9", bg: "#e7f3f8" },
+  { name: "purple", label: "紫色", text: "#9065b0", bg: "#f6f3f9" },
+  { name: "pink", label: "粉色", text: "#c14c8a", bg: "#faf1f5" },
+  { name: "red", label: "红色", text: "#d44c47", bg: "#fdebec" },
+];
+
 const span = (value: unknown) => (typeof value === "number" ? value : 1);
 
 /** Expand the table into a row/column grid of cell owners. */
@@ -233,6 +246,7 @@ export function TableTools({
   onEdit: () => void;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [colorMenu, setColorMenu] = useState<"text" | "background" | null>(null);
   const anchor = useRef<{ row: number; i: number } | null>(null);
   const dragging = useRef(false);
 
@@ -507,6 +521,47 @@ export function TableTools({
     setSelection((prev) => (prev ? { ...prev, alignment: value } : prev));
   }
 
+  function clearContent() {
+    const current = selection;
+    if (!current) return;
+    rewrite((content) => {
+      const { grid } = buildGrid(content);
+      const touched = new Map<string, Owner>();
+      for (let r = current.rect.r1; r <= current.rect.r2; r += 1) {
+        for (let c = current.rect.c1; c <= current.rect.c2; c += 1) {
+          const owner = grid[r]?.[c];
+          if (owner) touched.set(`${owner.r}:${owner.i}`, owner);
+        }
+      }
+      for (const owner of touched.values()) {
+        const cell = content.rows[owner.r]?.cells[owner.i];
+        if (cell) cell.content = [];
+      }
+    }, true);
+  }
+
+  function applyColor(kind: "text" | "background", color: string) {
+    const current = selection;
+    if (!current) return;
+    rewrite((content) => {
+      const { grid } = buildGrid(content);
+      const touched = new Map<string, Owner>();
+      for (let r = current.rect.r1; r <= current.rect.r2; r += 1) {
+        for (let c = current.rect.c1; c <= current.rect.c2; c += 1) {
+          const owner = grid[r]?.[c];
+          if (owner) touched.set(`${owner.r}:${owner.i}`, owner);
+        }
+      }
+      for (const owner of touched.values()) {
+        const cell = content.rows[owner.r]?.cells[owner.i];
+        if (!cell) continue;
+        if (kind === "text") cell.props.textColor = color;
+        else cell.props.backgroundColor = color;
+      }
+    }, true);
+    setColorMenu(null);
+  }
+
   function insertRow() {
     const current = selection;
     if (!current) return;
@@ -623,6 +678,62 @@ export function TableTools({
           title="拆分合并单元格"
         >
           拆分
+        </button>
+        <span className="lm-table-sep" />
+        <div className="relative">
+          <button
+            type="button"
+            className={cn("lm-table-tool", colorMenu && "is-active")}
+            onClick={() =>
+              setColorMenu((value) => (value ? null : "text"))
+            }
+            title="文字与背景颜色"
+          >
+            颜色
+          </button>
+          {colorMenu && (
+            <div
+              className="lm-table-palette"
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <p className="lm-table-palette-title">文本颜色</p>
+              <div className="lm-table-swatches">
+                {TABLE_COLORS.map((color) => (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.label}
+                    onClick={() => applyColor("text", color.name)}
+                    className="lm-table-swatch"
+                    style={{ color: color.text }}
+                  >
+                    A
+                  </button>
+                ))}
+              </div>
+              <p className="lm-table-palette-title">背景颜色</p>
+              <div className="lm-table-swatches">
+                {TABLE_COLORS.map((color) => (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.label}
+                    onClick={() => applyColor("background", color.name)}
+                    className="lm-table-swatch lm-table-swatch-bg"
+                    style={{ background: color.bg }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="lm-table-tool"
+          onClick={clearContent}
+          title="清除选中单元格内容"
+        >
+          清除内容
         </button>
         <span className="lm-table-sep" />
         <button
