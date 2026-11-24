@@ -803,6 +803,18 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   min-width: 0;
 }
 
+/* -------------------------------- images --------------------------------- */
+
+.lumen-editor .bn-visual-media,
+.lumen-editor [data-content-type="image"] img {
+  border-radius: var(--lm-radius-lg);
+  max-width: 100%;
+}
+
+.lumen-editor [data-content-type="image"] {
+  margin-block: 6px;
+}
+
 /* ------------------------------- popovers -------------------------------- */
 
 .lm-popover {

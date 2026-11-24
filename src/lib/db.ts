@@ -86,6 +86,15 @@ export function getDbPath(): string {
   return DB_PATH;
 }
 
+/** Directory that holds the database and its side files (uploads, backups). */
+export function getDataDir(): string {
+  return path.dirname(DB_PATH);
+}
+
+export function getUploadsDir(): string {
+  return path.join(getDataDir(), "uploads");
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS pages (
   id          TEXT PRIMARY KEY,

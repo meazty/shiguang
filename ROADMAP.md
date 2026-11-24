@@ -12,12 +12,13 @@
 
 按对日常使用的收益排序。
 
-### [ ] 1. 图片粘贴与拖入
+### [x] 1. 图片粘贴与拖入
 
 - 现状：`image` 区块只能用 URL，粘贴/拖入没有处理。
 - 目标：截图直接 Ctrl+V、文件拖进来自动保存到本地并插入，断网可看。
 - 方向：BlockNote 的 `uploadFile` 回调 + 一个 `/api/upload` 路由；文件存数据目录下的 `uploads/`，文档里存相对路径。
 - 落点：`src/components/page/page-view.tsx`、新增 `src/app/api/upload/route.ts`、`src/lib/db.ts` 旁的数据目录。
+- 实现：`POST /api/upload`（15MB 上限、png/jpeg/webp/gif/avif）+ `GET /api/files/[name]` 回读；编辑器 `uploadFile` 接住粘贴与拖入，`/` 菜单「图片」走隐藏 file input；图片存 `数据目录/uploads/`，删除页面不会自动清理附件。
 
 ### [ ] 2. 折叠块与两栏布局
 

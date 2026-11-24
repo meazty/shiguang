@@ -32,7 +32,7 @@ pnpm start         # http://localhost:3210
 
 默认路径：
 
-- Windows：`%LOCALAPPDATA%\Shiguang\shiguang.db`
+- Windows：`%LOCALAPPDATA%\Shiguang\shiguang.db`（图片在同目录的 `uploads/`）
 - macOS / Linux：`~/.local/share/shiguang/shiguang.db`
 
 备份就是复制这个文件。想放到别处，设置环境变量：
@@ -60,6 +60,7 @@ SHIGUANG_DB=D:\notes\shiguang.db
 | 命令面板 | `⌘K` / `Ctrl+K` 搜索页面，或直接输入标题新建 |
 | 暗色模式 | 浅色 / 深色 / 跟随系统，随设置即时切换 |
 | 封面 / 图标 | 6 组渐变封面 + emoji 图标 |
+| 图片 | 粘贴、拖入或从 `/` 菜单选择，自动存到数据目录的 `uploads/`，文档里存相对路径 |
 | 收藏 | 星标页面会出现在侧边栏「收藏」和首页 |
 | 回收站 | 删除先进回收站，可在设置里恢复 |
 | 导出 | 单页导出为 Markdown 文件 |
@@ -103,6 +104,6 @@ node scripts/shots.mjs   # 截图（需 Chrome；可用 CHROME_PATH / BASE_URL �
 - 不做实时协同编辑：多人同时编辑同一页时是「后写覆盖」。
 - 评论与分享是"轻团队"能力，没有成员管理、没有块级权限。
 - 块左侧的拖拽手柄已支持（悬停出现，按住 ⠿ 拖动排序），但只支持同级移动。
-- 暂不支持两栏布局、图片上传与实时协同。
+- 暂不支持两栏布局与实时协同。
 
-后续计划（图片、折叠块、导入、备份、搜索摘要、窄屏等）见 [ROADMAP.md](./ROADMAP.md)。
+后续计划（折叠块、导入、备份、搜索摘要、窄屏等）见 [ROADMAP.md](./ROADMAP.md)。

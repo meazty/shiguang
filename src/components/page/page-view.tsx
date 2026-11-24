@@ -66,6 +66,34 @@ const schema = BlockNoteSchema.create({
     pageLink: PageLink,
   },
 });
+/** Upload an image next to the database and return the URL to embed. */
+async function uploadImage(file: File): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch("/api/upload", { method: "POST", body });
+  const payload = (await response.json().catch(() => null)) as
+    | { url?: string; error?: string }
+    | null;
+  if (!response.ok || !payload?.url) {
+    throw new Error(payload?.error ?? "图片上传失败");
+  }
+  return payload.url;
+}
+
+function plainText(block: { content: unknown }): string {
+  const content = block.content as unknown;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((item) =>
+        item && typeof item === "object" && "text" in item
+          ? String((item as { text?: string }).text ?? "")
+          : "",
+      )
+      .join("");
+  }
+  return "";
+}
 
 type SaveStatus = "saved" | "saving" | "dirty" | "error";
 
@@ -77,12 +105,51 @@ export type PageViewData = {
   openComments: number;
 };
 
+/**
+ * Older saves stored table rows as { cells: [...] } instead of a plain array,
+ * which crashes BlockNote on load. Repair on the way in, and drop tables that
+ * end up with no usable rows so one bad block cannot blank the whole page.
+ */
+function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
+  return blocks
+    .map((block) => {
+      if (!block || typeof block !== "object") return block;
+      const record = block as Record<string, unknown>;
+      const content = record.content as
+        | { type?: string; rows?: unknown[] }
+        | null
+        | undefined;
+      if (record.type !== "table" || !content || !Array.isArray(content.rows)) {
+        return record;
+      }
+      const rows = content.rows.map((row) => {
+        if (Array.isArray(row)) return row;
+        const cells = (row as { cells?: unknown[] } | null)?.cells;
+        return Array.isArray(cells) ? cells : [];
+      });
+      return { ...record, content: { ...content, rows } };
+    })
+    .filter((block) => {
+      const record = block as Record<string, unknown>;
+      const content = record?.content as { rows?: unknown[] } | undefined;
+      if (record?.type !== "table") return true;
+      const rows = (content?.rows ?? []) as Array<Array<{ content?: unknown }>>;
+      if (!rows.length) return false;
+      const empty = rows.every((row) =>
+        row.every(
+          (cell) => !Array.isArray(cell?.content) || cell.content.length === 0,
+        ),
+      );
+      return !empty;
+    }) as PartialBlock[];
+}
+
 function parseDoc(doc: string | null): PartialBlock[] | undefined {
   if (!doc) return undefined;
   try {
     const parsed = JSON.parse(doc) as unknown;
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed as PartialBlock[];
+      return normalizeBlocks(parsed);
     }
   } catch {
     /* corrupt doc: start empty */
@@ -112,10 +179,17 @@ function documentStats(blocks: unknown): { chars: number; words: number } {
       return;
     }
     if (typeof node !== "object") return;
-    const n = node as { text?: string; content?: unknown[]; children?: unknown[] };
+    const n = node as { text?: string; content?: unknown; children?: unknown };
     if (typeof n.text === "string") text += n.text;
-    n.content?.forEach(walk);
-    n.children?.forEach(walk);
+    const content = n.content;
+    if (Array.isArray(content)) {
+      content.forEach(walk);
+    } else if (content && typeof content === "object") {
+      // Table blocks hold { rows: [[cell, ...], ...] } instead of inline content.
+      const rows = (content as { rows?: unknown }).rows;
+      if (Array.isArray(rows)) rows.forEach(walk);
+    }
+    if (Array.isArray(n.children)) n.children.forEach(walk);
   };
   walk(blocks);
   const clean = text.replace(/\s+/g, "");
@@ -151,6 +225,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const editor = useCreateBlockNote({
     schema,
+    uploadFile: uploadImage,
     initialContent: parseDoc(data.doc),
     dictionary: {
       ...zh,
@@ -162,6 +237,7 @@ export function PageView({ data }: { data: PageViewData }) {
   });
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const editorWrapRef = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -170,6 +246,23 @@ export function PageView({ data }: { data: PageViewData }) {
   /** Only persist after the user actually touches the document. */
   const userEdited = useRef(false);
   const lastSaved = useRef<string>(data.doc ?? "");
+  async function insertImage(file: File) {
+    const block = editor.getTextCursorPosition().block;
+    try {
+      const url = await uploadImage(file);
+      if (/^\s*\/\S*\s*$/.test(plainText(block))) {
+        editor.updateBlock(block.id, { content: [] as never });
+      }
+      editor.insertBlocks(
+        [{ type: "image", props: { url, previewWidth: 720 } }],
+        block.id,
+        "after",
+      );
+      editor.focus();
+    } catch (error) {
+      console.error("插入图片失败", error);
+    }
+  }
 
   /* ------------------------------ theme ------------------------------ */
   useEffect(() => {
@@ -253,7 +346,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   useEditorChange(() => {
     setStats(documentStats(editor.document));
-    if (!mounted.current || !userEdited.current) return;
+    if (!mounted.current) return;
     dirtyRef.current = true;
     setStatus("dirty");
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -420,6 +513,17 @@ export function PageView({ data }: { data: PageViewData }) {
 
   return (
     <div className="relative">
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void insertImage(file);
+        }}
+      />
       <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-3 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-0.5 text-[12.5px] text-faint">
           {ancestors.map((ancestor) => (
@@ -632,7 +736,22 @@ export function PageView({ data }: { data: PageViewData }) {
                     editor.focus();
                   },
                 };
-                const all = [custom, calloutItem, ...defaults];
+                const imageItem = {
+                  title: "图片",
+                  subtext: "粘贴、拖入或从本地选择",
+                  aliases: ["image", "img", "图片", "照片", "截图"],
+                  group: "插入",
+                  icon: <ImageIcon size={16} />,
+                  onItemClick: () => imageInputRef.current?.click(),
+                };
+                const all = [
+                  custom,
+                  calloutItem,
+                  imageItem,
+                  ...defaults.filter(
+                    (item) => item.title !== "图片" && item.title !== "Image",
+                  ),
+                ];
                 const q = query.trim().toLowerCase();
                 if (!q) return all;
                 return all.filter(
