@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BlockNoteEditor } from "@blocknote/core";
 import { schema } from "@/components/editor/schema";
+import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { Upload } from "@/components/ui/icons";
 
 /**
@@ -22,7 +23,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
     try {
       const text = await file.text();
       const editor = BlockNoteEditor.create({ schema });
-      const parsed = editor.tryParseMarkdownToBlocks(text);
+      const parsed = repairMarkdownBlocks(editor.tryParseMarkdownToBlocks(text));
 
       // Use a leading H1 as the page title (Notion-style) and drop the block,
       // otherwise the title would repeat the first heading.

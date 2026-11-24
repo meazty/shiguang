@@ -103,3 +103,8 @@
 
 - 问题：菜单只有 6 项可见，底部内容被 max-height: 336px 裁掉，键盘 ↓ 移动高亮时列表不跟随滚动，看起来像内容丢失。
 - 修复：高度放宽到 400px；默认项 9 个分组收敛为 插入/标题/基础/高级/媒体；键盘高亮自动 scrollTop 跟随；滚动条改为 8px 细条并去掉底部渐隐遮罩。测试脚本 scripts/slash-nav-test.mjs。
+
+### [x] 10. Markdown 粘贴完整性
+
+- 问题：粘贴长 Markdown 时，部分列表与代码围栏被当成纯文本（段落开头残留 - 、### 、` ` `）。BlockNote 自带的 Markdown 检测/HTML 粘贴路径会漏判。
+- 修复：在编辑器捕获阶段接管 paste，优先用 text/plain 走 	ryParseMarkdownToBlocks，再用 epairMarkdownBlocks 把残留的标题/列表/任务/引用/围栏转成真正的块；导入 Markdown 同样走这一步。

@@ -24,6 +24,7 @@ import { codeHighlightExtension, repaintCodeHighlight } from "@/components/edito
 import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
 import { TableTools } from "@/components/editor/table-tools";
+import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
 import { ChevronRight } from "@/components/ui/icons";
 import {
@@ -333,6 +334,53 @@ export function PageView({ data }: { data: PageViewData }) {
     sync();
     window.addEventListener("lumen:settings", sync);
     return () => window.removeEventListener("lumen:settings", sync);
+  }, [editor]);
+
+  // Pasting Markdown should always produce real blocks. BlockNote's own
+  // detector is conservative and sometimes leaves literal "- ", "## " and
+  // "```" text, so parse the clipboard text ourselves before it runs.
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const element = editor.domElement;
+      const target = event.target as Node | null;
+      if (!element || !target || !element.contains(target)) return;
+
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+      if (clipboard.getData("blocknote/html")) return;
+
+      const text = clipboard.getData("text/plain");
+      if (!text || text.length < 12) return;
+      const markdownLike =
+        /^\s{0,3}(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|\|)/m.test(text) ||
+        /\[[^\]]+\]\([^)]+\)/.test(text);
+      if (!markdownLike) return;
+
+      const cursor = editor.getTextCursorPosition();
+      if (!cursor || cursor.block.type === "codeBlock") return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      try {
+        const blocks = repairMarkdownBlocks(editor.tryParseMarkdownToBlocks(text));
+        if (blocks.length === 0) return;
+        const isEmpty =
+          Array.isArray(cursor.block.content) &&
+          cursor.block.content.length === 0;
+        const result = isEmpty
+          ? editor.replaceBlocks([cursor.block], blocks)
+          : editor.insertBlocks(blocks, cursor.block, "after");
+        const inserted = Array.isArray(result) ? result : result.insertedBlocks;
+        const last = inserted[inserted.length - 1];
+        if (last) editor.setTextCursorPosition(last.id, "end");
+      } catch {
+        /* let a future paste fall back to the editor's own handling */
+      }
+    };
+
+    document.addEventListener("paste", onPaste, true);
+    return () => document.removeEventListener("paste", onPaste, true);
   }, [editor]);
 
   useEffect(() => {
