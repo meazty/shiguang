@@ -72,12 +72,15 @@ export function CodeBlockTools({
         width: rect.width,
         paddingTop: parseFloat(styles.paddingTop) || 0,
         lineHeight: parseFloat(getComputedStyle(lineSource).lineHeight) || 21,
-        lines: Math.max(1, text.replace(/\n$/, "").split("\n").length),
+        lines: Math.max(1, text.replace(/\n+$/, "").split("\n").length),
       });
     };
 
     const onMove = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
+      // Hovering the toolbar/gutter must not count as "left the block",
+      // otherwise the toolbar unmounts and immediately remounts (flicker loop).
+      if (target?.closest(".lm-code-tools, .lm-code-gutter")) return;
       const block =
         target?.closest<HTMLElement>('[data-content-type="codeBlock"]') ?? null;
       const id = block?.closest<HTMLElement>(".bn-block")?.dataset.id ?? null;
@@ -139,7 +142,7 @@ export function CodeBlockTools({
 
       <div
         className="lm-code-tools"
-        style={{ top: box.top + 6, left: box.left + box.width - 108 }}
+        style={{ top: box.top + 6, left: box.left + box.width - 124 }}
       >
         <button
           type="button"
