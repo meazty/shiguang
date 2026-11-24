@@ -132,7 +132,7 @@ export function CodeBlockTools({
 
     const onMove = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest(".lm-code-tools, .lm-code-gutter, .lm-code-lang")) {
+      if (target?.closest(".lm-code-tools, .lm-code-gutter, .lm-code-lang, .lm-code-head")) {
         return;
       }
       const block =
@@ -186,7 +186,7 @@ export function CodeBlockTools({
   return (
     <>
       {boxes.map((box) => (
-        <div key={`gutter-${box.id}`}>
+        <div key={`head-${box.id}`}>
           <div
             className="lm-code-gutter"
             style={{
@@ -200,44 +200,38 @@ export function CodeBlockTools({
               <span key={index}>{index + 1}</span>
             ))}
           </div>
-          <span
-            className="lm-code-lang"
+          <div
+            className="lm-code-head"
             style={{
-              top: box.top + 8,
-              left: box.left + box.width - 16,
+              top: box.top + 6,
+              left: box.left + box.width - 12,
+              transform: "translateX(-100%)",
             }}
           >
-            {box.language || "纯文本"}
-          </span>
+            {hoveredId === box.id && (
+              <div className="lm-code-tools">
+                <button
+                  type="button"
+                  className={cn("lm-code-tool", wrap && "is-active")}
+                  onClick={toggleWrap}
+                  title="自动换行"
+                >
+                  换行
+                </button>
+                <button
+                  type="button"
+                  className="lm-code-tool"
+                  onClick={() => void copy()}
+                >
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  {copied ? "已复制" : "复制"}
+                </button>
+              </div>
+            )}
+            <span className="lm-code-lang">{box.language || "纯文本"}</span>
+          </div>
         </div>
       ))}
-
-      {hovered && (
-        <div
-          className="lm-code-tools"
-          style={{
-            top: hovered.top + 6,
-            left: hovered.left + hovered.width - 200,
-          }}
-        >
-          <button
-            type="button"
-            className={cn("lm-code-tool", wrap && "is-active")}
-            onClick={toggleWrap}
-            title="自动换行"
-          >
-            换行
-          </button>
-          <button
-            type="button"
-            className="lm-code-tool"
-            onClick={() => void copy()}
-          >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            {copied ? "已复制" : "复制"}
-          </button>
-        </div>
-      )}
     </>
   );
 }

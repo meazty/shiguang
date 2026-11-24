@@ -1080,8 +1080,6 @@ html[data-code-wrap] .lm-code-gutter {
 }
 
 .lm-code-tools {
-  position: absolute;
-  z-index: 6;
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -1115,10 +1113,16 @@ html[data-code-wrap] .lm-code-gutter {
   background: var(--lm-bg-active);
   color: var(--lm-fg);
 }
-.lm-code-lang {
+.lm-code-head {
   position: absolute;
-  z-index: 4;
-  transform: translateX(-100%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.lm-code-lang {
   white-space: nowrap;
   padding: 2px 6px;
   border-radius: 4px;
