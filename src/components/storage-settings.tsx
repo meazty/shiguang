@@ -32,6 +32,54 @@ const EMPTY_GALLERY: GalleryForm = {
   prefix: "",
 };
 
+const input =
+  "lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint";
+
+function Field({
+  label,
+  hint,
+  wide,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className={wide ? "col-span-2 flex flex-col gap-1" : "flex flex-col gap-1"}>
+      <span className="text-[11.5px] text-faint">{label}</span>
+      {children}
+      {hint && <span className="text-[10.5px] text-faint/80">{hint}</span>}
+    </label>
+  );
+}
+
+function Card({
+  title,
+  desc,
+  action,
+  children,
+}: {
+  title: string;
+  desc: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[10px] border border-line p-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[13.5px] font-medium text-ink">{title}</p>
+          <p className="mt-0.5 text-[12px] leading-relaxed text-faint">{desc}</p>
+        </div>
+        <div className="shrink-0">{action}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function StorageSettings() {
   const [mode, setMode] = useState<"local" | "s3">("local");
   const [form, setForm] = useState<S3Form>(EMPTY);
@@ -128,210 +176,204 @@ export function StorageSettings() {
     }
   }
 
-  const input =
-    "lm-field h-8 w-full px-2 text-[12.5px] outline-none placeholder:text-faint";
-
   return (
-    <div className="space-y-5">
-      <div className="space-y-3">
-        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
-          文件存储
-        </p>
-        <div className="flex items-center gap-1 rounded-md bg-surface p-0.5">
-          {(
-            [
-              ["local", "本地（默认）"],
-              ["s3", "S3 兼容存储"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setMode(key)}
-              className={
-                mode === key
-                  ? "h-7 rounded-[4px] bg-bg px-2.5 text-[12.5px] text-ink shadow-sm"
-                  : "h-7 rounded-[4px] px-2.5 text-[12.5px] text-muted hover:text-ink"
-              }
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {mode === "s3" && (
-          <>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="col-span-2 flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Endpoint</span>
-                <input
-                  className={input}
-                  value={form.endpoint}
-                  onChange={(event) => field("endpoint", event.target.value)}
-                  placeholder="https://s3.example.com:9000"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Region</span>
-                <input
-                  className={input}
-                  value={form.region}
-                  onChange={(event) => field("region", event.target.value)}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Bucket（文件）</span>
-                <input
-                  className={input}
-                  value={form.bucket}
-                  onChange={(event) => field("bucket", event.target.value)}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Access Key</span>
-                <input
-                  className={input}
-                  value={form.accessKey}
-                  onChange={(event) => field("accessKey", event.target.value)}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">
-                  Secret Key{hasSecret ? "（已保存，留空则不修改）" : ""}
-                </span>
-                <input
-                  type="password"
-                  className={input}
-                  value={form.secretKey}
-                  onChange={(event) => field("secretKey", event.target.value)}
-                />
-              </label>
-              <label className="col-span-2 flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">上传前缀</span>
-                <input
-                  className={input}
-                  value={form.prefix}
-                  onChange={(event) => field("prefix", event.target.value)}
-                  placeholder="shiguang/"
-                />
-              </label>
-            </div>
-            <div className="flex items-center gap-2">
+    <div className="space-y-4 pt-4">
+      <Card
+        title="文件存储"
+        desc="笔记中的图片、附件与导出文件"
+        action={
+          <div className="flex items-center gap-1 rounded-md bg-surface p-0.5">
+            {(
+              [
+                ["local", "本地"],
+                ["s3", "S3"],
+              ] as const
+            ).map(([key, label]) => (
               <button
+                key={key}
                 type="button"
-                disabled={busy}
-                onClick={() => test("files")}
-                className="h-8 rounded-md border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                onClick={() => setMode(key)}
+                className={
+                  mode === key
+                    ? "h-6 rounded-[4px] bg-bg px-2.5 text-[12px] text-ink shadow-sm"
+                    : "h-6 rounded-[4px] px-2.5 text-[12px] text-muted hover:text-ink"
+                }
               >
-                测试文件存储
+                {label}
               </button>
-            </div>
-          </>
+            ))}
+          </div>
+        }
+      >
+        {mode === "s3" ? (
+          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-4">
+            <Field label="Endpoint" wide>
+              <input
+                className={input}
+                value={form.endpoint}
+                onChange={(event) => field("endpoint", event.target.value)}
+                placeholder="https://s3.example.com:9000"
+              />
+            </Field>
+            <Field label="Region">
+              <input
+                className={input}
+                value={form.region}
+                onChange={(event) => field("region", event.target.value)}
+              />
+            </Field>
+            <Field label="Bucket">
+              <input
+                className={input}
+                value={form.bucket}
+                onChange={(event) => field("bucket", event.target.value)}
+                placeholder="files"
+              />
+            </Field>
+            <Field label="Access Key">
+              <input
+                className={input}
+                value={form.accessKey}
+                onChange={(event) => field("accessKey", event.target.value)}
+              />
+            </Field>
+            <Field
+              label="Secret Key"
+              hint={hasSecret ? "已保存，留空表示不修改" : undefined}
+            >
+              <input
+                type="password"
+                className={input}
+                value={form.secretKey}
+                onChange={(event) => field("secretKey", event.target.value)}
+              />
+            </Field>
+            <Field label="上传前缀" hint="文件会写入这个目录" wide>
+              <input
+                className={input}
+                value={form.prefix}
+                onChange={(event) => field("prefix", event.target.value)}
+                placeholder="shiguang/"
+              />
+            </Field>
+          </div>
+        ) : (
+          <p className="mt-3 border-t border-line pt-3 text-[12px] leading-relaxed text-faint">
+            文件保存在本机应用数据目录，随数据库一起备份。
+          </p>
         )}
-      </div>
+        {mode === "s3" && (
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => test("files")}
+              className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            >
+              测试连接
+            </button>
+          </div>
+        )}
+      </Card>
 
-      <div className="space-y-3 border-t border-line pt-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
-          图库
-        </p>
-        <label className="flex items-center gap-2 text-[12.5px] text-muted">
-          <input
-            type="checkbox"
-            checked={gallery.useStorageServer}
-            onChange={(event) =>
-              galleryField("useStorageServer", event.target.checked)
-            }
-          />
-          复用文件存储的服务器与密钥（仅单独指定桶）
-        </label>
-
-        <div className="grid grid-cols-2 gap-2">
+      <Card
+        title="图库"
+        desc="封面与编辑器图片选择器里的图片来源"
+        action={
+          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
+              checked={gallery.useStorageServer}
+              onChange={(event) =>
+                galleryField("useStorageServer", event.target.checked)
+              }
+            />
+            复用文件存储
+          </label>
+        }
+      >
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-4">
           {!gallery.useStorageServer && (
             <>
-              <label className="col-span-2 flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">图库 Endpoint</span>
+              <Field label="Endpoint" wide>
                 <input
                   className={input}
                   value={gallery.endpoint}
                   onChange={(event) => galleryField("endpoint", event.target.value)}
                   placeholder="https://other-s3.example.com"
                 />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Region</span>
+              </Field>
+              <Field label="Region">
                 <input
                   className={input}
                   value={gallery.region}
                   onChange={(event) => galleryField("region", event.target.value)}
                 />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">Access Key</span>
+              </Field>
+              <Field label="Access Key">
                 <input
                   className={input}
                   value={gallery.accessKey}
                   onChange={(event) => galleryField("accessKey", event.target.value)}
                 />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11.5px] text-faint">
-                  Secret Key{hasGallerySecret ? "（已保存，留空则不修改）" : ""}
-                </span>
+              </Field>
+              <Field
+                label="Secret Key"
+                hint={hasGallerySecret ? "已保存，留空表示不修改" : undefined}
+              >
                 <input
                   type="password"
                   className={input}
                   value={gallery.secretKey}
                   onChange={(event) => galleryField("secretKey", event.target.value)}
                 />
-              </label>
+              </Field>
             </>
           )}
-          <label className="flex flex-col gap-1">
-            <span className="text-[11.5px] text-faint">图库 Bucket</span>
+          <Field label="Bucket">
             <input
               className={input}
               value={gallery.bucket}
               onChange={(event) => galleryField("bucket", event.target.value)}
               placeholder="images"
             />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-[11.5px] text-faint">图库前缀（可空）</span>
+          </Field>
+          <Field label="前缀" hint="留空表示整个桶">
             <input
               className={input}
               value={gallery.prefix}
               onChange={(event) => galleryField("prefix", event.target.value)}
-              placeholder="留空表示整个桶"
+              placeholder="（整个桶）"
             />
-          </label>
+          </Field>
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="mt-3 flex justify-end">
           <button
             type="button"
             disabled={busy}
             onClick={() => test("gallery")}
-            className="h-8 rounded-md border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
           >
-            测试图库
+            测试连接
           </button>
         </div>
-      </div>
+      </Card>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-3 pt-1">
+        {message && (
+          <span className="min-w-0 max-w-[280px] truncate text-[11.5px] text-faint" title={message}>
+            {message}
+          </span>
+        )}
         <button
           type="button"
           disabled={busy}
           onClick={save}
-          className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="h-8 rounded-md bg-ink px-3.5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           保存
         </button>
-        {message && (
-          <span className="min-w-0 truncate text-[11.5px] text-faint" title={message}>
-            {message}
-          </span>
-        )}
       </div>
     </div>
   );

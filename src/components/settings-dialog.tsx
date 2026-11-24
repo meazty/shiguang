@@ -418,7 +418,7 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
-                <Section title="存储">
+                <Section title="存储与图库">
                   <StorageSettings />
                 </Section>
 
