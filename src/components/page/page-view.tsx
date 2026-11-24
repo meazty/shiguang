@@ -20,6 +20,7 @@ import {
 import { LumenSlashMenu } from "@/components/editor/slash-menu";
 import { LumenFormattingToolbar } from "@/components/editor/formatting-toolbar";
 import { schema } from "@/components/editor/schema";
+import { codeHighlightExtension, repaintCodeHighlight } from "@/components/editor/code-highlight";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
 import { PageIcon } from "@/components/page-icon";
@@ -248,6 +249,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const editor = useCreateBlockNote({
     schema,
+    extensions: [codeHighlightExtension],
     uploadFile: uploadImage,
     initialContent: parseDoc(data.doc),
     dictionary: {
@@ -308,6 +310,17 @@ export function PageView({ data }: { data: PageViewData }) {
     return () => window.removeEventListener("lumen:settings", sync);
   }, []);
 
+  useEffect(() => {
+    let enabled = loadSettings().codeHighlight;
+    const sync = () => {
+      const next = loadSettings().codeHighlight;
+      if (next === enabled) return;
+      enabled = next;
+      repaintCodeHighlight(editor);
+    };
+    window.addEventListener("lumen:settings", sync);
+    return () => window.removeEventListener("lumen:settings", sync);
+  }, [editor]);
   useEffect(() => {
     const sync = () => {
       const element = editor.domElement;

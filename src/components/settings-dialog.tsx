@@ -358,6 +358,19 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
+                <Section title="代码">
+                  <Row
+                    label="代码高亮"
+                    desc="为代码块着色；超长代码块会自动退回纯文本"
+                  >
+                    <Toggle
+                      label="代码高亮"
+                      checked={settings.codeHighlight}
+                      onChange={(codeHighlight) => update({ codeHighlight })}
+                    />
+                  </Row>
+                </Section>
+
                 <Section title="输入">
                   <Row label="拼写检查" desc="由浏览器检查拼写，可能出现红色波浪线">
                     <Toggle

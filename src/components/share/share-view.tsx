@@ -5,6 +5,7 @@ import type { PartialBlock } from "@blocknote/core";
 import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
 import { useCreateBlockNote } from "@blocknote/react";
 import { schema } from "@/components/editor/schema";
+import { codeHighlightExtension } from "@/components/editor/code-highlight";
 
 export function ShareView({
   title,
@@ -30,6 +31,7 @@ export function ShareView({
   }, []);
 
   const editor = useCreateBlockNote({
+    extensions: [codeHighlightExtension],
     schema,
     initialContent: (() => {
       if (!doc) return undefined;

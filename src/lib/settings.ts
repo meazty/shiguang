@@ -20,6 +20,7 @@ export type Settings = {
   showStats: boolean;
   spellcheck: boolean;
   density: "comfortable" | "compact";
+  codeHighlight: boolean;
   showFavorites: boolean;
   showDaily: boolean;
 };
@@ -36,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showStats: true,
   spellcheck: true,
   density: "comfortable",
+  codeHighlight: true,
   showFavorites: true,
   showDaily: true,
 };
@@ -78,6 +80,7 @@ export function applySettings(settings: Settings): void {
   root.dataset.contrast = settings.contrast ? "high" : "normal";
   root.dataset.showStats = settings.showStats ? "1" : "0";
   root.dataset.density = settings.density;
+  root.dataset.codeHighlight = settings.codeHighlight ? "1" : "0";
   try {
     window.localStorage.setItem(KEY, JSON.stringify(settings));
     window.localStorage.setItem(

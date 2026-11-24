@@ -73,7 +73,7 @@
 - 落点：新增 `src/components/editor/table-tools.tsx`、`src/components/page/page-view.tsx`。
 - 注意：更新 content 后要验证 BlockNote 不会把 span 归一化掉，必要时改用 ProseMirror 的 setCellAttr 命令。
 
-### [ ] 8. 代码高亮（可选）
+### [x] 8. 代码高亮
 
 - 现状：代码块只有行号、语言标签、复制/换行，没有语法着色。
 - 基准（2026-11-24 实测，50 行 Java 代码块）：
@@ -83,7 +83,9 @@
   - 体积：`highlight.js/lib/common`（36 语言）未压缩 gzip 99 KB，压缩后约 50–60 KB；砍到 12 种常用语言约 20–25 KB，可懒加载
 - 结论：性能不是瓶颈，值得做；风险在“每键全量重算”和“每块一个编辑器实例”，避免这两点即可。
 - 方向：ProseMirror decoration + 按块缓存 + 语言懒加载；单块 >300 行或 >20KB 回退纯文本。
-- 落点：新增 `src/components/editor/code-highlight.ts`（plugin + 分词缓存）、`page-view.tsx` 注册插件、设置里加「代码高亮」开关。
+- 落点：`src/components/editor/code-highlight.ts`、`page-view.tsx` / `share-view.tsx` 注册扩展、设置 → 编辑器 → 代码高亮。
+- 实现：highlight.js 只注册 13 种常用语言；decoration 层面着色，不改编辑逻辑；按 (语言+文本) 缓存分词结果、相邻同类 token 合并、doc 未变时复用 DecorationSet；单块 >300 行或 >20KB 跳过。设置里可关闭（`html[data-code-highlight="0"]` 即时生效，不需要刷新）。
+- 实测（50 行 Java 代码块）：无高亮 1.65 ms/键，有高亮 3.86 ms/键，额外约 2.2 ms/键，输入期间无 long task。
 
 ## 不做
 

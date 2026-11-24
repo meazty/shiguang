@@ -1134,3 +1134,106 @@ html[data-code-wrap] .lm-code-gutter {
 html[data-code-wrap] .lm-code-gutter {
   display: none;
 }
+
+/* --------------------------- syntax highlighting ------------------------- */
+
+.lumen-editor .hljs-comment,
+.lumen-editor .hljs-quote {
+  color: #9b9a97;
+  font-style: italic;
+}
+
+.lumen-editor .hljs-keyword,
+.lumen-editor .hljs-selector-tag,
+.lumen-editor .hljs-literal,
+.lumen-editor .hljs-built_in,
+.lumen-editor .hljs-name {
+  color: #a626a4;
+}
+
+.lumen-editor .hljs-string,
+.lumen-editor .hljs-attr-value,
+.lumen-editor .hljs-regexp,
+.lumen-editor .hljs-addition {
+  color: #0f7b6c;
+}
+
+.lumen-editor .hljs-number,
+.lumen-editor .hljs-attr,
+.lumen-editor .hljs-attribute,
+.lumen-editor .hljs-variable,
+.lumen-editor .hljs-template-variable {
+  color: #b65906;
+}
+
+.lumen-editor .hljs-title,
+.lumen-editor .hljs-title.function_,
+.lumen-editor .hljs-section {
+  color: #1a5fb4;
+}
+
+.lumen-editor .hljs-type,
+.lumen-editor .hljs-class .hljs-title,
+.lumen-editor .hljs-title.class_ {
+  color: #c18401;
+}
+
+.lumen-editor .hljs-meta,
+.lumen-editor .hljs-doctag {
+  color: #8f8f8b;
+}
+
+.lumen-editor .hljs-emphasis {
+  font-style: italic;
+}
+
+.lumen-editor .hljs-strong {
+  font-weight: 600;
+}
+
+.dark .lumen-editor .hljs-comment,
+.dark .lumen-editor .hljs-quote {
+  color: #7c7c79;
+}
+
+.dark .lumen-editor .hljs-keyword,
+.dark .lumen-editor .hljs-selector-tag,
+.dark .lumen-editor .hljs-literal,
+.dark .lumen-editor .hljs-built_in,
+.dark .lumen-editor .hljs-name {
+  color: #c678dd;
+}
+
+.dark .lumen-editor .hljs-string,
+.dark .lumen-editor .hljs-attr-value,
+.dark .lumen-editor .hljs-regexp,
+.dark .lumen-editor .hljs-addition {
+  color: #98c379;
+}
+
+.dark .lumen-editor .hljs-number,
+.dark .lumen-editor .hljs-attr,
+.dark .lumen-editor .hljs-attribute,
+.dark .lumen-editor .hljs-variable,
+.dark .lumen-editor .hljs-template-variable {
+  color: #d19a66;
+}
+
+.dark .lumen-editor .hljs-title,
+.dark .lumen-editor .hljs-title.function_,
+.dark .lumen-editor .hljs-section {
+  color: #61afef;
+}
+
+.dark .lumen-editor .hljs-type,
+.dark .lumen-editor .hljs-class .hljs-title,
+.dark .lumen-editor .hljs-title.class_ {
+  color: #e5c07b;
+}
+
+/* toggle off: any leftover decoration should read as plain text */
+html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span[class*="hljs-"] {
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}

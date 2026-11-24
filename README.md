@@ -8,6 +8,7 @@
 - BlockNote（ProseMirror）作为区块编辑器内核
 - **斜杠菜单、浮动工具栏、块手柄均为自绘组件**；BlockNote 只提供编辑内核与 `style.css` 基础排版，不使用它的 React UI 组件
 - 图标统一使用 Tabler Icons（1.75 描边），集中在 `src/components/ui/icons.tsx`，换套只需改这一个文件
+- 代码高亮用 highlight.js 的 decoration 方案（不换编辑器内核），只注册常用语言，按需懒加载
 - 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Inter / Noto / Source Serif 由 Fontsource 自托管，霞鹜文楷为 `public/fonts/wenkai` 下的 woff2 子集）
 - Tailwind CSS v4 + 自定义设计 token（`canvas / ink / surface / line`），类名合并用 `clsx` + `tailwind-merge`（`cn`）
 - SQLite（Node 内置 `node:sqlite`），没有 ORM、没有原生依赖、没有外部服务
@@ -48,7 +49,7 @@ SHIGUANG_DB=D:\notes\shiguang.db
 | 功能 | 说明 |
 | --- | --- |
 | 区块编辑 | 标题、列表、待办、引用、代码块、表格，支持拖拽与嵌套 |
-| 代码块 | 行号与语言标签常显，一键复制、自动换行开关 |
+| 代码块 | 行号与语言标签常显，语法高亮（13 种语言，可关），一键复制、自动换行开关 |
 | 块手柄 | 悬停段落左侧出现 ＋ / ⠿：插入块、拖动排序、块菜单（上移下移、复制、转为、删除） |
 | 标注块 | `callout`，带 emoji 的提示块，可用 `/` 菜单或块菜单插入 |
 | 页面树 | 侧边栏多级页面，可折叠、可新建子页面 |
