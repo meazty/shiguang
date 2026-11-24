@@ -12,6 +12,7 @@ export function Modal({
   width = 520,
   footer,
   bordered = true,
+  hideHeader = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -20,6 +21,7 @@ export function Modal({
   width?: number;
   footer?: React.ReactNode;
   bordered?: boolean;
+  hideHeader?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -39,7 +41,7 @@ export function Modal({
     >
       <div
         className={cn(
-          "surface animate-in flex max-h-[80vh] w-full flex-col overflow-hidden",
+          "surface animate-in relative flex max-h-[80vh] w-full flex-col overflow-hidden",
           !bordered && "border-0",
         )}
         style={{ maxWidth: width }}
@@ -48,24 +50,40 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
       >
+        {!hideHeader && (
+          <div
+            className={cn(
+              "flex items-center justify-between px-4 py-3",
+              bordered && "border-b border-line",
+            )}
+          >
+            <h2 className="text-[14px] font-medium">{title}</h2>
+            <button
+              onClick={onClose}
+              className="ghost-btn h-7 w-7 justify-center p-0"
+              aria-label="关闭"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )}
         <div
           className={cn(
-            "flex items-center justify-between px-4 py-3",
-            bordered && "border-b border-line",
+            "min-h-0 flex-1 overflow-y-auto px-4",
+            hideHeader ? "pb-4 pt-3" : "py-4",
           )}
         >
-          <h2 className="text-[14px] font-medium">{title}</h2>
-          <button
-            onClick={onClose}
-            className="ghost-btn h-7 w-7 justify-center p-0"
-            aria-label="关闭"
-          >
-            <X size={17} />
-          </button>
-        </div>
-        <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 py-4")}>
           {children}
         </div>
+        {hideHeader && (
+          <button
+            onClick={onClose}
+            className="ghost-btn absolute right-2.5 top-2.5 z-10 h-7 w-7 justify-center p-0"
+            aria-label="关闭"
+          >
+            <X size={16} />
+          </button>
+        )}
         {footer && (
           <div className="border-t border-line px-4 py-3">{footer}</div>
         )}
