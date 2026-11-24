@@ -51,10 +51,14 @@ function makeCodeBlock(language: string, lines: string[]): BlockLike {
   };
 }
 
+const MARKER =
+  /^\s{0,3}(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```)/;
+
 /**
  * BlockNote's Markdown converter occasionally leaves list markers, headings or
  * code fences as literal paragraph text (long Chinese documents are a known
- * trigger). Convert those leftovers into real blocks after parsing.
+ * trigger). Convert those leftovers into real blocks after parsing, including
+ * paragraphs that contain a whole fenced block on separate lines.
  */
 export function repairMarkdownBlocks(blocks: any[]): any[] {
   const out: any[] = [];
@@ -66,13 +70,7 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
     fence = null;
   };
 
-  for (const raw of blocks) {
-    const block = raw as BlockLike;
-    // only plain paragraphs can still carry literal Markdown markers
-    if (block.type && block.type !== "paragraph") {
-      out.push(raw);
-      continue;
-    }
+  const consume = (raw: any, block: BlockLike) => {
     const text = blockText(block);
     const trimmed = text.trimStart();
     const indent = text.length - trimmed.length;
@@ -80,12 +78,12 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
     if (fence) {
       if (trimmed.startsWith("```")) closeFence();
       else fence.lines.push(text);
-      continue;
+      return;
     }
 
     if (trimmed.startsWith("```")) {
-      fence = { language: trimmed.slice(3).trim(), lines: [] };
-      continue;
+      fence = { language: trimmed.slice(3).trim().split(/\s+/)[0] ?? "", lines: [] };
+      return;
     }
 
     const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed);
@@ -96,7 +94,7 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
         props: { ...(block.props ?? {}), level: heading[1].length },
         content: stripPrefix(block.content, indent + heading[1].length + 1),
       });
-      continue;
+      return;
     }
 
     const task = /^[-*+]\s+\[([ xX])\]\s+/.exec(trimmed);
@@ -107,7 +105,7 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
         props: { ...(block.props ?? {}), checked: task[1].toLowerCase() === "x" },
         content: stripPrefix(block.content, indent + task[0].length),
       });
-      continue;
+      return;
     }
 
     const bullet = /^[-*+]\s+/.exec(trimmed);
@@ -117,7 +115,7 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
         type: "bulletListItem",
         content: stripPrefix(block.content, indent + bullet[0].length),
       });
-      continue;
+      return;
     }
 
     const numbered = /^\d+[.)]\s+/.exec(trimmed);
@@ -127,7 +125,7 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
         type: "numberedListItem",
         content: stripPrefix(block.content, indent + numbered[0].length),
       });
-      continue;
+      return;
     }
 
     const quote = /^>\s?/.exec(trimmed);
@@ -137,10 +135,71 @@ export function repairMarkdownBlocks(blocks: any[]): any[] {
         type: "quote",
         content: stripPrefix(block.content, indent + quote[0].length),
       });
-      continue;
+      return;
     }
 
     out.push(raw);
+  };
+
+  for (const raw of blocks) {
+    const block = raw as BlockLike;
+
+    if (block.type === "codeBlock") {
+      // older repairs could swallow a whole fence into the language name
+      const language = String(block.props?.language ?? "");
+      if (language.includes("\n")) {
+        const [firstLine, ...rest] = language.split(/\r?\n/);
+        const body = rest.join("\n").replace(/```\s*$/, "").trimEnd();
+        out.push({
+          ...block,
+          props: {
+            ...(block.props ?? {}),
+            language: firstLine.trim().split(/\s+/)[0] || "text",
+          },
+          content: body ? [{ type: "text", text: body, styles: {} }] : block.content,
+        });
+        continue;
+      }
+      const existing = blockText(block);
+      const firstLine = existing.split(/\r?\n/)[0]?.trim();
+      if (language && firstLine === language && existing.includes("\n")) {
+        out.push({
+          ...block,
+          content: [
+            {
+              type: "text",
+              text: existing.split(/\r?\n/).slice(1).join("\n"),
+              styles: {},
+            },
+          ],
+        });
+        continue;
+      }
+      out.push(raw);
+      continue;
+    }
+
+    if (block.type && block.type !== "paragraph") {
+      out.push(raw);
+      continue;
+    }
+
+    const text = blockText(block);
+    if (text.includes("\n")) {
+      const lines = text.split(/\r?\n/);
+      if (lines.some((line) => MARKER.test(line) || line.startsWith("```"))) {
+        for (const line of lines) {
+          const synthetic: BlockLike = {
+            ...block,
+            content: [{ type: "text", text: line, styles: {} }],
+          };
+          consume(synthetic, synthetic);
+        }
+        continue;
+      }
+    }
+
+    consume(raw, block);
   }
 
   closeFence();
