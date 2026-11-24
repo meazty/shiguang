@@ -166,9 +166,108 @@ function open(): DatabaseSync {
 
 const globalWithDb = globalThis as unknown as { __lumenDb?: DatabaseSync };
 
+const BACKUP_KEEP = 7;
+
+export function getBackupsDir(): string {
+  return path.join(getDataDir(), "backups");
+}
+
+const BACKUP_NAME = /^shiguang-\d{4}-\d{2}-\d{2}\.db$/;
+
+/** Snapshot the live database with VACUUM INTO (WAL-safe, single file). */
+function writeSnapshot(db: DatabaseSync, file: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (fs.existsSync(file)) fs.rmSync(file);
+  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+}
+
+function pruneBackups(dir: string): void {
+  try {
+    const names = fs
+      .readdirSync(dir)
+      .filter((name) => BACKUP_NAME.test(name))
+      .sort()
+      .reverse();
+    for (const extra of names.slice(BACKUP_KEEP)) {
+      fs.rmSync(path.join(dir, extra), { force: true });
+    }
+  } catch {
+    /* pruning is best-effort */
+  }
+}
+
+export function listBackups(): {
+  name: string;
+  size: number;
+  createdAt: string;
+}[] {
+  const dir = getBackupsDir();
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((name) => BACKUP_NAME.test(name))
+      .map((name) => {
+        const stat = fs.statSync(path.join(dir, name));
+        return { name, size: stat.size, createdAt: stat.mtime.toISOString() };
+      })
+      .sort((a, b) => (a.name < b.name ? 1 : -1));
+  } catch {
+    return [];
+  }
+}
+
+/** Create today's snapshot; returns false when it already exists (unless forced). */
+export function createBackup(force = false): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  const file = path.join(getBackupsDir(), `shiguang-${today}.db`);
+  if (!force && fs.existsSync(file)) return false;
+  try {
+    writeSnapshot(getDb(), file);
+    pruneBackups(getBackupsDir());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Replace the live database with a snapshot; the next getDb() reopens it. */
+export function restoreBackup(name: string): boolean {
+  if (!BACKUP_NAME.test(name)) return false;
+  const source = path.join(getBackupsDir(), name);
+  if (!fs.existsSync(source)) return false;
+
+  try {
+    writeSnapshot(getDb(), `${DB_PATH}.before-restore`);
+    globalWithDb.__lumenDb?.close();
+    globalWithDb.__lumenDb = undefined;
+    for (const suffix of ["-wal", "-shm"]) {
+      fs.rmSync(DB_PATH + suffix, { force: true });
+    }
+    fs.copyFileSync(source, DB_PATH);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** One snapshot per day, taken lazily on the first database access. */
+function maybeDailyBackup(db: DatabaseSync): void {
+  const today = new Date().toISOString().slice(0, 10);
+  const file = path.join(getBackupsDir(), `shiguang-${today}.db`);
+  if (fs.existsSync(file)) return;
+  try {
+    writeSnapshot(db, file);
+    pruneBackups(getBackupsDir());
+  } catch {
+    /* never block the app because a backup failed */
+  }
+}
+
 export function getDb(): DatabaseSync {
   if (!globalWithDb.__lumenDb) {
-    globalWithDb.__lumenDb = open();
+    const db = open();
+    globalWithDb.__lumenDb = db;
+    maybeDailyBackup(db);
   }
   return globalWithDb.__lumenDb;
 }

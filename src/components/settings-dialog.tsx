@@ -27,6 +27,7 @@ import type { Page } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
+import { BackupPanel } from "@/components/backup-panel";
 
 type Tab = "prefs" | "editor" | "data" | "about";
 
@@ -389,6 +390,15 @@ export function SettingsDialog({
                         {copied ? <Check size={13} /> : <Copy size={13} />}
                       </button>
                     </div>
+                  </Row>
+                </Section>
+
+                <Section title="备份">
+                  <Row
+                    label="自动备份"
+                    desc="每天首次打开时生成快照，保留最近 7 份"
+                  >
+                    <BackupPanel />
                   </Row>
                 </Section>
 
