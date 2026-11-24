@@ -60,6 +60,7 @@ import {
   coverStyle,
   isImageCover,
   IconPicker,
+  ImagePicker,
   PagePicker,
 } from "@/components/page/pickers";
 import type { Backlink, Page } from "@/lib/types";
@@ -1158,6 +1159,14 @@ export function PageView({ data }: { data: PageViewData }) {
         onClose={() => setLinkPickerOpen(false)}
         onSelect={onInsertPageLink}
         excludeId={page.id}
+      />
+      <ImagePicker
+        open={imagePickerOpen}
+        onClose={() => setImagePickerOpen(false)}
+        onSelect={(url) => {
+          setImagePickerOpen(false);
+          insertImageUrl(url);
+        }}
       />
       <CoverPicker
         open={coverPickerOpen}

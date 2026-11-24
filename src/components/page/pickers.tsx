@@ -194,6 +194,7 @@ export function CoverPicker({
 }) {
   const [tab, setTab] = useState<"gallery" | "library" | "upload" | "link">("gallery");
   const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
+  const [galleryReady, setGalleryReady] = useState(false);
   const [from, setFrom] = useState("#f7b7a3");
   const [to, setTo] = useState("#a8c8e6");
   const [url, setUrl] = useState("");
@@ -207,8 +208,14 @@ export function CoverPicker({
     setUrl("");
     fetch("/api/gallery")
       .then((response) => response.json())
-      .then((data) => setGallery(data.items ?? []))
-      .catch(() => setGallery([]));
+      .then((data) => {
+        setGallery(data.items ?? []);
+        setGalleryReady(Boolean(data.ready));
+      })
+      .catch(() => {
+        setGallery([]);
+        setGalleryReady(false);
+      });
   }, [open]);
 
   async function upload(file: File) {
@@ -232,7 +239,7 @@ export function CoverPicker({
         {(
           [
             ["gallery", "画廊"],
-            ...(gallery.length ? ([["library", "图库"]] as const) : []),
+            ...(galleryReady ? ([["library", "图库"]] as const) : []),
             ["upload", "上传"],
             ["link", "链接"],
           ] as const
@@ -668,6 +675,7 @@ export function ImagePicker({
 }) {
   const [tab, setTab] = useState<"upload" | "library">("upload");
   const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
+  const [galleryReady, setGalleryReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -676,8 +684,14 @@ export function ImagePicker({
     setTab("upload");
     fetch("/api/gallery")
       .then((response) => response.json())
-      .then((data) => setGallery(data.items ?? []))
-      .catch(() => setGallery([]));
+      .then((data) => {
+        setGallery(data.items ?? []);
+        setGalleryReady(Boolean(data.ready));
+      })
+      .catch(() => {
+        setGallery([]);
+        setGalleryReady(false);
+      });
   }, [open]);
 
   async function upload(file: File) {
@@ -708,7 +722,7 @@ export function ImagePicker({
         {(
           [
             ["upload", "上传"],
-            ...(gallery.length ? ([["library", "图库"]] as const) : []),
+            ...(galleryReady ? ([["library", "图库"]] as const) : []),
           ] as const
         ).map(([key, label]) => (
           <button
