@@ -645,25 +645,9 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: onExportMarkdown,
     },
     {
-      icon: <ImageIcon size={20} />,
-      label: "封面",
-      separatorBefore: true,
-      onClick: () => {
-        setMoreOpen(false);
-        setCoverPickerOpen(true);
-      },
-    },
-    {
-      icon: <Smiley size={20} />,
-      label: "图标",
-      onClick: () => {
-        setMoreOpen(false);
-        setIconPickerOpen(true);
-      },
-    },
-    {
       icon: <LinkSimple size={20} />,
       label: "链接到页面",
+      separatorBefore: true,
       onClick: () => {
         setMoreOpen(false);
         setLinkPickerOpen(true);
