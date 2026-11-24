@@ -4,41 +4,100 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
-type Box = {
+type BlockBox = {
+  id: string;
   top: number;
   left: number;
   width: number;
   paddingTop: number;
   lineHeight: number;
   lines: number;
+  language: string;
 };
 
 const WRAP_KEY = "lumen-code-wrap";
 
+/** Small, human labels for the languages BlockNote records on the block. */
+const LANGUAGE_LABELS: Record<string, string> = {
+  text: "纯文本",
+  plaintext: "纯文本",
+  ts: "TypeScript",
+  typescript: "TypeScript",
+  js: "JavaScript",
+  javascript: "JavaScript",
+  jsx: "JSX",
+  tsx: "TSX",
+  java: "Java",
+  python: "Python",
+  py: "Python",
+  go: "Go",
+  rust: "Rust",
+  rs: "Rust",
+  css: "CSS",
+  html: "HTML",
+  json: "JSON",
+  bash: "Shell",
+  sh: "Shell",
+  shell: "Shell",
+  sql: "SQL",
+  yaml: "YAML",
+  yml: "YAML",
+  md: "Markdown",
+  markdown: "Markdown",
+};
+
 /**
- * Overlay toolbar and line-number gutter for fenced code blocks.
+ * Overlay layer for code blocks: a line-number gutter and a language label on
+ * every block, plus a hover toolbar (copy / wrap).
  *
- * Everything that changes layout is driven by attributes on <html> or CSS,
- * never by mutating the ProseMirror DOM — BlockNote re-creates those nodes and
- * would drop any class we added.
+ * ProseMirror owns the block DOM, so nothing here mutates it — positions are
+ * recomputed whenever the editor's DOM or size changes.
  */
 export function CodeBlockTools({
   containerRef,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const [box, setBox] = useState<Box | null>(null);
+  const [boxes, setBoxes] = useState<BlockBox[]>([]);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [wrap, setWrap] = useState(false);
-  const activeId = useRef<string | null>(null);
+  const hoveredIdRef = useRef<string | null>(null);
 
-  function findBlock(): HTMLElement | null {
+  function codeBlocks() {
     const container = containerRef.current;
-    const id = activeId.current;
-    if (!container || !id) return null;
-    return container.querySelector<HTMLElement>(
-      `[data-id="${id}"] [data-content-type="codeBlock"]`,
+    if (!container) return [] as HTMLElement[];
+    return Array.from(
+      container.querySelectorAll<HTMLElement>(
+        '[data-content-type="codeBlock"]',
+      ),
     );
+  }
+
+  function measure() {
+    const container = containerRef.current;
+    if (!container) return;
+    const base = container.getBoundingClientRect();
+    const next = codeBlocks().map((block) => {
+      const rect = block.getBoundingClientRect();
+      const styles = getComputedStyle(block);
+      const lineSource =
+        block.querySelector<HTMLElement>("pre, code, .bn-inline-content") ??
+        block;
+      const text = block.textContent ?? "";
+      const language = (block.dataset.language ?? "").trim();
+      return {
+        id: block.closest<HTMLElement>(".bn-block")?.dataset.id ?? "",
+        top: rect.top - base.top,
+        left: rect.left - base.left,
+        width: rect.width,
+        paddingTop: parseFloat(styles.paddingTop) || 0,
+        lineHeight: parseFloat(getComputedStyle(lineSource).lineHeight) || 21,
+        lines: Math.max(1, text.replace(/\n+$/, "").split("\n").length),
+        language: LANGUAGE_LABELS[language] ?? language,
+      };
+    });
+    setBoxes(next.filter((box) => box.id));
   }
 
   useEffect(() => {
@@ -52,53 +111,45 @@ export function CodeBlockTools({
     if (!container) return;
 
     let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const block = findBlock();
-      if (!block) {
-        setBox(null);
-        return;
-      }
-      const base = container.getBoundingClientRect();
-      const rect = block.getBoundingClientRect();
-      const styles = getComputedStyle(block);
-      const lineSource =
-        block.querySelector<HTMLElement>("pre, code, .bn-inline-content") ??
-        block;
-      const text = block.textContent ?? "";
-      setBox({
-        top: rect.top - base.top,
-        left: rect.left - base.left,
-        width: rect.width,
-        paddingTop: parseFloat(styles.paddingTop) || 0,
-        lineHeight: parseFloat(getComputedStyle(lineSource).lineHeight) || 21,
-        lines: Math.max(1, text.replace(/\n+$/, "").split("\n").length),
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
       });
     };
 
+    const observer = new MutationObserver(schedule);
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["data-language", "class"],
+    });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(container);
+
     const onMove = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
-      // Hovering the toolbar/gutter must not count as "left the block",
-      // otherwise the toolbar unmounts and immediately remounts (flicker loop).
-      if (target?.closest(".lm-code-tools, .lm-code-gutter")) return;
+      if (target?.closest(".lm-code-tools, .lm-code-gutter, .lm-code-lang")) {
+        return;
+      }
       const block =
         target?.closest<HTMLElement>('[data-content-type="codeBlock"]') ?? null;
       const id = block?.closest<HTMLElement>(".bn-block")?.dataset.id ?? null;
-      if (id === activeId.current) return;
-      activeId.current = id;
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-
-    const onLeave = () => {
-      activeId.current = null;
-      setBox(null);
+      if (id === hoveredIdRef.current) return;
+      hoveredIdRef.current = id;
+      setHoveredId(id);
     };
 
     container.addEventListener("pointermove", onMove, { passive: true });
-    container.addEventListener("pointerleave", onLeave);
+    schedule();
+
     return () => {
+      observer.disconnect();
+      resize.disconnect();
       container.removeEventListener("pointermove", onMove);
-      container.removeEventListener("pointerleave", onLeave);
       if (frame) cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,9 +163,15 @@ export function CodeBlockTools({
   }
 
   async function copy() {
-    const text = findBlock()?.textContent ?? "";
+    const block = hoveredIdRef.current
+      ? codeBlocks().find(
+          (element) =>
+            element.closest<HTMLElement>(".bn-block")?.dataset.id ===
+            hoveredIdRef.current,
+        )
+      : null;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(block?.textContent ?? "");
       setCopied(true);
       setTimeout(() => setCopied(false), 1400);
     } catch {
@@ -122,41 +179,65 @@ export function CodeBlockTools({
     }
   }
 
-  if (!box) return null;
+  if (boxes.length === 0) return null;
+
+  const hovered = boxes.find((box) => box.id === hoveredId) ?? null;
 
   return (
     <>
-      <div
-        className="lm-code-gutter"
-        style={{
-          top: box.top + box.paddingTop,
-          left: box.left + 14,
-          lineHeight: `${box.lineHeight}px`,
-        }}
-        aria-hidden="true"
-      >
-        {Array.from({ length: box.lines }, (_, index) => (
-          <span key={index}>{index + 1}</span>
-        ))}
-      </div>
+      {boxes.map((box) => (
+        <div key={`gutter-${box.id}`}>
+          <div
+            className="lm-code-gutter"
+            style={{
+              top: box.top + box.paddingTop,
+              left: box.left + 14,
+              lineHeight: `${box.lineHeight}px`,
+            }}
+            aria-hidden="true"
+          >
+            {Array.from({ length: box.lines }, (_, index) => (
+              <span key={index}>{index + 1}</span>
+            ))}
+          </div>
+          <span
+            className="lm-code-lang"
+            style={{
+              top: box.top + 8,
+              left: box.left + box.width - 16,
+            }}
+          >
+            {box.language || "纯文本"}
+          </span>
+        </div>
+      ))}
 
-      <div
-        className="lm-code-tools"
-        style={{ top: box.top + 6, left: box.left + box.width - 124 }}
-      >
-        <button
-          type="button"
-          className={cn("lm-code-tool", wrap && "is-active")}
-          onClick={toggleWrap}
-          title="自动换行"
+      {hovered && (
+        <div
+          className="lm-code-tools"
+          style={{
+            top: hovered.top + 6,
+            left: hovered.left + hovered.width - 200,
+          }}
         >
-          换行
-        </button>
-        <button type="button" className="lm-code-tool" onClick={() => void copy()}>
-          {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? "已复制" : "复制"}
-        </button>
-      </div>
+          <button
+            type="button"
+            className={cn("lm-code-tool", wrap && "is-active")}
+            onClick={toggleWrap}
+            title="自动换行"
+          >
+            换行
+          </button>
+          <button
+            type="button"
+            className="lm-code-tool"
+            onClick={() => void copy()}
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? "已复制" : "复制"}
+          </button>
+        </div>
+      )}
     </>
   );
 }

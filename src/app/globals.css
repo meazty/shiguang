@@ -1016,8 +1016,9 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   position: relative;
   background: #f7f6f3;
   border: 1px solid var(--lm-border);
-  border-radius: var(--lm-radius-lg);
-  padding: 16px 18px 16px 58px;
+  border-radius: 4px;
+  padding: 14px 18px 14px 58px;
+  margin-block: 6px;
   color: #37352f;
   box-shadow: 0 1px 2px rgba(15, 15, 15, 0.03);
   transition: box-shadow 120ms ease;
@@ -1113,4 +1114,22 @@ html[data-code-wrap] .lm-code-gutter {
 .lm-code-tool.is-active {
   background: var(--lm-bg-active);
   color: var(--lm-fg);
+}
+.lm-code-lang {
+  position: absolute;
+  z-index: 4;
+  transform: translateX(-100%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--lm-fg-faint);
+  background: color-mix(in srgb, var(--lm-bg) 70%, transparent);
+  user-select: none;
+  pointer-events: none;
+}
+
+html[data-code-wrap] .lm-code-gutter {
+  display: none;
 }
