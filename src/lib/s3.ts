@@ -10,9 +10,15 @@ export type S3Config = {
   prefix: string;
 };
 
+export type GalleryConfig = S3Config & {
+  /** 复用文件存储的 endpoint / AK / SK，仅单独指定桶与前缀 */
+  useStorageServer: boolean;
+};
+
 export type StorageConfig = {
   mode: "local" | "s3";
   s3: S3Config;
+  gallery: GalleryConfig;
 };
 
 const DEFAULT_CONFIG: StorageConfig = {
@@ -20,10 +26,19 @@ const DEFAULT_CONFIG: StorageConfig = {
   s3: {
     endpoint: "",
     region: "us-east-1",
-    bucket: "images",
+    bucket: "files",
     accessKey: "",
     secretKey: "",
     prefix: "shiguang/",
+  },
+  gallery: {
+    useStorageServer: true,
+    endpoint: "",
+    region: "us-east-1",
+    bucket: "images",
+    accessKey: "",
+    secretKey: "",
+    prefix: "",
   },
 };
 
@@ -39,6 +54,7 @@ export function readStorageConfig(): StorageConfig {
     return {
       mode: parsed.mode === "s3" ? "s3" : "local",
       s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
+      gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
     };
   } catch {
     return structuredClone(DEFAULT_CONFIG);
@@ -64,6 +80,30 @@ export function s3Ready(config: StorageConfig): boolean {
   );
 }
 
+function usable(config: S3Config | null): config is S3Config {
+  return Boolean(
+    config && config.endpoint && config.bucket && config.accessKey && config.secretKey,
+  );
+}
+
+/** 图库桶：可复用文件存储服务器，也可独立配置。 */
+export function resolveGallery(config = readStorageConfig()): S3Config | null {
+  const gallery = config.gallery;
+  if (!gallery.useStorageServer) {
+    return usable(gallery) ? { ...gallery } : null;
+  }
+  if (!s3Ready(config)) return null;
+  return {
+    ...config.s3,
+    bucket: gallery.bucket,
+    prefix: gallery.prefix,
+  };
+}
+
+export function galleryReady(config = readStorageConfig()): boolean {
+  return usable(resolveGallery(config));
+}
+
 const sha256 = (value: Buffer | string) =>
   crypto.createHash("sha256").update(value).digest("hex");
 const hmac = (key: Buffer | string, value: string) =>
@@ -84,11 +124,11 @@ function canonicalUri(path: string): string {
 }
 
 function signedHeaders(
+  config: S3Config,
   method: string,
   url: URL,
   payload: Buffer,
-): { headers: Record<string, string>; payloadHash: string } {
-  const config = readStorageConfig().s3;
+): Record<string, string> {
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const dateStamp = amzDate.slice(0, 8);
@@ -131,27 +171,24 @@ function signedHeaders(
     .digest("hex");
 
   return {
-    payloadHash,
-    headers: {
-      Host: host,
-      "x-amz-content-sha256": payloadHash,
-      "x-amz-date": amzDate,
-      Authorization: `AWS4-HMAC-SHA256 Credential=${config.accessKey}/${scope}, SignedHeaders=${signed}, Signature=${signature}`,
-    },
+    Host: host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
+    Authorization: `AWS4-HMAC-SHA256 Credential=${config.accessKey}/${scope}, SignedHeaders=${signed}, Signature=${signature}`,
   };
 }
 
 async function request(
+  config: S3Config,
   method: string,
   key: string,
   options: { query?: Record<string, string>; body?: Buffer; contentType?: string } = {},
 ): Promise<Response> {
-  const config = readStorageConfig().s3;
   const base = config.endpoint.replace(/\/+$/, "");
   const url = new URL(`${base}/${config.bucket}${key ? `/${key}` : ""}`);
   if (options.query) url.search = new URLSearchParams(options.query).toString();
   const payload = options.body ?? Buffer.alloc(0);
-  const { headers } = signedHeaders(method, url, payload);
+  const headers = signedHeaders(config, method, url, payload);
   return fetch(url, {
     method,
     headers: {
@@ -162,10 +199,9 @@ async function request(
   });
 }
 
-export async function listBuckets(): Promise<string[]> {
-  const config = readStorageConfig().s3;
+export async function listBuckets(config: S3Config): Promise<string[]> {
   const url = new URL(config.endpoint.replace(/\/+$/, ""));
-  const { headers } = signedHeaders("GET", url, Buffer.alloc(0));
+  const headers = signedHeaders(config, "GET", url, Buffer.alloc(0));
   const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`S3 ${response.status}`);
   const xml = await response.text();
@@ -174,10 +210,11 @@ export async function listBuckets(): Promise<string[]> {
 
 export type GalleryItem = { key: string; url: string; name: string };
 
-export async function listGallery(limit = 120): Promise<GalleryItem[]> {
-  const config = readStorageConfig().s3;
-  const response = await request("GET", "", {
-    query: { "list-type": "2", "max-keys": String(limit) },
+export async function listGallery(limit = 200): Promise<GalleryItem[]> {
+  const config = resolveGallery();
+  if (!config) return [];
+  const response = await request(config, "GET", "", {
+    query: { "list-type": "2", "max-keys": String(limit), prefix: config.prefix },
   });
   if (!response.ok) throw new Error(`S3 ${response.status}`);
   const xml = await response.text();
@@ -187,7 +224,7 @@ export async function listGallery(limit = 120): Promise<GalleryItem[]> {
     if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(key)) continue;
     items.push({
       key,
-      url: `/api/files/s3/${key.split("/").map(encodeURIComponent).join("/")}`,
+      url: `/api/files/gallery/${key.split("/").map(encodeURIComponent).join("/")}`,
       name: key.split("/").pop() ?? key,
     });
   }
@@ -199,7 +236,8 @@ export async function putObject(
   body: Buffer,
   contentType: string,
 ): Promise<{ key: string; url: string }> {
-  const response = await request("PUT", key, { body, contentType });
+  const config = readStorageConfig().s3;
+  const response = await request(config, "PUT", key, { body, contentType });
   if (!response.ok) {
     throw new Error(`S3 上传失败 (${response.status})`);
   }
@@ -209,16 +247,25 @@ export async function putObject(
   };
 }
 
-export async function getObject(
+async function readObject(
+  config: S3Config,
   key: string,
 ): Promise<{ body: Buffer; contentType: string } | null> {
-  const response = await request("GET", key);
+  const response = await request(config, "GET", key);
   if (!response.ok) return null;
-  const body = Buffer.from(await response.arrayBuffer());
   return {
-    body,
+    body: Buffer.from(await response.arrayBuffer()),
     contentType: response.headers.get("content-type") ?? "application/octet-stream",
   };
+}
+
+export function getObject(key: string) {
+  return readObject(readStorageConfig().s3, key);
+}
+
+export function getGalleryObject(key: string) {
+  const config = resolveGallery();
+  return config ? readObject(config, key) : Promise.resolve(null);
 }
 
 export function makeObjectKey(originalName: string): string {

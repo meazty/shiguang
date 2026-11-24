@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import {
+  galleryReady,
   listBuckets,
   readStorageConfig,
+  resolveGallery,
   saveStorageConfig,
   s3Ready,
   type StorageConfig,
@@ -21,7 +23,17 @@ export async function GET() {
       prefix: config.s3.prefix,
       hasSecret: Boolean(config.s3.secretKey),
     },
+    gallery: {
+      useStorageServer: config.gallery.useStorageServer,
+      endpoint: config.gallery.endpoint,
+      region: config.gallery.region,
+      bucket: config.gallery.bucket,
+      accessKey: config.gallery.accessKey,
+      prefix: config.gallery.prefix,
+      hasSecret: Boolean(config.gallery.secretKey),
+    },
     ready: s3Ready(config),
+    galleryReady: galleryReady(config),
   });
 }
 
@@ -38,15 +50,39 @@ export async function PUT(request: Request) {
           ? body.s3.secretKey
           : current.s3.secretKey,
     },
+    gallery: {
+      ...current.gallery,
+      ...(body.gallery ?? {}),
+      secretKey:
+        body.gallery?.secretKey && body.gallery.secretKey !== "__keep__"
+          ? body.gallery.secretKey
+          : current.gallery.secretKey,
+    },
   };
   saveStorageConfig(next);
-  return NextResponse.json({ ok: true, ready: s3Ready(next) });
+  return NextResponse.json({
+    ok: true,
+    ready: s3Ready(next),
+    galleryReady: galleryReady(next),
+  });
 }
 
-export async function POST() {
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as {
+    target?: "files" | "gallery";
+  };
+  const config = readStorageConfig();
+  const target = body.target === "gallery" ? "gallery" : "files";
+  const s3 = target === "gallery" ? resolveGallery(config) : config.s3;
+  if (!s3) {
+    return NextResponse.json(
+      { ok: false, error: "该存储尚未配置完整" },
+      { status: 400 },
+    );
+  }
   try {
-    const buckets = await listBuckets();
-    return NextResponse.json({ ok: true, buckets });
+    const buckets = await listBuckets(s3);
+    return NextResponse.json({ ok: true, buckets, bucket: s3.bucket });
   } catch (error) {
     return NextResponse.json(
       { ok: false, error: (error as Error).message || "连接失败" },

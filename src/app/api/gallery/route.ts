@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { listGallery, readStorageConfig, s3Ready } from "@/lib/s3";
+import {
+  galleryReady,
+  listGallery,
+  readStorageConfig,
+} from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const config = readStorageConfig();
-  if (!s3Ready(config)) {
+  if (!galleryReady(config)) {
     return NextResponse.json({ items: [], ready: false });
   }
   try {

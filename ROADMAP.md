@@ -174,3 +174,11 @@
 - 代理读取 `/api/files/s3/[...key]` 由服务端签名取对象，无需公开桶。
 - 图库 tab 在配置好 S3 后即出现（阈值改成 ready，而非等图片加载完）；封面从图库选择已实测写入 S3 代理地址。
 - 编辑器图片菜单改为「上传 / 图库」弹窗（不再直接弹文件选择器）。
+### [x] 19. 文件存储与图库分离
+
+- 配置拆成 `s3`（文件上传：endpoint/region/bucket/AK/SK/前缀）与 `gallery`（图库：bucket/前缀 + useStorageServer）。
+- 图库两种模式：
+  - 复用文件存储服务器：只填图库 bucket/前缀（默认 images）；
+  - 独立配置：单独填 endpoint/region/AK/SK/bucket/前缀。
+- 文件上传走 `/api/files/s3/...`（files 桶），图库对象走 `/api/files/gallery/...`（images 桶），互不影响；两个存储各有独立「测试」按钮。
+- 实测：上传落到 `files` 桶，图库列出 `images` 桶 6 张图，封面可从图库应用；独立图库配置同样可用。
