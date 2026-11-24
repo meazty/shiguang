@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MagnifyingGlass, Plus } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
-import type { Page } from "@/lib/types";
+import type { SearchHit } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 
 type Item =
-  | { kind: "page"; page: Page }
+  | { kind: "page"; page: SearchHit }
   | { kind: "create"; title: string };
 
 export function CommandPalette({
@@ -20,7 +20,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Page[]>([]);
+  const [results, setResults] = useState<SearchHit[]>([]);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -42,7 +42,7 @@ export function CommandPalette({
         const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
         });
-        const data = (await res.json()) as { pages: Page[] };
+        const data = (await res.json()) as { pages: SearchHit[] };
         setResults(data.pages);
         setActive(0);
       } catch {
@@ -69,7 +69,7 @@ export function CommandPalette({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ title }),
       });
-      const data = (await res.json()) as { page: Page };
+      const data = (await res.json()) as { page: { id: string } };
       onClose();
       router.push(`/p/${data.page.id}`);
       router.refresh();
@@ -159,10 +159,17 @@ export function CommandPalette({
                   <PageIcon icon={item.page.icon} size={16} />
                 )}
               </span>
-              <span className="min-w-0 flex-1 truncate">
-                {item.kind === "create"
-                  ? `新建「${item.title}」`
-                  : item.page.title.trim() || "未命名"}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">
+                  {item.kind === "create"
+                    ? `新建「${item.title}」`
+                    : item.page.title.trim() || "未命名"}
+                </span>
+                {item.kind === "page" && item.page.snippet && (
+                  <span className="mt-0.5 block truncate text-[11.5px] text-faint">
+                    <Highlight text={item.page.snippet} query={query} />
+                  </span>
+                )}
               </span>
               {item.kind === "create" ? (
                 <span className="text-[11px] text-faint">新建</span>
@@ -179,4 +186,33 @@ export function CommandPalette({
       </div>
     </div>
   );
+}
+
+/** Highlights every occurrence of the query inside a snippet. */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const needle = query.trim();
+  if (!needle) return <>{text}</>;
+
+  const lower = text.toLowerCase();
+  const target = needle.toLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let index = lower.indexOf(target);
+
+  while (index >= 0) {
+    if (index > cursor) parts.push(text.slice(cursor, index));
+    parts.push(
+      <mark
+        key={index}
+        className="rounded-[3px] bg-accent/15 px-0.5 text-ink"
+      >
+        {text.slice(index, index + needle.length)}
+      </mark>,
+    );
+    cursor = index + needle.length;
+    index = lower.indexOf(target, cursor);
+  }
+
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
 }

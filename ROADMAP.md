@@ -47,12 +47,13 @@
 - 实现：`VACUUM INTO` 生成 `数据目录/backups/shiguang-YYYY-MM-DD.db`，每天首次访问数据库时自动拍一份，保留最近 7 份；设置里可「立即备份」或从任意快照恢复（恢复前把当前状态存为 `shiguang.db.before-restore`）。
 - 待改进：快照按本地日期命名但用 UTC 生成，跨时区可能差一天；恢复后没有自动重连校验。
 
-### [ ] 5. 搜索结果摘要
+### [x] 5. 搜索结果摘要
 
 - 现状：`/api/search` 命中正文但只返回页面列表，不知道命中在哪。
 - 目标：结果行显示上下文片段并高亮关键词。
 - 方向：SQL 里取命中位置附近文本（或取出 doc 后在服务端截取），返回 `snippet` 字段。
 - 落点：`src/lib/pages.ts` 的 `searchPages`、`src/components/command-palette.tsx`。
+- 实现：`searchPages` 额外返回 `snippet`（取正文命中位置前后各 40 字，压掉换行、两端加省略号），命令面板在标题下渲染摘要并用 `<mark>` 高亮关键词；标题命中但正文没命中时不显示摘要。
 
 ### [ ] 6. 窄屏与 PWA
 

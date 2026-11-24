@@ -434,19 +434,74 @@ export function listBacklinks(pageId: string): Backlink[] {
 
 /* -------------------------------- search -------------------------------- */
 
-export function searchPages(query: string, limit = 30): Page[] {
+export type SearchHit = Page & { snippet: string | null };
+
+/** Plain text of a document, used to build search snippets. */
+function docText(value: unknown): string {
+  const parts: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node) return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (typeof node !== "object") return;
+    const record = node as {
+      text?: unknown;
+      content?: unknown;
+      children?: unknown;
+      cells?: unknown;
+    };
+    if (typeof record.text === "string") parts.push(record.text);
+    if (Array.isArray(record.content)) record.content.forEach(walk);
+    else if (record.content && typeof record.content === "object") {
+      const rows = (record.content as { rows?: unknown }).rows;
+      if (Array.isArray(rows)) rows.forEach(walk);
+    }
+    if (Array.isArray(record.cells)) record.cells.forEach(walk);
+    if (Array.isArray(record.children)) record.children.forEach(walk);
+  };
+  walk(value);
+  return parts.join(" ");
+}
+
+function buildSnippet(text: string, query: string, radius = 40): string | null {
+  const index = text.toLowerCase().indexOf(query.toLowerCase());
+  if (index < 0) return null;
+  const start = Math.max(0, index - radius);
+  const end = Math.min(text.length, index + query.length + radius);
+  const body = text.slice(start, end).replace(/\s+/g, " ").trim();
+  return `${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
+}
+
+export function searchPages(query: string, limit = 30): SearchHit[] {
   const q = query.trim();
-  if (!q) return listRecentPages(limit);
+  if (!q) {
+    return listRecentPages(limit).map((page) => ({ ...page, snippet: null }));
+  }
   const like = `%${q}%`;
   const rows = getDb()
     .prepare(
-      `SELECT p.* FROM pages p
+      `SELECT p.*, d.doc AS doc_json FROM pages p
        LEFT JOIN page_docs d ON d.page_id = p.id
        WHERE p.archived_at IS NULL AND (p.title LIKE ? OR d.doc LIKE ?)
        ORDER BY p.updated_at DESC LIMIT ?`,
     )
     .all(like, like, limit) as DbRow[];
-  return rows.map(asPage);
+
+  return rows.map((row) => {
+    const page = asPage(row);
+    const raw = row.doc_json;
+    let snippet: string | null = null;
+    if (typeof raw === "string" && raw) {
+      try {
+        snippet = buildSnippet(docText(JSON.parse(raw)), q);
+      } catch {
+        snippet = null;
+      }
+    }
+    return { ...page, snippet };
+  });
 }
 
 /* -------------------------------- daily --------------------------------- */
