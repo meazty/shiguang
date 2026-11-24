@@ -904,7 +904,7 @@ export function PageView({ data }: { data: PageViewData }) {
               onClick={() => setIconPickerOpen(true)}
               className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
             >
-              <Smiley size={14} />
+              <Smiley size={16} />
               添加图标
             </button>
           )}
@@ -914,7 +914,7 @@ export function PageView({ data }: { data: PageViewData }) {
               onClick={() => setCoverPickerOpen(true)}
               className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
             >
-              <ImageIcon size={14} />
+              <ImageIcon size={16} />
               添加封面
             </button>
           )}
@@ -923,7 +923,7 @@ export function PageView({ data }: { data: PageViewData }) {
             onClick={() => setCommentsOpen(true)}
             className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
           >
-            <MessageSquare size={14} />
+            <MessageSquare size={16} />
             添加评论
           </button>
         </div>
@@ -939,7 +939,7 @@ export function PageView({ data }: { data: PageViewData }) {
             }
           }}
           placeholder="未命名"
-          className="page-title w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
+          className="page-title mt-2 w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
         />
         </div>
 

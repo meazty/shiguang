@@ -307,7 +307,7 @@ export function Sidebar({
                 if (event.key === "Enter") commitRename();
                 if (event.key === "Escape") setRenaming(null);
               }}
-              className="min-w-0 flex-1 truncate rounded-[4px] border border-accent bg-canvas px-1 py-[2px] text-[14px] outline-none"
+              className="lm-field is-open h-6 min-w-0 flex-1 truncate rounded-none px-1 text-[14px]"
             />
           ) : (
             <Link
