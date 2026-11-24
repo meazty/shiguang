@@ -211,7 +211,7 @@ export function Sidebar({
 
   function openMenu(page: Page, trigger: HTMLElement) {
     const rect = trigger.getBoundingClientRect();
-    const width = 360;
+    const width = 265;
     let left = rect.right + 8;
     if (left + width + 16 > window.innerWidth) {
       left = Math.max(16, rect.left - width - 8);
@@ -471,7 +471,7 @@ export function Sidebar({
             position: "fixed",
             left: menu.left,
             top: menu.top,
-            width: 360,
+            width: 265,
           }}
         >
           <p className="lm-popover-heading">页面</p>
