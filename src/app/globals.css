@@ -1469,3 +1469,53 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
 .lumen-editor [data-content-type="image"] img {
   border-radius: var(--lm-radius-card);
 }
+/* ----------------------------- checklist box ----------------------------- */
+.lumen-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0 6px 0 2px;
+  border: 1.5px solid var(--lm-border-strong);
+  border-radius: calc(var(--lm-radius-control) * 0.5);
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(2px);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.lumen-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"]:hover {
+  border-color: var(--lm-accent);
+}
+
+.lumen-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"]:checked {
+  border-color: var(--lm-accent);
+  background: var(--lm-accent);
+}
+
+.lumen-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.lumen-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"]:focus-visible {
+  outline: none;
+  border-color: var(--lm-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-accent) 20%, transparent);
+}
+
+.lumen-editor [data-content-type="checkListItem"] {
+  align-items: flex-start;
+}
