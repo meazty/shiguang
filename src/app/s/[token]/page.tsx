@@ -24,6 +24,9 @@ export default async function SharedPage({ params }: Params) {
   return (
     <ShareClient
       title={shared.page.title}
+      icon={shared.page.icon}
+      cover={shared.page.cover}
+      coverY={shared.page.coverY}
       doc={shared.doc}
       updatedAt={shared.page.updatedAt}
     />

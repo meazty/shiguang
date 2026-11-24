@@ -55,8 +55,10 @@ const LANGUAGE_LABELS: Record<string, string> = {
  */
 export function CodeBlockTools({
   containerRef,
+  readOnly = false,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
+  readOnly?: boolean;
 }) {
   const [boxes, setBoxes] = useState<BlockBox[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -153,7 +155,7 @@ export function CodeBlockTools({
       if (frame) cancelAnimationFrame(frame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerRef]);
+  }, [containerRef, readOnly]);
 
   function toggleWrap() {
     const next = !wrap;
@@ -208,7 +210,7 @@ export function CodeBlockTools({
               transform: "translateX(-100%)",
             }}
           >
-            {hoveredId === box.id && (
+            {!readOnly && hoveredId === box.id && (
               <div className="lm-code-tools">
                 <button
                   type="button"

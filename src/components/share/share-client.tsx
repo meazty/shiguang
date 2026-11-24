@@ -16,6 +16,9 @@ const ShareView = dynamic(
 
 export function ShareClient(props: {
   title: string;
+  icon: string | null;
+  cover: string | null;
+  coverY: number;
   doc: string | null;
   updatedAt: string;
 }) {
