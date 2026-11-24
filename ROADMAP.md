@@ -106,5 +106,7 @@
 
 ### [x] 10. Markdown 粘贴完整性
 
-- 问题：粘贴长 Markdown 时，部分列表与代码围栏被当成纯文本（段落开头残留 - 、### 、` ` `）。BlockNote 自带的 Markdown 检测/HTML 粘贴路径会漏判。
-- 修复：在编辑器捕获阶段接管 paste，优先用 text/plain 走 	ryParseMarkdownToBlocks，再用 epairMarkdownBlocks 把残留的标题/列表/任务/引用/围栏转成真正的块；导入 Markdown 同样走这一步。
+- 问题：粘贴长 Markdown 时，部分列表与代码围栏被当成纯文本（段落开头残留 “- ”、“### ”、“```”）。BlockNote 自带的 Markdown 检测/HTML 粘贴路径会漏判。
+- 修复：在编辑器捕获阶段接管 paste，优先用 text/plain 走 `tryParseMarkdownToBlocks`，再用 `repairMarkdownBlocks` 把残留的标题/列表/任务/引用/围栏转成真正的块；导入 Markdown 同样走这一步。
+
+- 存量修复：已用 scripts/repair-page.ts 把页面「ddddffdfd」里 17 个残留段落与 2 个围栏段落原位转成 20 个列表项、1 个代码块，内容未改动。
