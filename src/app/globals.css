@@ -966,8 +966,8 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 37px;
-  padding: 0 6px;
+  height: 28px;
+  padding: 0 8px;
   border-radius: 6px;
   font-size: 14px;
   color: var(--lm-fg);
