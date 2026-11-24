@@ -397,12 +397,15 @@ body {
 
 .lm-menu {
   width: 292px;
-  max-height: 336px;
+  max-height: 400px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 5px;
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-lg);
   background: var(--lm-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-border-strong) transparent;
   box-shadow:
     0 0 0 1px rgba(15, 15, 15, 0.02),
     0 2px 4px rgba(15, 15, 15, 0.06),
@@ -411,14 +414,25 @@ body {
   animation: lumen-fade 120ms ease-out both;
 }
 
+.lm-menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lm-menu::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--lm-border-strong);
+  background-clip: content-box;
+}
+
+.lm-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .dark .lm-menu {
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.5),
     0 18px 44px rgba(0, 0, 0, 0.6);
-}
-
-.lm-menu.is-scrollable {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 
 .lm-menu-group + .lm-menu-group {
@@ -441,7 +455,7 @@ body {
   gap: 10px;
   width: 100%;
   padding: 5px 7px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-sm);
   text-align: left;
   transition: background 100ms ease;
 }
