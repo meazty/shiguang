@@ -281,6 +281,8 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileBlockRef = useRef<string | null>(null);
   const editorWrapRef = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -318,6 +320,49 @@ export function PageView({ data }: { data: PageViewData }) {
       "after",
     );
     editor.focus();
+  }
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const element = event.target as HTMLElement | null;
+      const target = element?.closest?.(".bn-add-file-button");
+      if (target) {
+        event.preventDefault();
+        event.stopPropagation();
+        const block = target.closest("[data-id]") as HTMLElement | null;
+        fileBlockRef.current = block?.getAttribute("data-id") ?? null;
+        fileInputRef.current?.click();
+        return;
+      }
+      if (element?.closest("input, textarea")) return;
+      const fileBlock = element?.closest?.('[data-content-type="file"]');
+      if (!fileBlock) return;
+      const blockId = fileBlock.closest("[data-id]")?.getAttribute("data-id");
+      if (!blockId) return;
+      const block = editor.getBlock(blockId);
+      const url = (block?.props as { url?: string } | undefined)?.url;
+      if (url) {
+        event.preventDefault();
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  async function uploadBlockFile(file: File) {
+    const blockId = fileBlockRef.current;
+    if (!blockId) return;
+    try {
+      const url = await uploadImage(file);
+      editor.updateBlock(blockId, {
+        props: { url, name: file.name },
+      });
+    } catch (error) {
+      console.error("上传文件失败", error);
+    } finally {
+      fileBlockRef.current = null;
+    }
   }
 
   /* ------------------------------ theme ------------------------------ */
@@ -680,6 +725,16 @@ export function PageView({ data }: { data: PageViewData }) {
 
   return (
     <div className="relative">
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void uploadBlockFile(file);
+        }}
+      />
       <input
         ref={imageInputRef}
         type="file"
