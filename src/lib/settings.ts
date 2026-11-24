@@ -18,7 +18,10 @@ export type Settings = {
   pageWidth: PageWidth;
   font: FontFamily;
   uiFont: UiFont;
-  radius: Radius;
+  radiusControl: Radius;
+  radiusCard: Radius;
+  radiusPopover: Radius;
+  radiusModal: Radius;
   pageIcons: PageIcons;
   showStats: boolean;
   spellcheck: boolean;
@@ -42,7 +45,10 @@ export const DEFAULT_SETTINGS: Settings = {
   pageWidth: "standard",
   font: "serif",
   uiFont: "system",
-  radius: "medium",
+  radiusControl: "medium",
+  radiusCard: "medium",
+  radiusPopover: "medium",
+  radiusModal: "medium",
   pageIcons: "mono",
   showStats: true,
   spellcheck: true,
@@ -72,7 +78,15 @@ export function loadSettings(): Settings {
       }
       return DEFAULT_SETTINGS;
     }
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) };
+    const parsed = JSON.parse(raw) as Partial<Settings> & { radius?: Radius };
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    if (!parsed.radiusControl) {
+      merged.radiusControl = parsed.radius ?? merged.radiusControl;
+      merged.radiusCard = parsed.radius ?? merged.radiusCard;
+      merged.radiusPopover = parsed.radius ?? merged.radiusPopover;
+      merged.radiusModal = parsed.radius ?? merged.radiusModal;
+    }
+    return merged;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -92,7 +106,11 @@ export function applySettings(settings: Settings): void {
   root.dataset.pageWidth = settings.pageWidth;
   root.dataset.font = settings.font;
   root.dataset.uiFont = settings.uiFont;
-  root.dataset.radius = settings.radius;
+  root.dataset.radius = settings.radiusCard;
+  root.dataset.radiusControl = settings.radiusControl;
+  root.dataset.radiusCard = settings.radiusCard;
+  root.dataset.radiusPopover = settings.radiusPopover;
+  root.dataset.radiusModal = settings.radiusModal;
   root.dataset.pageIcons = settings.pageIcons;
   root.dataset.contrast = settings.contrast ? "high" : "normal";
   root.dataset.showStats = settings.showStats ? "1" : "0";

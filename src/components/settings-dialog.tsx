@@ -35,6 +35,14 @@ import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
 import { formatDate, formatDateTime } from "@/lib/format";
+import type { Radius } from "@/lib/settings";
+
+const RADIUS_OPTIONS = [
+  { value: "none", label: "无" },
+  { value: "small", label: "小" },
+  { value: "medium", label: "中" },
+  { value: "large", label: "大" },
+];
 
 type Tab = "prefs" | "account" | "editor" | "workspace" | "data" | "shares" | "trash" | "about";
 
@@ -275,18 +283,43 @@ export function SettingsDialog({
                       }
                     />
                   </Row>
-                  <Row label="圆角" desc="影响弹窗、菜单与卡片的圆润程度">
+                  <Row label="控件圆角" desc="按钮、输入框与下拉框">
                     <Select
-                      value={settings.radius}
+                      value={settings.radiusControl}
                       width={110}
-                      options={[
-                        { value: "none", label: "无" },
-                        { value: "small", label: "小" },
-                        { value: "medium", label: "中" },
-                        { value: "large", label: "大" },
-                      ]}
+                      options={RADIUS_OPTIONS}
                       onChange={(value) =>
-                        update({ radius: value as Settings["radius"] })
+                        update({ radiusControl: value as Radius })
+                      }
+                    />
+                  </Row>
+                  <Row label="卡片圆角" desc="提示块、代码块、图片与面板">
+                    <Select
+                      value={settings.radiusCard}
+                      width={110}
+                      options={RADIUS_OPTIONS}
+                      onChange={(value) =>
+                        update({ radiusCard: value as Radius })
+                      }
+                    />
+                  </Row>
+                  <Row label="菜单圆角" desc="下拉菜单、浮层与斜杠菜单">
+                    <Select
+                      value={settings.radiusPopover}
+                      width={110}
+                      options={RADIUS_OPTIONS}
+                      onChange={(value) =>
+                        update({ radiusPopover: value as Radius })
+                      }
+                    />
+                  </Row>
+                  <Row label="弹窗圆角" desc="对话框与设置窗口">
+                    <Select
+                      value={settings.radiusModal}
+                      width={110}
+                      options={RADIUS_OPTIONS}
+                      onChange={(value) =>
+                        update({ radiusModal: value as Radius })
                       }
                     />
                   </Row>

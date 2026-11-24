@@ -19,8 +19,12 @@
   --lm-shadow:
     0 0 0 1px rgba(15, 15, 15, 0.05), 0 3px 6px rgba(15, 15, 15, 0.08),
     0 9px 24px rgba(15, 15, 15, 0.12);
-  --lm-radius-sm: 6px;
-  --lm-radius-lg: 8px;
+  --lm-radius-control: 6px;
+  --lm-radius-card: 8px;
+  --lm-radius-popover: 8px;
+  --lm-radius-modal: 10px;
+  --lm-radius-sm: var(--lm-radius-control);
+  --lm-radius-lg: var(--lm-radius-card);
   --lm-font-ui-size: 14px;
   --lm-font-body-size: 16px;
   --lm-font-ui: "Inter Variable", -apple-system, BlinkMacSystemFont,
@@ -61,20 +65,25 @@ html[data-font-size="large"] {
   --lm-font-body-size: 17.5px;
 }
 
-html[data-radius="none"] {
-  --lm-radius-sm: 0px;
-  --lm-radius-lg: 0px;
-}
+html[data-radius-control="none"] { --lm-radius-control: 0px; }
+html[data-radius-control="small"] { --lm-radius-control: 4px; }
+html[data-radius-control="medium"] { --lm-radius-control: 6px; }
+html[data-radius-control="large"] { --lm-radius-control: 8px; }
 
-html[data-radius="small"] {
-  --lm-radius-sm: 4px;
-  --lm-radius-lg: 6px;
-}
+html[data-radius-card="none"] { --lm-radius-card: 0px; }
+html[data-radius-card="small"] { --lm-radius-card: 6px; }
+html[data-radius-card="medium"] { --lm-radius-card: 8px; }
+html[data-radius-card="large"] { --lm-radius-card: 12px; }
 
-html[data-radius="large"] {
-  --lm-radius-sm: 8px;
-  --lm-radius-lg: 12px;
-}
+html[data-radius-popover="none"] { --lm-radius-popover: 0px; }
+html[data-radius-popover="small"] { --lm-radius-popover: 6px; }
+html[data-radius-popover="medium"] { --lm-radius-popover: 8px; }
+html[data-radius-popover="large"] { --lm-radius-popover: 12px; }
+
+html[data-radius-modal="none"] { --lm-radius-modal: 0px; }
+html[data-radius-modal="small"] { --lm-radius-modal: 8px; }
+html[data-radius-modal="medium"] { --lm-radius-modal: 10px; }
+html[data-radius-modal="large"] { --lm-radius-modal: 14px; }
 
 html[data-ui-font="system"] {
   --lm-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
@@ -1442,4 +1451,21 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
   margin-top: 3px;
   font-size: 12px;
   color: var(--lm-fg-faint);
+}
+/* --------------------------- per-element radius -------------------------- */
+.lm-popover,
+.lm-menu,
+.lm-table-tools {
+  border-radius: var(--lm-radius-popover);
+}
+
+.surface[role="dialog"] {
+  border-radius: var(--lm-radius-modal);
+}
+
+.lm-callout,
+.lumen-editor [data-content-type="codeBlock"],
+.lumen-editor .bn-visual-media,
+.lumen-editor [data-content-type="image"] img {
+  border-radius: var(--lm-radius-card);
 }
