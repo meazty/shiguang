@@ -394,7 +394,14 @@ export function IconPicker({
     if (!open) return;
     setQuery("");
     setTab("emoji");
-    void loadEmojis().then(setEmojis);
+    void loadEmojis().then((items) =>
+      setEmojis(
+        items.flatMap((item) => {
+          const char = prefersEmojiPresentation(item.char);
+          return char && emojiSupported(char) ? [{ ...item, char }] : [];
+        }),
+      ),
+    );
   }, [open]);
 
   const emojiList = useMemo(() => {
@@ -490,7 +497,12 @@ export function IconPicker({
         <>
           {!query.trim() && (
             <div className="mt-3 flex flex-wrap gap-1">
-              {EMOJI_GROUP_ORDER.filter((name) => name !== "Component").map(
+              {EMOJI_GROUP_ORDER.filter(
+                (name) =>
+                  name !== "Component" &&
+                  name !== "Flags" &&
+                  emojis.some((item) => item.group === name),
+              ).map(
                 (name) => (
                   <button
                     key={name}
@@ -516,7 +528,7 @@ export function IconPicker({
                 type="button"
                 title={item.name}
                 onClick={() => pick(item.char)}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[19px] transition-colors hover:bg-hover"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-[20px] leading-none transition-colors hover:bg-hover"
               >
                 {item.char}
               </button>
@@ -574,4 +586,34 @@ export function IconPicker({
       />
     </Modal>
   );
+}
+let emojiCanvas: HTMLCanvasElement | null = null;
+
+/** Detect glyphs the platform emoji font cannot draw (they show as tofu). */
+function emojiSupported(char: string): boolean {
+  if (typeof document === "undefined") return true;
+  emojiCanvas ??= document.createElement("canvas");
+  emojiCanvas.width = 24;
+  emojiCanvas.height = 24;
+  const ctx = emojiCanvas.getContext("2d");
+  if (!ctx) return true;
+  const paint = (text: string) => {
+    ctx.clearRect(0, 0, 24, 24);
+    ctx.font =
+      "20px 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif";
+    ctx.textBaseline = "top";
+    ctx.fillText(text, 0, 0);
+    return ctx.getImageData(0, 0, 24, 24).data.join(",");
+  };
+  const missing = paint("\u{10FFFF}");
+  const missing2 = paint("\u{FFFFF}");
+  const rendered = paint(char);
+  return rendered !== missing && rendered !== missing2;
+}
+/** Text-default symbols need VS16 to render as color emoji; otherwise skip. */
+function prefersEmojiPresentation(char: string): string | null {
+  const code = char.codePointAt(0) ?? 0;
+  if (code >= 0x1f000) return char;
+  const withSelector = `${char}\uFE0F`;
+  return emojiSupported(withSelector) ? withSelector : null;
 }

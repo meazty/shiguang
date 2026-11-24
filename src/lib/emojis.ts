@@ -30,12 +30,16 @@ export async function loadEmojis(): Promise<EmojiItem[]> {
     char: string;
     name: string;
     group: string;
+    codes: string;
   }>;
-  cache = rows.map((row) => ({
-    char: row.char,
-    name: row.name,
-    group: row.group,
-  }));
+  cache = rows
+    .filter((row) => row.group !== "Component")
+    .filter((row) => row.codes.split(" ").length === 1)
+    .map((row) => ({
+      char: row.char,
+      name: row.name,
+      group: row.group,
+    }));
   return cache;
 }
 
