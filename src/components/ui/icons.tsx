@@ -43,6 +43,7 @@ import {
   IconTrash,
   IconTypography,
   IconUnderline,
+  IconUpload,
   IconX,
   type TablerIcon,
 } from "@tabler/icons-react";
@@ -81,6 +82,7 @@ export const Check = icon(IconCheck);
 export const Copy = icon(IconCopy);
 export const Columns = icon(IconColumns);
 export const Trash = icon(IconTrash);
+export const Upload = icon(IconUpload);
 export const Trash2 = Trash;
 export const Database = icon(IconDatabase);
 export const Info = icon(IconInfoCircle);

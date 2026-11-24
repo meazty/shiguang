@@ -4,9 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BlockNoteSchema,
   defaultBlockSpecs,
-  defaultInlineContentSpecs,
   type Block as DefaultBlock,
   type PartialBlock,
 } from "@blocknote/core";
@@ -21,9 +19,7 @@ import {
 } from "@blocknote/react";
 import { LumenSlashMenu } from "@/components/editor/slash-menu";
 import { LumenFormattingToolbar } from "@/components/editor/formatting-toolbar";
-import { Callout } from "@/components/editor/callout";
-import { Toggle } from "@/components/editor/toggle";
-import { Column, Columns } from "@/components/editor/columns";
+import { schema } from "@/components/editor/schema";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { PageIcon } from "@/components/page-icon";
 import { ChevronRight } from "@/components/ui/icons";
@@ -46,7 +42,7 @@ import {
 } from "@/components/ui/icons";
 import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
 import { loadSettings } from "@/lib/settings";
-import { PageLink } from "@/components/editor/page-link";
+
 import { CommentsPanel } from "@/components/page/comments-panel";
 import { ShareDialog } from "@/components/page/share-dialog";
 import { VersionsDialog } from "@/components/page/versions-dialog";
@@ -59,19 +55,7 @@ import {
 import type { Backlink, Page } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 
-const schema = BlockNoteSchema.create({
-  blockSpecs: {
-    ...defaultBlockSpecs,
-    callout: Callout(),
-    toggle: Toggle(),
-    columns: Columns(),
-    column: Column(),
-  },
-  inlineContentSpecs: {
-    ...defaultInlineContentSpecs,
-    pageLink: PageLink,
-  },
-});
+
 /** Upload an image next to the database and return the URL to embed. */
 async function uploadImage(file: File): Promise<string> {
   const body = new FormData();
@@ -128,10 +112,12 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
       if (record.type !== "table" || !content || !Array.isArray(content.rows)) {
         return record;
       }
+      // BlockNote 0.57 stores rows as { cells: [...] }; older saves used a
+      // bare array. Normalise towards the object shape.
       const rows = content.rows.map((row) => {
-        if (Array.isArray(row)) return row;
-        const cells = (row as { cells?: unknown[] } | null)?.cells;
-        return Array.isArray(cells) ? cells : [];
+        if (Array.isArray(row)) return { cells: row };
+        const cells = (row as { cells?: unknown } | null)?.cells;
+        return { cells: Array.isArray(cells) ? cells : [] };
       });
       return { ...record, content: { ...content, rows } };
     })
@@ -139,13 +125,14 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
       const record = block as Record<string, unknown>;
       const content = record?.content as { rows?: unknown[] } | undefined;
       if (record?.type !== "table") return true;
-      const rows = (content?.rows ?? []) as Array<Array<{ content?: unknown }>>;
+      const rows = (content?.rows ?? []) as Array<{ cells?: unknown[] }>;
       if (!rows.length) return false;
-      const empty = rows.every((row) =>
-        row.every(
-          (cell) => !Array.isArray(cell?.content) || cell.content.length === 0,
-        ),
-      );
+      const cellEmpty = (cell: unknown) => {
+        if (Array.isArray(cell)) return cell.length === 0;
+        const content = (cell as { content?: unknown } | null)?.content;
+        return !Array.isArray(content) || content.length === 0;
+      };
+      const empty = rows.every((row) => (row.cells ?? []).every(cellEmpty));
       return !empty;
     }) as PartialBlock[];
 }
@@ -215,9 +202,14 @@ function documentStats(blocks: unknown): { chars: number; words: number } {
     if (Array.isArray(content)) {
       content.forEach(walk);
     } else if (content && typeof content === "object") {
-      // Table blocks hold { rows: [[cell, ...], ...] } instead of inline content.
+      // Table blocks hold { rows: [{ cells: [...] }] } instead of inline content.
       const rows = (content as { rows?: unknown }).rows;
-      if (Array.isArray(rows)) rows.forEach(walk);
+      if (Array.isArray(rows)) {
+        rows.forEach((row) => {
+          const cells = (row as { cells?: unknown } | null)?.cells;
+          if (Array.isArray(cells)) cells.forEach(walk);
+        });
+      }
     }
     if (Array.isArray(n.children)) n.children.forEach(walk);
   };

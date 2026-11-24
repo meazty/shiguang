@@ -1,26 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  BlockNoteSchema,
-  defaultBlockSpecs,
-  defaultInlineContentSpecs,
-  type PartialBlock,
-} from "@blocknote/core";
+import type { PartialBlock } from "@blocknote/core";
 import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
 import { useCreateBlockNote } from "@blocknote/react";
-import { PageLink } from "@/components/editor/page-link";
-import { Callout } from "@/components/editor/callout";
-import { Toggle } from "@/components/editor/toggle";
-import { Column, Columns } from "@/components/editor/columns";
-
-const schema = BlockNoteSchema.create({
-  blockSpecs: { ...defaultBlockSpecs, callout: Callout(), toggle: Toggle(), columns: Columns(), column: Column() },
-  inlineContentSpecs: {
-    ...defaultInlineContentSpecs,
-    pageLink: PageLink,
-  },
-});
+import { schema } from "@/components/editor/schema";
 
 export function ShareView({
   title,

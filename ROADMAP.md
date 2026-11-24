@@ -29,12 +29,14 @@
 - 实现：`toggle` / `columns` / `column` 三个自定义 block spec（`editor/toggle.tsx`、`editor/columns.tsx`），`/` 菜单新增「折叠」「分栏」；折叠状态存在 block props 里，children 用 CSS `:has()` 隐藏；分栏固定两等宽列。
 - 限制：分栏不能拖拽调宽、不能三栏；折叠的展开状态不进 Markdown 导出。新增 block 类型时要同步 `share-view` 的 schema，否则分享页会白屏。
 
-### [ ] 3. Markdown 导入
+### [x] 3. Markdown 导入
 
 - 现状：只有导出，旧笔记搬不进来。
 - 目标：选择 `.md` 文件导入为页面，标题取一级标题或文件名。
 - 方向：复用 BlockNote 的 markdown 解析（`tryParseMarkdownToBlocks`），批量建页 + 建文档。
 - 落点：`src/lib/markdown.ts`、新增导入弹窗、`src/lib/pages.ts`。
+- 实现：设置 → 数据与回收站 → 「导入」，选 `.md` 后由 BlockNote 的 `tryParseMarkdownToBlocks` 在浏览器端解析，再用「创建页面 + 写入 doc」两个现有接口落库；首个 H1 会提升为页面标题。
+- 注意：BlockNote 0.57 的表格行是 `{ cells: [...] }` 而不是数组，导入和旧数据修复都必须按这个结构写，否则整页白屏。
 
 ### [ ] 4. 自动备份
 

@@ -26,6 +26,7 @@ import {
 import type { Page } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { Select, Toggle } from "@/components/ui/controls";
+import { ImportMarkdown } from "@/components/import-markdown";
 
 type Tab = "prefs" | "editor" | "data" | "about";
 
@@ -388,6 +389,15 @@ export function SettingsDialog({
                         {copied ? <Check size={13} /> : <Copy size={13} />}
                       </button>
                     </div>
+                  </Row>
+                </Section>
+
+                <Section title="导入">
+                  <Row
+                    label="Markdown 文件"
+                    desc="支持 .md / .markdown / .txt，标题取文件名"
+                  >
+                    <ImportMarkdown onDone={onClose} />
                   </Row>
                 </Section>
 
