@@ -65,13 +65,14 @@
 - PWA：`src/app/manifest.ts` + `public/icons/*`（由 `scripts/make-icons.mjs` 从 icon.svg 生成）+ `public/sw.js`（静态资源 cache-first、导航 network-first 回落缓存、API 永不缓存），`PwaRegister` 仅在 production 注册。
 - 限制：离线只能打开已缓存的壳与静态资源，正文接口仍需在线；iOS 需 Safari「分享 → 添加到主屏幕」；桌面端弹窗在小屏上仍是同一套尺寸。
 
-### [ ] 7. 表格合并单元格
+### [x] 7. 表格合并单元格
 
 - 现状：BlockNote 0.57 的表格数据支持 `colspan` / `rowspan`，但没有合并命令，UI 也没有入口。
 - 目标：光标在单元格内时出现小工具条，支持「向右合并」「向下合并」「拆分」。
 - 方向：DOM 里定位当前 `td` 的 row/col，读取 `editor.getBlock(tableId).content`，直接改写 `rows[].cells` 的 colspan/rowspan 与内容，再 `updateBlock`；有跨行跨列的复杂表格先禁用合并，提示先拆分。
 - 落点：新增 `src/components/editor/table-tools.tsx`、`src/components/page/page-view.tsx`。
-- 注意：更新 content 后要验证 BlockNote 不会把 span 归一化掉，必要时改用 ProseMirror 的 setCellAttr 命令。
+- 实现：`src/components/editor/table-tools.tsx`，鼠标停在单元格上时在表格下方浮出「右并 / 下并 / 拆分」；直接改写 `rows[].cells` 的 `colspan`/`rowspan` 与内容，再 `updateBlock`，BlockNote 会按 span 渲染。
+- 限制：不支持跨行合并后的拆分；不能整行/整列一次合并；表格已有跨行单元格时禁用合并（避免错位），提示先拆分。测试脚本 `scripts/table-toolbar-test.mjs`。
 
 ### [x] 8. 代码高亮
 

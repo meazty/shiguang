@@ -23,6 +23,7 @@ import { schema } from "@/components/editor/schema";
 import { codeHighlightExtension, repaintCodeHighlight } from "@/components/editor/code-highlight";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
+import { TableTools } from "@/components/editor/table-tools";
 import { PageIcon } from "@/components/page-icon";
 import { ChevronRight } from "@/components/ui/icons";
 import {
@@ -706,7 +707,7 @@ export function PageView({ data }: { data: PageViewData }) {
         )}
 
         <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
-        <div className={cn("group/icon relative -mb-1 h-12", cover && "-mt-9")}>
+        <div className={cn("group/icon relative -mb-1 h-12 w-fit", cover && "-mt-9")}>
           <button
             onClick={() => setIconPickerOpen(true)}
             className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
@@ -729,7 +730,7 @@ export function PageView({ data }: { data: PageViewData }) {
                 void patchPage({ icon: null });
                 router.refresh();
               }}
-              className="absolute right-0 top-0 hidden h-5 w-5 items-center justify-center rounded-full bg-black/40 text-white group-hover/icon:flex"
+              className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full bg-black/45 text-[13px] leading-none text-white shadow-sm group-hover/icon:flex"
               title="移除图标"
             >
               ×
@@ -894,6 +895,15 @@ export function PageView({ data }: { data: PageViewData }) {
             }}
           />
           <CodeBlockTools containerRef={editorWrapRef} />
+          <TableTools
+            editor={editor}
+            containerRef={editorWrapRef}
+            onEdit={() => {
+              userEdited.current = true;
+              setStatus("dirty");
+              void saveDoc();
+            }}
+          />
         </div>
 
         {backlinks.length > 0 && (

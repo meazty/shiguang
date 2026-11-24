@@ -1241,3 +1241,40 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   font-style: normal;
   font-weight: inherit;
 }
+
+/* -------------------------------- table tools ---------------------------- */
+
+.lm-table-tools {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--lm-border);
+  border-radius: 7px;
+  background: var(--lm-bg);
+  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
+  animation: lumen-fade 100ms ease-out both;
+}
+
+.lm-table-tool {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--lm-fg-muted);
+  white-space: nowrap;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.lm-table-tool:hover:not(:disabled) {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}
+
+.lm-table-tool:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
