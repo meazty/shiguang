@@ -566,6 +566,7 @@ export function Sidebar({
       )}
       <PagePicker
         open={Boolean(movePage)}
+        title="移动到"
         onClose={() => setMovePage(null)}
         excludeId={movePage?.id}
         filter={(page) => !descendantIds.has(page.id)}

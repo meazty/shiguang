@@ -1126,6 +1126,20 @@ export function PageView({ data }: { data: PageViewData }) {
       </div>
 
       <PagePicker
+        open={moveOpen}
+        title="移动到"
+        onClose={() => setMoveOpen(false)}
+        excludeId={page.id}
+        onSelect={(target) => {
+          setMoveOpen(false);
+          void patchPage({ parentId: target.id }).then(() => router.refresh());
+        }}
+        onRoot={() => {
+          setMoveOpen(false);
+          void patchPage({ parentId: null }).then(() => router.refresh());
+        }}
+      />
+      <PagePicker
         open={linkPickerOpen}
         onClose={() => setLinkPickerOpen(false)}
         onSelect={onInsertPageLink}

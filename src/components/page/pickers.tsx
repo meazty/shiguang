@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, FileText, House, Search, Upload } from "@/components/ui/icons";
+import { PageIcon } from "@/components/page-icon";
 import { ICON_CATALOG } from "@/components/ui/icon-catalog";
 import {
   EMOJI_GROUP_LABELS,
@@ -95,6 +96,7 @@ export function PagePicker({
   excludeId,
   filter,
   onRoot,
+  title = "链接到页面",
 }: {
   open: boolean;
   onClose: () => void;
@@ -102,6 +104,7 @@ export function PagePicker({
   excludeId?: string;
   filter?: (page: Page) => boolean;
   onRoot?: () => void;
+  title?: string;
 }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [query, setQuery] = useState("");
@@ -125,7 +128,7 @@ export function PagePicker({
   }, [pages, query, excludeId, filter]);
 
   return (
-    <Modal open={open} onClose={onClose} title="链接到页面" width={480}>
+    <Modal open={open} onClose={onClose} title={title} width={480}>
       <div className="lm-field-wrap flex items-center gap-2 rounded-md px-2.5">
         <Search size={14} className="text-faint" />
         <input
@@ -144,7 +147,7 @@ export function PagePicker({
           }}
           className="mt-2 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[13.5px] transition-colors hover:bg-hover"
         >
-          <House size={14} className="text-faint" />
+          <House size={16} className="text-faint" />
           顶层（无父页面）
         </button>
       )}
@@ -158,8 +161,12 @@ export function PagePicker({
             }}
             className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-[13.5px] transition-colors hover:bg-hover"
           >
-            <span className="w-5 text-center text-[14px]">
-              {page.icon ?? <FileText size={13} className="mx-auto text-faint" />}
+            <span className="flex w-5 shrink-0 items-center justify-center">
+              {page.icon ? (
+                <PageIcon icon={page.icon} size={18} />
+              ) : (
+                <FileText size={16} className="text-faint" />
+              )}
             </span>
             <span className="min-w-0 flex-1 truncate">
               {page.title.trim() || "未命名"}
