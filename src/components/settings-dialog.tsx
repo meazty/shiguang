@@ -30,7 +30,7 @@ import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
 
-type Tab = "prefs" | "editor" | "data" | "about";
+type Tab = "prefs" | "editor" | "data" | "trash" | "about";
 
 const NAV: {
   group: string;
@@ -44,7 +44,8 @@ const NAV: {
     group: "工作空间",
     items: [
       { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
-      { id: "data", label: "数据与回收站", icon: <Database size={18} /> },
+      { id: "data", label: "数据", icon: <Database size={18} /> },
+      { id: "trash", label: "回收站", icon: <Trash size={18} /> },
     ],
   },
   {
@@ -115,7 +116,8 @@ export function SettingsDialog({
   const titles: Record<Tab, { title: string; subtitle: string }> = {
     prefs: { title: "偏好", subtitle: "选择你喜欢的 Lumen 外观和行为" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
-    data: { title: "数据与回收站", subtitle: "笔记都存在本机的一个文件里" },
+    data: { title: "数据", subtitle: "备份、存储与导入" },
+    trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
   };
 
@@ -429,7 +431,12 @@ export function SettingsDialog({
                   </Row>
                 </Section>
 
-                <Section title="回收站">
+                
+              </>
+            )}
+
+            {tab === "trash" && (
+<Section title="回收站">
                   <Row
                     label="已删除的页面"
                     desc="删除的页面会先放进回收站，可以随时恢复"
@@ -476,7 +483,6 @@ export function SettingsDialog({
                     </div>
                   )}
                 </Section>
-              </>
             )}
 
             {tab === "about" && (
