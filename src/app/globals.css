@@ -1134,6 +1134,7 @@ html[data-code-wrap] .lm-code-gutter {
   position: absolute;
   z-index: 5;
   display: flex;
+  height: 30px;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
