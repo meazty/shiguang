@@ -44,6 +44,7 @@ export function BlockHandle({
   const [dropLine, setDropLine] = useState<{ top: number } | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuRef = useRef(false);
+  const lastTarget = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{
     id: string;
     moved: boolean;
@@ -60,9 +61,22 @@ export function BlockHandle({
       if (!outer || !container.contains(outer)) return null;
       const id = outer.getAttribute("data-id");
       if (!id) return null;
-      const rect = outer.getBoundingClientRect();
       const base = container.getBoundingClientRect();
-      return { id, top: rect.top - base.top, left: rect.left - base.left - 44 };
+      const outerRect = outer.getBoundingClientRect();
+      // Centre the handle on the first line of text, not on the whole block —
+      // multi-line paragraphs and headings otherwise leave the dots hanging.
+      const probe =
+        outer.querySelector<HTMLElement>(".bn-inline-content") ??
+        outer.querySelector<HTMLElement>(".bn-block-content") ??
+        outer;
+      const probeRect = probe.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(probe).lineHeight) || 24;
+      const centerY = probeRect.top + Math.min(lineHeight, probeRect.height) / 2;
+      return {
+        id,
+        top: centerY - base.top - 11,
+        left: outerRect.left - base.left - 44,
+      };
     },
     [containerRef],
   );
@@ -73,6 +87,7 @@ export function BlockHandle({
 
     const onMove = (event: MouseEvent) => {
       if (menuRef.current || dragRef.current) return;
+      if (event.target instanceof HTMLElement) lastTarget.current = event.target;
       const next = locate(event.target);
       if (!next) return;
       setPosition((prev) =>
@@ -90,9 +105,23 @@ export function BlockHandle({
       }, 180);
     };
 
+    // Typing or pressing Enter moves the block without a pointer event; without
+    // this the handle stays anchored to the block it was last hovered over.
+    let pending = 0;
+    const unsubscribe = editor.onChange(() => {
+      if (menuRef.current || dragRef.current) return;
+      if (pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        const next = locate(lastTarget.current);
+        if (next) setPosition(next);
+      });
+    });
     container.addEventListener("mousemove", onMove);
     container.addEventListener("mouseleave", onLeave);
     return () => {
+      unsubscribe();
+      if (pending) cancelAnimationFrame(pending);
       container.removeEventListener("mousemove", onMove);
       container.removeEventListener("mouseleave", onLeave);
       if (hideTimer.current) clearTimeout(hideTimer.current);

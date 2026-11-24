@@ -21,6 +21,7 @@ import { LumenSlashMenu } from "@/components/editor/slash-menu";
 import { LumenFormattingToolbar } from "@/components/editor/formatting-toolbar";
 import { schema } from "@/components/editor/schema";
 import { BlockHandle } from "@/components/editor/block-handle";
+import { CodeBlockTools } from "@/components/editor/code-tools";
 import { PageIcon } from "@/components/page-icon";
 import { ChevronRight } from "@/components/ui/icons";
 import {
@@ -663,27 +664,64 @@ export function PageView({ data }: { data: PageViewData }) {
           commentsOpen && "md:pr-[340px]",
         )}
       >
-        <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
         {cover && COVERS[cover] && (
           <div
-            className="mb-7 h-[120px] w-full rounded-lg md:h-[180px]"
+            className="group/cover relative h-[140px] w-full md:h-[190px]"
             style={{ background: COVERS[cover] }}
-          />
+          >
+            <div className="absolute bottom-2.5 right-3 flex gap-1.5 opacity-0 transition-opacity group-hover/cover:opacity-100">
+              <button
+                type="button"
+                onClick={() => setCoverPickerOpen(true)}
+                className="rounded-md bg-black/35 px-2 py-1 text-[11.5px] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+              >
+                更换封面
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCover(null);
+                  void patchPage({ cover: null });
+                  router.refresh();
+                }}
+                className="rounded-md bg-black/35 px-2 py-1 text-[11.5px] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+              >
+                移除
+              </button>
+            </div>
+          </div>
         )}
 
-        <div className="group/icon relative -mb-1 h-12">
+        <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
+        <div className={cn("group/icon relative -mb-1 h-12", cover && "-mt-9")}>
           <button
             onClick={() => setIconPickerOpen(true)}
             className="flex h-12 min-w-12 items-center justify-center rounded-md px-1 text-[40px] leading-none transition-colors hover:bg-hover"
             title="设置图标"
           >
-            {icon ?? (
+            {icon ? (
+              <span className="text-[40px]">{icon}</span>
+            ) : (
               <Smiley
                 size={26}
                 className="text-faint opacity-0 transition-opacity group-hover/icon:opacity-100"
               />
             )}
           </button>
+          {icon && (
+            <button
+              type="button"
+              onClick={() => {
+                setIcon(null);
+                void patchPage({ icon: null });
+                router.refresh();
+              }}
+              className="absolute right-0 top-0 hidden h-5 w-5 items-center justify-center rounded-full bg-black/40 text-white group-hover/icon:flex"
+              title="移除图标"
+            >
+              ×
+            </button>
+          )}
         </div>
 
         <textarea
@@ -842,6 +880,7 @@ export function PageView({ data }: { data: PageViewData }) {
               void saveDoc();
             }}
           />
+          <CodeBlockTools containerRef={editorWrapRef} />
         </div>
 
         {backlinks.length > 0 && (
