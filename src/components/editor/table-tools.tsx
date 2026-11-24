@@ -122,26 +122,45 @@ function mergeRect(content: TableContent, rect: Rect): boolean {
     collected.push(...content.rows[owner.r].cells[owner.i].content);
   }
 
-  const insertIndex = ordered[0].i;
-  for (const row of content.rows) {
-    row.cells = row.cells.filter((_, index) => {
-      const r = content.rows.indexOf(row);
-      return !ordered.some((owner) => owner.r === r && owner.i === index);
+  // drop the merged cells, remembering where the first one sat in the top row
+  const ownerKeys = new Set(ordered.map((owner) => `${owner.r}:${owner.i}`));
+  let insertIndex = 0;
+  for (let r = rect.r1; r <= rect.r2; r += 1) {
+    const row = content.rows[r];
+    const kept: Cell[] = [];
+    row.cells.forEach((cell, index) => {
+      if (!ownerKeys.has(`${r}:${index}`)) kept.push(cell);
+      else if (r === rect.r1 && !insertIndex) insertIndex = kept.length;
     });
+    row.cells = kept;
   }
+
+  // BlockNote requires every row to keep at least one cell, so rows that the
+  // merge covers completely are removed instead of being left empty.
+  const emptyRows: number[] = [];
+  for (let r = rect.r1 + 1; r <= rect.r2; r += 1) {
+    if (content.rows[r].cells.length === 0) emptyRows.push(r);
+  }
+  const rowspan = rect.r2 - rect.r1 + 1 - emptyRows.length;
 
   const merged: Cell = {
     type: "tableCell",
     props: {
       colspan: rect.c2 - rect.c1 + 1,
-      rowspan: rect.r2 - rect.r1 + 1,
+      rowspan: Math.max(1, rowspan),
       backgroundColor: "default",
       textColor: "default",
       textAlignment: "left",
     },
     content: collected,
   };
-  content.rows[rect.r1].cells.splice(Math.min(insertIndex, content.rows[rect.r1].cells.length), 0, merged);
+  content.rows[rect.r1].cells.splice(
+    Math.min(insertIndex, content.rows[rect.r1].cells.length),
+    0,
+    merged,
+  );
+
+  for (const r of emptyRows.reverse()) content.rows.splice(r, 1);
   return true;
 }
 

@@ -72,7 +72,11 @@
 - 方向：DOM 里定位当前 `td` 的 row/col，读取 `editor.getBlock(tableId).content`，直接改写 `rows[].cells` 的 colspan/rowspan 与内容，再 `updateBlock`；有跨行跨列的复杂表格先禁用合并，提示先拆分。
 - 落点：新增 `src/components/editor/table-tools.tsx`、`src/components/page/page-view.tsx`。
 - 实现：`src/components/editor/table-tools.tsx`。拖选或 Shift+点选多个单元格后，在表格右侧浮出菜单：合并 / 拆分 / 插入行 / 插入列。直接改写 `rows[].cells` 的 `colspan`/`rowspan` 与内容，再 `updateBlock`。
-- 圆角设置（无/小/中/大）现在覆盖弹出菜单与代码块：菜单用 `--lm-radius-lg`，按钮与代码块用 `--lm-radius-sm`。`r`n- 表格菜单按钮改为 inline-flex 垂直居中，顶部/底部间距一致。`r`n- 表格选区期间隐藏文字格式工具条（`html[data-table-selecting]`），选中文字时才显示；菜单优先贴在表格右侧，空间不足时贴着选区左缘。`- 合并/拆分/插入行/插入列全部按网格占位计算：表格里已有跨行/跨列单元格时依然可用。插入到跨行单元格内部会扩展其 rowspan，插入到跨列单元格内部会扩展其 colspan；其余行补空单元格。选区必须完整覆盖若干整单元格才能合并。测试脚本：`table-select-test.mjs`、`table-span-test.mjs`、`table-rowspan-test.mjs`。
+- 整行被选区完全覆盖时，合并会把这些行并掉（BlockNote 要求每行至少一个单元格，留空行会抛 `Invalid content for node tableRow`）。
+- 圆角设置（无/小/中/大）覆盖弹出菜单与代码块：菜单用 `--lm-radius-lg`，按钮与代码块用 `--lm-radius-sm`。
+- 表格菜单按钮改为 inline-flex 垂直居中，顶部/底部间距一致。
+- 表格选区期间隐藏文字格式工具条（`html[data-table-selecting]`），选中文字时才显示；菜单优先贴在表格右侧，空间不足时贴着选区左缘。
+- 合并/拆分/插入行/插入列全部按网格占位计算：表格里已有跨行/跨列单元格时依然可用。插入到跨行单元格内部会扩展其 rowspan，插入到跨列单元格内部会扩展其 colspan；其余行补空单元格。选区必须完整覆盖若干整单元格才能合并。测试脚本：`table-select-test.mjs`、`table-span-test.mjs`、`table-rowspan-test.mjs`、`table-fullrow-test.mjs`。
 
 ### [x] 8. 代码高亮
 
