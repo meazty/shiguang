@@ -113,8 +113,7 @@ export function AppShell({
             aria-label="隐藏侧边栏"
             title="隐藏侧边栏（Ctrl+\\）"
           >
-            <ChevronLeft size={18} />
-            <span className="sidebar-edge-label">收起</span>
+            <ChevronLeft size={19} />
           </button>
         </div>
       )}
@@ -148,8 +147,7 @@ export function AppShell({
             aria-label="显示侧边栏"
             title="显示侧边栏（Ctrl+\\）"
           >
-            <ChevronRight size={18} />
-            <span className="sidebar-edge-label">展开</span>
+            <ChevronRight size={19} />
           </button>
         )}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
