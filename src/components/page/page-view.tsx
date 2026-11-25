@@ -59,6 +59,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
 import { ReminderDialog } from "@/components/notifications";
+import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
 import {
   AIActionDialog,
   type AIAction,
@@ -272,6 +273,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [navPages, setNavPages] = useState<Page[]>([]);
   const [aiAction, setAIAction] = useState<AIAction | null>(null);
   const [aiBlockId, setAIBlockId] = useState<string | null>(null);
   const [aiSelectedText, setAISelectedText] = useState("");
@@ -364,6 +366,22 @@ export function PageView({ data }: { data: PageViewData }) {
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const query = page.workspaceId
+      ? `?workspaceId=${encodeURIComponent(page.workspaceId)}`
+      : "";
+    fetch(`/api/pages${query}`)
+      .then((response) => response.json())
+      .then((data: { pages?: Page[] }) => {
+        if (!cancelled && data.pages) setNavPages(data.pages);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [page.workspaceId]);
 
   useEffect(() => {
     const onComment = () => openComments();
@@ -864,7 +882,7 @@ export function PageView({ data }: { data: PageViewData }) {
       />
       <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
         <div className="flex min-w-0 items-center gap-0.5 text-[12.5px] text-faint">
-          {ancestors.map((ancestor) => (
+          {ancestors.map((ancestor, index) => (
             <span key={ancestor.id} className="flex min-w-0 items-center gap-0.5">
               <Link
                 href={`/p/${ancestor.id}`}
@@ -872,7 +890,15 @@ export function PageView({ data }: { data: PageViewData }) {
               >
                 {ancestor.title.trim() || "未命名"}
               </Link>
-              <ChevronRight size={11} className="shrink-0" />
+              {navPages.some((item) => item.parentId === ancestor.id) ? (
+                <BreadcrumbMenu
+                  parent={ancestor}
+                  pages={navPages}
+                  activeId={ancestors[index + 1]?.id ?? page.id}
+                />
+              ) : (
+                <ChevronRight size={11} className="shrink-0" />
+              )}
             </span>
           ))}
           <span className="max-w-[220px] truncate rounded-[4px] px-1.5 py-1 text-muted">

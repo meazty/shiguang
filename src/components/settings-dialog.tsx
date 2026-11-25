@@ -41,6 +41,7 @@ import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
+import { PageCleanup } from "@/components/page-cleanup";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
@@ -102,7 +103,7 @@ const NAV: {
   {
     group: "数据",
     items: [
-      { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
+      { id: "storage", label: "数据维护", icon: <Database size={18} />, keywords: "本地 S3 图库 上传 清理 空白页面" },
       { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
       { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
       { id: "trash", label: "回收站", icon: <Trash size={18} />, keywords: "删除 恢复" },
@@ -221,7 +222,7 @@ export function SettingsDialog({
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
     workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
 
-    storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
+    storage: { title: "数据维护", subtitle: "存储、图库与页面清理" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
@@ -726,9 +727,14 @@ export function SettingsDialog({
             )}
 
             {tab === "storage" && (
-<Section title="存储与图库">
+              <>
+                <Section title="存储与图库">
                   <StorageSettings />
                 </Section>
+                <Section title="页面清理">
+                  <PageCleanup />
+                </Section>
+              </>
             )}
 
             {tab === "attachments" && <AttachmentsPanel />}
