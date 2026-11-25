@@ -2515,3 +2515,34 @@ html.dark[data-paper="cool"] {
     display: none;
   }
 }
+/* --------------------------- overlay scrollbars --------------------------- */
+
+/* Reserve a slim gutter, but keep the thumb invisible until the scroll area
+   is hovered. Wheel/trackpad scrolling is unchanged. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent)
+    transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent);
+}
