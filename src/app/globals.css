@@ -2644,3 +2644,24 @@ html.dark[data-paper="cool"] {
     break-after: avoid;
   }
 }
+@media (max-width: 767px) {
+  .lm-toolbar {
+    max-width: calc(100vw - 8px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .lm-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lm-toolbar.is-menu-open {
+    overflow: visible;
+  }
+
+  .lm-toolbar-menu,
+  .lm-toolbar-menu-cols {
+    max-width: calc(100vw - 20px);
+  }
+}
