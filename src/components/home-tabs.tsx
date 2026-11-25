@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageIcon } from "@/components/page-icon";
-import { Clock, FileText, Star } from "@/components/ui/icons";
+import { CalendarDays, Clock, FileText, Star } from "@/components/ui/icons";
 import { cn, relativeTime } from "@/lib/utils";
 
 export type HomePageItem = {
@@ -11,14 +11,16 @@ export type HomePageItem = {
   title: string;
   icon: string | null;
   pinned: boolean;
+  parentId: string | null;
   updatedAt: string;
 };
 
-type Tab = "recent" | "favorites" | "notes";
+type Tab = "recent" | "favorites" | "diary" | "notes";
 
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "recent", label: "最近更新", icon: <Clock size={16} /> },
   { key: "favorites", label: "收藏", icon: <Star size={16} /> },
+  { key: "diary", label: "日记", icon: <CalendarDays size={16} /> },
   { key: "notes", label: "笔记", icon: <FileText size={16} /> },
 ];
 
@@ -31,9 +33,31 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
     );
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const diaryParentIds = new Set(
+      sorted
+        .filter((page) => page.title.trim() === "日记")
+        .map((page) => page.id),
+    );
+    const days = new Set<string>();
+    for (let index = 0; index < 7; index += 1) {
+      const date = new Date();
+      date.setDate(date.getDate() - index);
+      days.add(
+        [
+          date.getFullYear(),
+          String(date.getMonth() + 1).padStart(2, "0"),
+          String(date.getDate()).padStart(2, "0"),
+        ].join("-"),
+      );
+    }
     return {
       recent: sorted,
       favorites: sorted.filter((page) => page.pinned),
+      diary: sorted.filter(
+        (page) =>
+          Boolean(page.parentId && diaryParentIds.has(page.parentId)) &&
+          days.has(page.title.trim()),
+      ),
       notes: sorted.filter(
         (page) => new Date(page.updatedAt).getTime() >= weekAgo,
       ),
@@ -45,9 +69,11 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
   const empty =
     tab === "favorites"
       ? "还没有收藏的页面"
-      : tab === "notes"
-        ? "最近一周还没有笔记"
-        : "还没有笔记";
+      : tab === "diary"
+        ? "最近 7 天还没有日记"
+        : tab === "notes"
+          ? "最近一周还没有笔记"
+          : "还没有笔记";
 
   return (
     <section className="mt-11">
