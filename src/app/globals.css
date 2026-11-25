@@ -1657,3 +1657,6 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
   border-radius: var(--lm-radius-card);
   overflow: hidden;
 }
+html[data-show-brand="0"] .home-brand {
+  display: none;
+}

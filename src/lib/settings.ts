@@ -121,6 +121,7 @@ export function applySettings(settings: Settings): void {
   root.dataset.contrast = settings.contrast ? "high" : "normal";
   root.dataset.showStats = settings.showStats ? "1" : "0";
   root.dataset.density = settings.density;
+  root.dataset.showBrand = settings.showBrand ? "1" : "0";
   root.dataset.codeHighlight = settings.codeHighlight ? "1" : "0";
   try {
     window.localStorage.setItem(KEY, JSON.stringify(settings));

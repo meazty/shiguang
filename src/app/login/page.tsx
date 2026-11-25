@@ -51,7 +51,7 @@ function LoginForm() {
         onSubmit={submit}
         className="w-full max-w-[360px] rounded-[12px] border border-line bg-bg p-6 shadow-sm"
       >
-        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[8px] bg-ink text-[15px] font-semibold text-canvas">
+        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--lm-radius-card)] bg-ink text-[15px] font-semibold text-canvas">
           {app.logo ? <PageIcon icon={app.logo} size={40} /> : app.name.slice(0, 1)}
         </div>
         <h1 className="mt-4 text-[20px] font-semibold tracking-tight">{app.name}</h1>

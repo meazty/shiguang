@@ -570,7 +570,7 @@ export function SettingsDialog({
                 <Section title="侧边栏">
                   <Row
                     label="显示 Logo 与名称"
-                    desc="在左上角显示应用 Logo 与名称"
+                    desc="在首页显示应用 Logo、名称与简介"
                   >
                     <Toggle
                       label="显示 Logo 与名称"

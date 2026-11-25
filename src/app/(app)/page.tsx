@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, Plus, Star } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import { listPages, listRecentPages } from "@/lib/pages";
+import { readAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
 import { relativeTime } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ function greeting() {
 }
 
 export default function HomePage() {
+  const app = readAppIdentity();
   const recent = listRecentPages(12);
   const favorites = listPages().filter((page) => page.pinned).slice(0, 6);
   const today = new Date().toLocaleDateString("zh-CN", {
@@ -27,6 +29,24 @@ export default function HomePage() {
 
   return (
     <div className="page-shell mx-auto w-full px-6 py-12 md:px-12">
+      <div className="home-brand mb-9 flex items-center gap-3.5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-card)] bg-ink text-[18px] font-semibold text-canvas">
+          {app.logo ? (
+            <PageIcon icon={app.logo} size={44} />
+          ) : (
+            app.name.slice(0, 1)
+          )}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[22px] font-bold leading-tight tracking-[-0.02em]">
+            {app.name}
+          </p>
+          <p className="mt-0.5 truncate text-[12.5px] text-faint">
+            {app.description}
+          </p>
+        </div>
+      </div>
+
       <p className="text-[12px] tracking-wide text-faint">{today}</p>
       <h1 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">
         {greeting()}，写点什么？
