@@ -539,6 +539,11 @@ body {
   padding: 0 8px;
 }
 
+.lm-menu.is-horizontal .lm-menu-group:nth-child(2) {
+  flex: 1.45 1 0;
+  min-width: 178px;
+}
+
 .lm-menu.is-horizontal .lm-menu-group + .lm-menu-group {
   margin: 0;
   padding-top: 0;
@@ -910,10 +915,18 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   display: none;
 }
 
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) {
+  margin: 8px 0;
+  padding: 10px 0;
+  border: 1px dashed var(--lm-border-strong);
+  border-radius: var(--lm-radius-card);
+  background: var(--lm-bg-hover);
+}
+
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group {
   display: flex;
-  align-items: flex-start;
-  gap: 20px;
+  align-items: stretch;
+  gap: 0;
   margin-left: 0;
   padding-left: 0;
 }
@@ -967,6 +980,29 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 .lm-toggle[data-open="false"] .lm-toggle-chevron {
   transform: rotate(0deg);
 }
+
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group {
+  margin-left: 24px;
+  padding-left: 10px;
+  border-left: 1px solid var(--lm-border);
+}
+
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group > .bn-block-outer {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group > .bn-block-outer + .bn-block-outer {
+  border-left: 1px solid var(--lm-border);
+}
+
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group .bn-block-content[data-content-type="paragraph"]:not([data-is-empty-and-focused="true"]):has(.bn-inline-content > br:only-child) .bn-inline-content::before {
+  content: "折叠内容";
+  color: var(--lm-fg-faint);
+  pointer-events: none;
+}
+
 
 .bn-block:has(.lm-toggle[data-open="false"]) > .bn-block-group {
   display: none;

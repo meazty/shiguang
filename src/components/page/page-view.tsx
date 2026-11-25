@@ -1090,7 +1090,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   onItemClick: () => {
                     const block = editor.getTextCursorPosition().block;
                     const [created] = editor.insertBlocks(
-                      [{ type: "toggle" }],
+                      [{ type: "toggle", children: [{ type: "paragraph" }] }],
                       block,
                       "after",
                     );
