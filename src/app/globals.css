@@ -884,6 +884,7 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 
 .lm-callout {
   display: flex;
+  align-items: center;
   gap: 8px;
   width: 100%;
   padding: 10px 12px;
@@ -1824,7 +1825,7 @@ html[data-show-brand="0"] .home-brand {
 .lumen-editor .bn-block-content[data-content-type="table"] table {
   width: 100% !important;
   overflow: hidden;
-  border: 1px solid var(--lm-border);
+  border: 0;
   border-collapse: separate;
   border-spacing: 0;
   border-radius: var(--lm-radius-card);
@@ -1838,23 +1839,46 @@ html[data-show-brand="0"] .home-brand {
   vertical-align: top;
 }
 
+.lumen-editor .bn-block-content[data-content-type="table"] th:first-child,
+.lumen-editor .bn-block-content[data-content-type="table"] td:first-child {
+  border-left: 1px solid var(--lm-border);
+}
+
+.lumen-editor .bn-block-content[data-content-type="table"] tr:first-child th,
+.lumen-editor .bn-block-content[data-content-type="table"] tr:first-child td {
+  border-top: 1px solid var(--lm-border);
+}
+
 .lumen-editor .bn-block-content[data-content-type="table"] th {
   background: var(--lm-bg-hover);
   color: var(--lm-fg-muted);
   font-weight: 600;
 }
 
-.lumen-editor .bn-block-content[data-content-type="table"] tr:last-child td {
-  border-bottom: 0;
-}
-
-.lumen-editor .bn-block-content[data-content-type="table"] th:last-child,
-.lumen-editor .bn-block-content[data-content-type="table"] td:last-child {
-  border-right: 0;
-}
-
 .lumen-editor .bn-file-block-content-wrapper {
   padding: 5px 9px;
   border: 1px solid var(--lm-border);
   background: var(--lm-bg);
+}
+.lumen-editor .bn-block-content[data-content-type="divider"] hr {
+  height: 0;
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--lm-border-strong);
+  background: none;
+}
+
+.lumen-editor .bn-file-block-content-wrapper,
+.lumen-editor .bn-visual-media {
+  overflow: hidden;
+  border-radius: var(--lm-radius-card) !important;
+}
+
+.bn-block-content.ProseMirror-selectednode > :after,
+.ProseMirror-selectednode > .bn-block-content > :after,
+.bn-block-content .ProseMirror-selectednode:after,
+.bn-inline-content .ProseMirror-selectednode:after,
+.bn-block-outer[data-drop-target="true"]:after {
+  border-radius: var(--lm-radius-card) !important;
+  box-shadow: inset 0 0 0 2px #64a0ff66 !important;
 }
