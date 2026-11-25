@@ -4,6 +4,8 @@ export type ThemeMode = "light" | "dark" | "system";
 export type FontSize = "small" | "medium" | "large";
 export type PageWidth = "narrow" | "standard" | "wide";
 export type FontFamily = "sans" | "wenkai" | "serif";
+export type Accent = "blue" | "moss" | "amber" | "rose" | "violet";
+export type PaperTone = "default" | "warm" | "cool";
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
@@ -13,6 +15,8 @@ export type NumberFormat = "grouped" | "plain";
 
 export type Settings = {
   theme: ThemeMode;
+  accent: Accent;
+  paper: PaperTone;
   contrast: boolean;
   fontSize: FontSize;
   pageWidth: PageWidth;
@@ -49,6 +53,8 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
+  accent: "blue",
+  paper: "default",
   contrast: false,
   fontSize: "medium",
   pageWidth: "standard",
@@ -120,6 +126,8 @@ export function applySettings(settings: Settings): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.classList.toggle("dark", isDark(settings.theme));
+  root.dataset.accent = settings.accent;
+  root.dataset.paper = settings.paper;
   root.dataset.fontSize = settings.fontSize;
   root.dataset.pageWidth = settings.pageWidth;
   root.dataset.font = settings.font;

@@ -410,6 +410,50 @@ export function SettingsDialog({
                       }
                     />
                   </Row>
+                  <Row label="强调色" desc="按钮、链接与选中态使用的颜色">
+                    <div className="flex items-center gap-1.5">
+                      {[
+                        ["blue", "#2383e2"],
+                        ["moss", "#4f7a5a"],
+                        ["amber", "#b26a2a"],
+                        ["rose", "#b45a6a"],
+                        ["violet", "#6b5baf"],
+                      ].map(([value, color]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          title={value}
+                          onClick={() =>
+                            update({
+                              accent: value as Settings["accent"],
+                            })
+                          }
+                          className={cn(
+                            "h-6 w-6 rounded-full border-2 transition-transform hover:scale-105",
+                            settings.accent === value
+                              ? "border-ink"
+                              : "border-transparent",
+                          )}
+                          style={{ background: color }}
+                          aria-label={`强调色 ${value}`}
+                        />
+                      ))}
+                    </div>
+                  </Row>
+                  <Row label="纸面" desc="整体背景的冷暖气质">
+                    <Select
+                      value={settings.paper}
+                      width={132}
+                      options={[
+                        { value: "default", label: "纸白" },
+                        { value: "warm", label: "米白" },
+                        { value: "cool", label: "雾灰" },
+                      ]}
+                      onChange={(value) =>
+                        update({ paper: value as Settings["paper"] })
+                      }
+                    />
+                  </Row>
                   <Row label="界面字体" desc="界面文字使用的字体组合">
                     <Select
                       value={settings.uiFont}
