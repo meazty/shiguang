@@ -1153,10 +1153,15 @@ export function PageView({ data }: { data: PageViewData }) {
                   );
                   return result.insertedBlocks[0];
                 };
-                const defaults =
+                const defaults = (
                   getDefaultReactSlashMenuItems(editor) as Array<
                     ReturnType<typeof getDefaultReactSlashMenuItems>[number]
-                  >;
+                  >
+                ).map((item) =>
+                  item.title === "表格" || item.title === "Table"
+                    ? { ...item, group: "插入" }
+                    : item,
+                );
                 const custom = {
                   title: "页面链接",
                   subtext: "链接到另一篇笔记",
@@ -1215,7 +1220,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   title: "图片",
                   subtext: "粘贴、拖入或从本地选择",
                   aliases: ["image", "img", "图片", "照片", "截图"],
-                  group: "插入",
+                  group: "媒体",
                   icon: <ImageIcon size={16} />,
                   onItemClick: () => setImagePickerOpen(true),
                 };
@@ -1266,15 +1271,26 @@ export function PageView({ data }: { data: PageViewData }) {
                     onItemClick: () => startAI("todos", "提取待办"),
                   },
                 ];
+                const mediaDefaults = defaults.filter(
+                  (item) =>
+                    item.title !== "图片" &&
+                    item.title !== "Image" &&
+                    item.group === "媒体",
+                );
+                const otherDefaults = defaults.filter(
+                  (item) =>
+                    item.title !== "图片" &&
+                    item.title !== "Image" &&
+                    item.group !== "媒体",
+                );
                 const all = [
                   custom,
                   calloutItem,
                   toggleItem,
                   columnsItem,
+                  ...otherDefaults,
                   imageItem,
-                  ...defaults.filter(
-                    (item) => item.title !== "图片" && item.title !== "Image",
-                  ),
+                  ...mediaDefaults,
                   ...aiItems,
                 ];
                 const q = query.trim().toLowerCase();
