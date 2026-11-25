@@ -62,6 +62,7 @@ import { CommentsPanel } from "@/components/page/comments-panel";
 import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
 import { PageTags } from "@/components/page/page-tags";
+import { PageFind } from "@/components/page/page-find";
 import {
   AIActionDialog,
   type AIAction,
@@ -252,6 +253,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const [title, setTitle] = useState(page.title);
   const [tags, setTags] = useState(page.tags ?? []);
+  const [findOpen, setFindOpen] = useState(false);
   const [icon, setIcon] = useState(page.icon);
   const [cover, setCover] = useState(page.cover);
   const [coverY, setCoverY] = useState(page.coverY ?? 50);
@@ -395,6 +397,17 @@ export function PageView({ data }: { data: PageViewData }) {
       cancelled = true;
     };
   }, [page.workspaceId]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setFindOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     const onComment = () => openComments();
@@ -937,6 +950,9 @@ export function PageView({ data }: { data: PageViewData }) {
               size={15}
               className={cn(pinned && "fill-[#DFAB01] text-[#DFAB01]")}
             />
+          </IconButton>
+          <IconButton title="页内查找" onClick={() => setFindOpen(true)}>
+            <MagnifyingGlass size={17} />
           </IconButton>
           <IconButton title="评论" onClick={openComments} badge={data.openComments}>
             <ChatCircle size={17} />
@@ -1502,6 +1518,11 @@ export function PageView({ data }: { data: PageViewData }) {
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
         anchor={anchor}
+      />
+      <PageFind
+        editor={editor}
+        open={findOpen}
+        onClose={() => setFindOpen(false)}
       />
       <ReminderDialog
         open={reminderOpen}

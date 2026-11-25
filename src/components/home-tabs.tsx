@@ -124,6 +124,18 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
         ))}
       </div>
 
+      {tab === "diary" && (
+        <div className="flex justify-end pt-2">
+          <Link
+            href="/diary"
+            className="inline-flex items-center gap-1 text-[11.5px] text-accent transition-opacity hover:opacity-80"
+          >
+            <CalendarDays size={13} />
+            月历视图
+          </Link>
+        </div>
+      )}
+
       {tags.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-3">
           <button

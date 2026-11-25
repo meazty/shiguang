@@ -2411,3 +2411,31 @@ html[data-sidebar-resizing] .sidebar-edge-tab {
   box-shadow: var(--lm-shadow);
   width: 260px;
 }
+/* ------------------------------- page find ------------------------------- */
+
+.lm-find {
+  position: fixed;
+  z-index: 45;
+  top: 56px;
+  right: 20px;
+  width: min(340px, calc(100vw - 32px));
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+}
+
+.lm-find-row {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+}
+
+.lm-find-hint {
+  border-top: 1px solid var(--lm-border);
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: var(--lm-fg-faint);
+}
