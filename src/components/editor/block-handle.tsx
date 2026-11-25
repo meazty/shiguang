@@ -55,6 +55,7 @@ export function BlockHandle({
 }) {
   const [position, setPosition] = useState<Position | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [convertOpen, setConvertOpen] = useState(false);
   const [dropLine, setDropLine] = useState<{ top: number } | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuRef = useRef(false);
@@ -147,6 +148,7 @@ export function BlockHandle({
 
   function closeMenu() {
     setMenuOpen(false);
+    setConvertOpen(false);
   }
 
   function move(sourceId: string, targetId: string, placement: "before" | "after") {
@@ -206,6 +208,7 @@ export function BlockHandle({
       if (!finished) return;
       if (!finished.moved) {
         setMenuOpen(true);
+        setConvertOpen(false);
         return;
       }
       if (finished.target && finished.target.id !== finished.id) {
@@ -355,17 +358,34 @@ export function BlockHandle({
               清除内容
             </button>
             <div className="lm-block-menu-sep" />
-            <p className="lm-block-menu-label">转为</p>
-            <div className="lm-block-menu-grid">
-              {CONVERT.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => convert(item.type, item.level)}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              ))}
+            <div className="lm-block-convert">
+              <button
+                type="button"
+                className="lm-block-menu-trigger"
+                aria-expanded={convertOpen}
+                onClick={() => setConvertOpen((value) => !value)}
+              >
+                <TextT size={20} />
+                <span className="flex-1">转为</span>
+                <ChevronRight
+                  size={14}
+                  className={convertOpen ? "rotate-90" : ""}
+                />
+              </button>
+              {convertOpen && (
+                <div className="lm-block-convert-menu">
+                  {CONVERT.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => convert(item.type, item.level)}
+                    >
+                      {item.icon}
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="lm-block-menu-sep" />
             <button className="is-danger" onClick={remove}>
