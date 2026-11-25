@@ -27,7 +27,7 @@ export async function POST() {
         },
         { role: "user", content: context },
       ],
-      { maxTokens: 400, temperature: 0.5 },
+      { maxTokens: 4096, temperature: 0.5 },
     );
     return NextResponse.json({ text });
   } catch (error) {

@@ -373,3 +373,9 @@
 - API 地址兼容 `base`、`/v1`、完整 `/chat/completions` 三种写法。
 - 测试连接不再要求 AI 总开关已启用；错误信息改为完整换行展示。
 - DeepSeek 提示：地址 `https://api.deepseek.com`，模型 `deepseek-chat`。
+### [x] 53. DeepSeek 推理模型空正文修复
+
+- 根因：deepseek-flash 返回 reasoning_content，测试用 max_tokens=10 全被推理消耗，content 为空、finish_reason=length。
+- 测试连接 max_tokens 512，AI 回顾 max_tokens 4096；允许测试在空正文时按 HTTP 成功返回。
+- 空正文且存在推理内容时，错误提示改为「模型只返回了推理内容，可提高 max_tokens 或换非推理模型」。
+- 实测 DeepSeek：测试返回 OK，AI 回顾返回完整中文总结；模型列表接口返回 deepseek-flash / deepseek-v4-pro。

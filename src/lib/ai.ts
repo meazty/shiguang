@@ -75,6 +75,7 @@ export async function callAI(
     maxTokens?: number;
     temperature?: number;
     ignoreEnabled?: boolean;
+    allowEmpty?: boolean;
   } = {},
 ): Promise<string> {
   const config = readAIConfig();
@@ -94,20 +95,30 @@ export async function callAI(
         model: config.model,
         messages,
         temperature: options.temperature ?? 0.4,
-        max_tokens: options.maxTokens ?? 500,
+        max_tokens: options.maxTokens ?? 1200,
       }),
       signal: controller.signal,
     });
     const data = (await response.json().catch(() => ({}))) as {
       error?: { message?: string };
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{
+        finish_reason?: string;
+        message?: { content?: string; reasoning_content?: string };
+      }>;
     };
     if (!response.ok) {
       throw new Error(data.error?.message ?? `AI 请求失败（${response.status}）`);
     }
-    const text = data.choices?.[0]?.message?.content?.trim();
-    if (!text) throw new Error("AI 没有返回内容");
-    return text;
+    const choice = data.choices?.[0];
+    const text = choice?.message?.content?.trim();
+    if (text) return text;
+    if (options.allowEmpty) return "";
+    if (choice?.message?.reasoning_content || choice?.finish_reason === "length") {
+      throw new Error(
+        "模型只返回了推理内容（token 用尽）。可以提高 max_tokens，或改用 deepseek-chat 这类非推理模型。",
+      );
+    }
+    throw new Error("AI 没有返回内容");
   } finally {
     clearTimeout(timer);
   }

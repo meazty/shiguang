@@ -13,9 +13,12 @@ export async function POST() {
         },
         { role: "user", content: "ping" },
       ],
-      { maxTokens: 10, ignoreEnabled: true },
+      { maxTokens: 512, ignoreEnabled: true, allowEmpty: true },
     );
-    return NextResponse.json({ ok: true, text });
+    return NextResponse.json({
+      ok: true,
+      text: text || "模型已响应（未返回正文）",
+    });
   } catch (error) {
     return NextResponse.json(
       { error: (error as Error).message },
