@@ -74,7 +74,7 @@ export function PageCleanup() {
     <div className="rounded-[var(--lm-radius-card)] border border-line">
       <div className="flex items-start justify-between gap-4 px-3 py-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ink">空白页面</p>
+          <p className="text-[13px] font-medium text-ink">可清理页面</p>
           <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
             没有正文、没有子页面，也不是日记或带图标的页面。清理后会先进入回收站。
           </p>

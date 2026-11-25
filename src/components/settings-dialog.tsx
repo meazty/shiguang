@@ -103,10 +103,10 @@ const NAV: {
   {
     group: "数据",
     items: [
-      { id: "storage", label: "数据维护", icon: <Database size={18} />, keywords: "本地 S3 图库 上传 清理 空白页面" },
+      { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
       { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
       { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
-      { id: "trash", label: "回收站", icon: <Trash size={18} />, keywords: "删除 恢复" },
+      { id: "trash", label: "页面回收", icon: <Trash size={18} />, keywords: "清理 空白页面 删除 恢复 回收站" },
     ],
   },
   {
@@ -222,12 +222,12 @@ export function SettingsDialog({
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
     workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
 
-    storage: { title: "数据维护", subtitle: "存储、图库与页面清理" },
+    storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
-    trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
+    trash: { title: "页面回收", subtitle: "清理空白页面、恢复已删除页面" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
   };
 
@@ -727,14 +727,9 @@ export function SettingsDialog({
             )}
 
             {tab === "storage" && (
-              <>
-                <Section title="存储与图库">
-                  <StorageSettings />
-                </Section>
-                <Section title="页面清理">
-                  <PageCleanup />
-                </Section>
-              </>
+              <Section title="存储与图库">
+                <StorageSettings />
+              </Section>
             )}
 
             {tab === "attachments" && <AttachmentsPanel />}
@@ -942,9 +937,14 @@ export function SettingsDialog({
             )}
 
             {tab === "trash" && (
-<Section title="回收站">
+              <>
+                <Section title="空白页面清理">
+                  <PageCleanup />
+                </Section>
+
+                <Section title="已删除页面">
                   <Row
-                    label="已删除的页面"
+                    label="回收站"
                     desc="删除的页面会先放进回收站，可以随时恢复"
                   >
                     <button
@@ -989,6 +989,7 @@ export function SettingsDialog({
                     </div>
                   )}
                 </Section>
+              </>
             )}
 
             {tab === "about" && (
