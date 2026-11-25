@@ -32,6 +32,10 @@ export type Settings = {
   showDaily: boolean;
   notificationsEnabled: boolean;
   desktopNotifications: boolean;
+  reviewEnabled: boolean;
+  reviewTime: string;
+  reviewIncludeTodos: boolean;
+  reviewIncludeRandom: boolean;
   language: Language;
   dateFormat: DateFormat;
   numberFormat: NumberFormat;
@@ -64,6 +68,10 @@ export const DEFAULT_SETTINGS: Settings = {
   showDaily: true,
   notificationsEnabled: true,
   desktopNotifications: false,
+  reviewEnabled: true,
+  reviewTime: "21:00",
+  reviewIncludeTodos: true,
+  reviewIncludeRandom: true,
   language: "zh",
   dateFormat: "full",
   numberFormat: "grouped",

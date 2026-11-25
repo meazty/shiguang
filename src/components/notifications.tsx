@@ -14,6 +14,7 @@ type NotificationItem = {
   pageId: string | null;
   title: string;
   body: string;
+  url: string | null;
   dueAt: string;
   deliveredAt: string | null;
   readAt: string | null;
@@ -197,6 +198,18 @@ export function NotificationCenter() {
   async function pollDue() {
     const settings = loadSettings();
     if (!settings.notificationsEnabled) return;
+    if (settings.reviewEnabled) {
+      await fetch("/api/review/due", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          enabled: true,
+          time: settings.reviewTime,
+          includeTodos: settings.reviewIncludeTodos,
+          includeRandom: settings.reviewIncludeRandom,
+        }),
+      }).catch(() => undefined);
+    }
     const response = await fetch("/api/notifications/due");
     if (!response.ok) return;
     const data = (await response.json()) as { items?: NotificationItem[] };
@@ -219,7 +232,8 @@ export function NotificationCenter() {
       });
       notification.onclick = () => {
         window.focus();
-        if (item.pageId) router.push(`/p/${item.pageId}`);
+        if (item.url) router.push(item.url);
+        else if (item.pageId) router.push(`/p/${item.pageId}`);
       };
     }
   }
@@ -276,11 +290,13 @@ export function NotificationCenter() {
   }
 
   async function openItem(item: NotificationItem) {
-    if (!item.pageId) {
-      await act(item, "read");
+    await act(item, "read");
+    if (item.url) {
+      setOpen(false);
+      router.push(item.url);
       return;
     }
-    await act(item, "read");
+    if (!item.pageId) return;
     setOpen(false);
     router.push(`/p/${item.pageId}`);
   }

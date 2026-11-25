@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -779,6 +780,54 @@ export function SettingsDialog({
                         }}
                       />
                     </div>
+                  </Row>
+                </Section>
+                <Section title="每日回顾">
+                  <Row
+                    label="每日回顾"
+                    desc="到点生成一条回顾通知，点开查看今天的内容"
+                  >
+                    <Toggle
+                      label="每日回顾"
+                      checked={settings.reviewEnabled}
+                      onChange={(reviewEnabled) => update({ reviewEnabled })}
+                    />
+                  </Row>
+                  <Row label="回顾时间" desc="应用打开时检查，不会后台定时推送">
+                    <input
+                      type="time"
+                      value={settings.reviewTime}
+                      onChange={(event) =>
+                        update({ reviewTime: event.target.value || "21:00" })
+                      }
+                      className="lm-field h-8 px-2 text-[12.5px] outline-none"
+                    />
+                  </Row>
+                  <Row label="包含未完成待办">
+                    <Toggle
+                      label="包含未完成待办"
+                      checked={settings.reviewIncludeTodos}
+                      onChange={(reviewIncludeTodos) =>
+                        update({ reviewIncludeTodos })
+                      }
+                    />
+                  </Row>
+                  <Row label="包含回顾一页">
+                    <Toggle
+                      label="包含回顾一页"
+                      checked={settings.reviewIncludeRandom}
+                      onChange={(reviewIncludeRandom) =>
+                        update({ reviewIncludeRandom })
+                      }
+                    />
+                  </Row>
+                  <Row label="今天的回顾" desc="手动打开，不受提醒时间限制">
+                    <Link
+                      href="/review"
+                      className="inline-flex h-8 items-center rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                    >
+                      打开回顾
+                    </Link>
                   </Row>
                 </Section>
                 <Section title="测试">

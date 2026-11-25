@@ -173,6 +173,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   page_id      TEXT REFERENCES pages(id) ON DELETE CASCADE,
   title        TEXT NOT NULL,
   body         TEXT NOT NULL DEFAULT '',
+  url          TEXT,
   due_at       TEXT NOT NULL,
   delivered_at TEXT,
   read_at      TEXT,
@@ -220,6 +221,12 @@ function migrate(db: DatabaseSync): void {
   }
   if (!shareColumns.some((column) => column.name === "key_hash")) {
     db.exec("ALTER TABLE page_shares ADD COLUMN key_hash TEXT");
+  }
+  const notificationColumns = db
+    .prepare("PRAGMA table_info(notifications)")
+    .all() as Array<{ name?: string }>;
+  if (!notificationColumns.some((column) => column.name === "url")) {
+    db.exec("ALTER TABLE notifications ADD COLUMN url TEXT");
   }
 }
 

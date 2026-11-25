@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays } from "@/components/ui/icons";
+import { CalendarDays, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import { listPages } from "@/lib/pages";
 import { readAppIdentity } from "@/lib/app-identity";
@@ -61,6 +61,13 @@ export default function HomePage() {
         >
           <CalendarDays size={14} />
           今日笔记
+        </Link>
+        <Link
+          href="/review"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+        >
+          <Sparkles size={14} />
+          每日回顾
         </Link>
       </div>
 

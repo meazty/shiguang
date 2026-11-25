@@ -6,6 +6,7 @@ export type Notification = {
   pageId: string | null;
   title: string;
   body: string;
+  url: string | null;
   dueAt: string;
   deliveredAt: string | null;
   readAt: string | null;
@@ -20,6 +21,7 @@ function asNotification(row: Row): Notification {
     pageId: row.page_id ? String(row.page_id) : null,
     title: String(row.title ?? ""),
     body: String(row.body ?? ""),
+    url: row.url ? String(row.url) : null,
     dueAt: String(row.due_at),
     deliveredAt: row.delivered_at ? String(row.delivered_at) : null,
     readAt: row.read_at ? String(row.read_at) : null,
@@ -48,6 +50,7 @@ export function createReminder(input: {
   pageId: string | null;
   title: string;
   body?: string;
+  url?: string | null;
   dueAt: string;
 }): Notification {
   const id = newId();
@@ -57,9 +60,17 @@ export function createReminder(input: {
     : due.toISOString();
   getDb()
     .prepare(
-      "INSERT INTO notifications (id, page_id, title, body, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO notifications (id, page_id, title, body, url, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
-    .run(id, input.pageId, input.title, input.body ?? "", dueAt, nowIso());
+    .run(
+      id,
+      input.pageId,
+      input.title,
+      input.body ?? "",
+      input.url ?? null,
+      dueAt,
+      nowIso(),
+    );
   const row = getDb()
     .prepare("SELECT * FROM notifications WHERE id = ?")
     .get(id) as Row;
