@@ -1004,6 +1004,12 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   display: none;
 }
 
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group .bn-block-content[data-content-type="paragraph"]:not([data-is-empty-and-focused="true"]):has(.bn-inline-content > br:only-child) .bn-inline-content::before {
+  content: "添加折叠内容…";
+  color: var(--lm-fg-faint);
+  pointer-events: none;
+}
+
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group > .bn-block-outer {
   flex: 1 1 0;
   min-width: 0;
