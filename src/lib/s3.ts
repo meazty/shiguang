@@ -275,3 +275,40 @@ export function makeObjectKey(originalName: string): string {
     : "bin";
   return `${prefix}uploads/${crypto.randomUUID()}.${extension}`;
 }
+export type StoredObject = {
+  key: string;
+  size: number;
+  updatedAt: string;
+  url: string;
+};
+
+export async function listStoredObjects(limit = 500): Promise<StoredObject[]> {
+  const config = readStorageConfig().s3;
+  const response = await request(config, "GET", "", {
+    query: {
+      "list-type": "2",
+      "max-keys": String(limit),
+      prefix: config.prefix || "",
+    },
+  });
+  if (!response.ok) throw new Error(`S3 ${response.status}`);
+  const xml = await response.text();
+  const items: StoredObject[] = [];
+  for (const block of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+    const body = block[1];
+    const key = body.match(/<Key>([^<]+)<\/Key>/)?.[1];
+    if (!key) continue;
+    items.push({
+      key,
+      size: Number(body.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0),
+      updatedAt: body.match(/<LastModified>([^<]+)<\/LastModified>/)?.[1] ?? "",
+      url: `/api/files/s3/${key.split("/").map(encodeURIComponent).join("/")}`,
+    });
+  }
+  return items;
+}
+export async function deleteObject(key: string): Promise<void> {
+  const config = readStorageConfig().s3;
+  const response = await request(config, "DELETE", key);
+  if (!response.ok) throw new Error(`S3 删除失败 (${response.status})`);
+}

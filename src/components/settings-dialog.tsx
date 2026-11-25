@@ -6,7 +6,12 @@ import {
   Check,
   Copy,
   Database,
+  Bell,
+  Clock,
   Info,
+  Paperclip,
+  Sparkles,
+  Upload,
   Link2,
   House,
   MagnifyingGlass,
@@ -34,6 +39,7 @@ import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
+import { AttachmentsPanel } from "@/components/attachments-panel";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Radius } from "@/lib/settings";
 
@@ -44,7 +50,20 @@ const RADIUS_OPTIONS = [
   { value: "large", label: "大" },
 ];
 
-type Tab = "prefs" | "account" | "editor" | "workspace" | "data" | "shares" | "trash" | "about";
+type Tab =
+  | "prefs"
+  | "account"
+  | "notifications"
+  | "workspace"
+  | "editor"
+  | "import"
+  | "storage"
+  | "backup"
+  | "attachments"
+  | "trash"
+  | "ai"
+  | "shares"
+  | "about";
 
 const NAV: {
   group: string;
@@ -54,17 +73,32 @@ const NAV: {
     group: "账号",
     items: [
       { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} /> },
-      { id: "account", label: "账号与安全", icon: <Shield size={18} /> },
+      { id: "account", label: "安全", icon: <Shield size={18} /> },
+      { id: "notifications", label: "通知", icon: <Bell size={18} /> },
     ],
   },
   {
     group: "工作空间",
     items: [
+      { id: "workspace", label: "通用", icon: <House size={18} /> },
       { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
-      { id: "workspace", label: "空间管理", icon: <House size={18} /> },
-      { id: "data", label: "数据", icon: <Database size={18} /> },
-      { id: "shares", label: "分享", icon: <Link2 size={18} /> },
+      { id: "import", label: "导入", icon: <Upload size={18} /> },
+    ],
+  },
+  {
+    group: "数据",
+    items: [
+      { id: "storage", label: "存储", icon: <Database size={18} /> },
+      { id: "backup", label: "备份", icon: <Clock size={18} /> },
+      { id: "attachments", label: "附件管理", icon: <Paperclip size={18} /> },
       { id: "trash", label: "回收站", icon: <Trash size={18} /> },
+    ],
+  },
+  {
+    group: "功能",
+    items: [
+      { id: "ai", label: "AI", icon: <Sparkles size={18} /> },
+      { id: "shares", label: "分享", icon: <Link2 size={18} /> },
     ],
   },
   {
@@ -162,10 +196,15 @@ export function SettingsDialog({
 
   const titles: Record<Tab, { title: string; subtitle: string }> = {
     prefs: { title: "偏好", subtitle: "选择你喜欢的时光外观和行为" },
-    account: { title: "账号与安全", subtitle: "访问密钥与登录状态" },
+    account: { title: "安全", subtitle: "访问密钥与登录状态" },
+    notifications: { title: "通知", subtitle: "提醒与消息" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
-    workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
-    data: { title: "数据", subtitle: "备份、存储与导入" },
+    workspace: { title: "通用", subtitle: "工作空间名称、图标与简介" },
+    import: { title: "导入", subtitle: "从 Markdown 导入笔记" },
+    storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
+    backup: { title: "备份", subtitle: "数据文件与自动备份" },
+    attachments: { title: "附件管理", subtitle: "所有已上传的文件" },
+    ai: { title: "AI", subtitle: "预留功能" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
     trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
@@ -564,9 +603,9 @@ export function SettingsDialog({
 
             {tab === "workspace" && <WorkspaceSettings />}
 
-            {tab === "data" && (
+            {tab === "backup" && (
               <>
-                <Section title="数据文件">
+<Section title="数据文件">
                   <Row label="文件位置" desc="复制这个文件即可完整备份">
                     <div className="flex items-center gap-1.5 rounded-[5px] border border-line bg-surface px-2 py-1">
                       <code className="max-w-[260px] truncate text-[11.5px] text-muted">
@@ -586,8 +625,7 @@ export function SettingsDialog({
                     </div>
                   </Row>
                 </Section>
-
-                <Section title="备份">
+<Section title="备份">
                   <Row
                     label="自动备份"
                     desc="每天首次打开时生成快照，保留最近 7 份"
@@ -595,13 +633,17 @@ export function SettingsDialog({
                     <BackupPanel />
                   </Row>
                 </Section>
+              </>
+            )}
 
-                
-                <Section title="存储与图库">
+            {tab === "storage" && (
+<Section title="存储与图库">
                   <StorageSettings />
                 </Section>
+            )}
 
-                <Section title="导入">
+            {tab === "import" && (
+<Section title="导入">
                   <Row
                     label="Markdown 文件"
                     desc="支持 .md / .markdown / .txt，标题取文件名"
@@ -609,11 +651,29 @@ export function SettingsDialog({
                     <ImportMarkdown onDone={onClose} />
                   </Row>
                 </Section>
-
-                
-              </>
             )}
 
+            {tab === "attachments" && (
+              <Section title="已上传的文件">
+                <AttachmentsPanel />
+              </Section>
+            )}
+
+            {tab === "notifications" && (
+              <Section title="提醒方式">
+                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
+                  桌面通知与邮件提醒尚未接入，后续会在这里配置提醒方式。
+                </p>
+              </Section>
+            )}
+
+            {tab === "ai" && (
+              <Section title="模型与写作辅助">
+                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
+                  AI 能力预留位，后续会在这里配置模型与写作辅助。
+                </p>
+              </Section>
+            )}
             {tab === "shares" && (
 <Section title="分享链接">
                   <Row

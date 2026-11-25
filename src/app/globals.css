@@ -1645,3 +1645,15 @@ html[data-table-selecting="1"] .bn-formatting-toolbar {
   background: var(--lm-bg);
   box-shadow: var(--lm-shadow);
 }
+.lumen-editor .bn-add-file-button {
+  border-radius: var(--lm-radius-card);
+}
+
+.lumen-editor .bn-file-block-content-wrapper {
+  border-radius: var(--lm-radius-card);
+}
+.lumen-editor video,
+.lumen-editor audio {
+  border-radius: var(--lm-radius-card);
+  overflow: hidden;
+}

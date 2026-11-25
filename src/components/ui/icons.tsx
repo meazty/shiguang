@@ -15,7 +15,10 @@ import {
   IconBold,
   IconBulb,
   IconCalendarEvent,
+  IconBell,
   IconCheck,
+  IconPaperclip,
+  IconSparkles,
   IconChevronDown,
   IconChevronRight,
   IconCode,
@@ -160,4 +163,7 @@ export const Code2 = icon(IconCode);
 export const Code = Code2;
 export const Moon = icon(IconMoon);
 export const Shield = icon(IconShield);
+export const Bell = icon(IconBell);
+export const Paperclip = icon(IconPaperclip);
+export const Sparkles = icon(IconSparkles);
 export const Sun = icon(IconSun);
