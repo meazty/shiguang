@@ -335,3 +335,7 @@
 - 页面行支持 HTML5 拖拽：上/下边缘插入到目标前后，中间放入目标作为子页面；拖动时显示 2px 蓝色插入线或整行高亮。
 - 新增 `POST /api/pages/[id]/move`，按 beforeId/afterId/inside 重新计算兄弟顺序，禁止拖入自身或后代。
 - 标注桶图标再上移 1px（translateY(-1px)），与 24px 行高文字视觉居中。
+### [x] 46. 侧栏行圆角归一
+
+- 侧栏页面行、搜索按钮、底部按钮统一使用 `--lm-radius-control`，不再写死 5px。
+- 拖拽放入内部的高亮改为 2px inset 强调色，行圆角跟随设置；同时清除行 focus/拖拽产生的方形 outline。

@@ -449,7 +449,7 @@ export function Sidebar({
             if (dropMode) void finishDrag(event, node, dropMode);
           }}
           className={cn(
-            "sidebar-row group relative flex h-[28px] items-center gap-0.5 rounded-[5px] pr-1 text-[14px] transition-colors",
+            "sidebar-row group relative flex h-[28px] items-center gap-0.5 rounded-[var(--lm-radius-control)] pr-1 text-[14px] transition-colors",
             active
               ? "bg-active font-medium text-ink"
               : "text-muted hover:bg-hover hover:text-ink",
@@ -609,7 +609,7 @@ export function Sidebar({
       <div className="px-2 pt-1">
         <button
           onClick={onOpenPalette}
-          className="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-[13px] text-faint transition-colors hover:bg-hover hover:text-muted"
+          className="flex h-7 w-full items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[13px] text-faint transition-colors hover:bg-hover hover:text-muted"
         >
           <MagnifyingGlass size={18} />
           <span className="flex-1 text-left">搜索</span>
@@ -646,7 +646,7 @@ export function Sidebar({
               href={`/p/${page.id}`}
               onClick={onNavigate}
               className={cn(
-                "sidebar-row flex h-[28px] items-center gap-2 rounded-[5px] px-2 text-[14px] transition-colors",
+                "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
                 pathname === `/p/${page.id}`
                   ? "bg-active font-medium text-ink"
                   : "text-muted hover:bg-hover hover:text-ink",
@@ -689,7 +689,7 @@ export function Sidebar({
       <div className="flex items-center justify-between border-t border-line px-2.5 py-2">
         <button
           onClick={() => createPage(null)}
-          className="flex h-7 items-center gap-1.5 rounded-[5px] px-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="flex h-7 items-center gap-1.5 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
         >
           <Plus size={17} />
           新建页面
@@ -840,7 +840,7 @@ function NavItem({
       href={href}
       onClick={onNavigate}
       className={cn(
-        "sidebar-row flex h-[28px] items-center gap-2 rounded-[5px] px-2 text-[14px] transition-colors",
+        "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
         active
           ? "bg-active font-medium text-ink"
           : "text-muted hover:bg-hover hover:text-ink",

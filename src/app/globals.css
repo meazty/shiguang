@@ -1918,3 +1918,16 @@ html[data-show-brand="0"] .home-brand {
   background: var(--lm-accent-soft);
   box-shadow: inset 0 0 0 1px var(--lm-accent);
 }
+.sidebar-row {
+  border-radius: var(--lm-radius-control) !important;
+}
+
+.sidebar-row:focus,
+.sidebar-row:focus-visible,
+.sidebar-row:focus-within {
+  outline: none;
+}
+
+.sidebar-row.drop-inside {
+  box-shadow: inset 0 0 0 2px var(--lm-accent);
+}

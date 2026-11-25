@@ -46,12 +46,21 @@ await page.evaluate((toId) => {
     new DragEvent("dragover", {
       bubbles: true,
       cancelable: true,
-      clientY: rect.top + rect.height * 0.9,
+      clientY: rect.top + rect.height * 0.5,
       dataTransfer: window.__dt,
     }),
   );
 }, b.id);
 await new Promise((r) => setTimeout(r, 250));
+console.log(
+  "inside style:",
+  await page.evaluate(() => {
+    const el = document.querySelector(".drop-inside");
+    if (!el) return null;
+    const s = getComputedStyle(el);
+    return { radius: s.borderRadius, outline: s.outline, shadow: s.boxShadow };
+  }),
+);
 console.log(
   "indicator:",
   await page.evaluate(() => ({
@@ -69,7 +78,7 @@ await page.evaluate((toId) => {
     new DragEvent("drop", {
       bubbles: true,
       cancelable: true,
-      clientY: rect.top + rect.height * 0.9,
+      clientY: rect.top + rect.height * 0.5,
       dataTransfer: window.__dt,
     }),
   );
