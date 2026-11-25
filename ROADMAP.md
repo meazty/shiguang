@@ -360,3 +360,9 @@
 - 新增 `POST /api/review/todos`：按 pageId + blockId 在文档 JSON 中把 checkListItem 的 checked 置为 true，再走 saveDoc。
 - 回顾页待办改为客户端列表：点击复选框即时显示编辑器同款蓝色勾选态 + 删除线，500ms 后刷新移出列表并更新统计。
 - 失败时回滚勾选状态；链接文字仍可打开原页面。
+### [x] 51. 首页 Tab 图标与 AI 能力
+
+- 首页 Tab 增加 14px 图标（Clock / Star / FileText），数量改为浅底小胶囊，激活态加中粗字重。
+- 设置 → AI 改为真实配置：启用、OpenAI 兼容 API 地址、模型、API Key（服务端保存、前端只返回 hasKey）、测试连接、清除。
+- 新增 `/api/ai/config`、`/api/ai/test`、`/api/ai/review`；Key 存 meta，不回传前端。
+- 每日回顾页新增 AI 回顾卡片：未配置时引导，配置后生成 120-180 字总结；正文来自今日编辑、待办、昨天与回顾一页。

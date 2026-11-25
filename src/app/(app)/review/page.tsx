@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import { ReviewTodoList } from "@/components/review-todos";
+import { ReviewAI } from "@/components/review-ai";
 import { buildReview } from "@/lib/review";
 import { relativeTime } from "@/lib/utils";
 
@@ -43,6 +44,8 @@ export default async function ReviewPage({
       <p className="mt-2 text-[13.5px] text-muted">
         今天编辑了 {review.stats.todayCount} 篇，留下约 {review.stats.words} 字。
       </p>
+
+      <ReviewAI />
 
       <div className="mt-6 grid grid-cols-3 gap-2">
         <Stat label="今天编辑" value={`${review.stats.todayCount} 篇`} />

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageIcon } from "@/components/page-icon";
-import { Star } from "@/components/ui/icons";
+import { Clock, FileText, Star } from "@/components/ui/icons";
 import { cn, relativeTime } from "@/lib/utils";
 
 export type HomePageItem = {
@@ -16,10 +16,10 @@ export type HomePageItem = {
 
 type Tab = "recent" | "favorites" | "notes";
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: "recent", label: "最近更新" },
-  { key: "favorites", label: "收藏" },
-  { key: "notes", label: "笔记" },
+const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
+  { key: "recent", label: "最近更新", icon: <Clock size={14} /> },
+  { key: "favorites", label: "收藏", icon: <Star size={14} /> },
+  { key: "notes", label: "笔记", icon: <FileText size={14} /> },
 ];
 
 export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
@@ -60,12 +60,27 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
             className={cn(
               "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
               tab === item.key
-                ? "border-ink text-ink"
+                ? "border-ink font-medium text-ink"
                 : "border-transparent text-faint hover:text-muted",
             )}
           >
+            <span
+              className={cn(
+                "flex items-center",
+                tab === item.key ? "text-ink" : "text-faint",
+              )}
+            >
+              {item.icon}
+            </span>
             {item.label}
-            <span className="text-[10.5px] text-faint">
+            <span
+              className={cn(
+                "min-w-[16px] rounded-full px-1 py-0.5 text-center text-[10px] tabular-nums",
+                tab === item.key
+                  ? "bg-surface text-muted"
+                  : "bg-surface/70 text-faint",
+              )}
+            >
               {groups[item.key].length}
             </span>
           </button>

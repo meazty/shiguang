@@ -44,6 +44,7 @@ import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
+import { AISettings } from "@/components/ai-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { IconPicker } from "@/components/page/pickers";
 import { PageIcon } from "@/components/page-icon";
@@ -110,7 +111,7 @@ const NAV: {
   {
     group: "功能",
     items: [
-      { id: "ai", label: "AI", icon: <Sparkles size={18} />, badge: "即将推出" },
+      { id: "ai", label: "AI", icon: <Sparkles size={18} />, keywords: "模型 接口 key 回顾 总结 openai" },
       { id: "shares", label: "分享", icon: <Link2 size={18} />, keywords: "链接 有效期 密钥 权限" },
     ],
   },
@@ -223,7 +224,7 @@ export function SettingsDialog({
     storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
-    ai: { title: "AI", subtitle: "预留功能" },
+    ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
     trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
@@ -862,10 +863,8 @@ export function SettingsDialog({
             )}
 
             {tab === "ai" && (
-              <Section title="模型与写作辅助">
-                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
-                  AI 能力预留位，后续会在这里配置模型与写作辅助。
-                </p>
+              <Section title="模型配置">
+                <AISettings />
               </Section>
             )}
             {tab === "shares" && (
