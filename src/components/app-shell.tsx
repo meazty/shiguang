@@ -8,6 +8,7 @@ import {
   Menu as MenuIcon,
 } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
+import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
 
 export function AppShell({
@@ -89,7 +90,10 @@ export function AppShell({
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
       <div
-        className="relative hidden shrink-0 overflow-hidden md:flex"
+        className={cn(
+          "relative hidden shrink-0 md:flex",
+          sidebarHidden ? "overflow-hidden" : "overflow-visible",
+        )}
         style={{
           width: sidebarHidden ? 0 : sidebarWidth,
           visibility: sidebarHidden ? "hidden" : undefined,

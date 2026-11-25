@@ -466,3 +466,8 @@
 - 卡顿根因：隐藏时卸载 Sidebar，显示时重新挂载并重新请求 workspaces、重建页面树与弹窗。
 - 改为 Sidebar 常驻，隐藏时容器宽度 0 + overflow hidden + visibility hidden，显示时只切换尺寸。
 - 实测显示后两帧约 13ms，切换不再触发 `/api/workspaces` 重新请求。
+### [x] 69. 侧边栏把手被裁切修复
+
+- 根因：为隐藏侧栏给外层加了 `overflow-hidden`，展开态的 20px 圆钮位于 right:-10px，右半被裁掉。
+- 修复：展开态使用 `overflow-visible`，仅隐藏态保留 `overflow-hidden`。
+- 20px 圆钮恢复完整圆形，边框/箭头居中。
