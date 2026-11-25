@@ -23,6 +23,7 @@ import { schema } from "@/components/editor/schema";
 import { codeHighlightExtension, repaintCodeHighlight } from "@/components/editor/code-highlight";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
+import { ImageTools } from "@/components/editor/image-tools";
 import { TableTools } from "@/components/editor/table-tools";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
@@ -1385,6 +1386,15 @@ export function PageView({ data }: { data: PageViewData }) {
               userEdited.current = true;
               setStatus("dirty");
               repaintCodeHighlight(editor);
+              void saveDoc();
+            }}
+          />
+          <ImageTools
+            editor={editor}
+            containerRef={editorWrapRef}
+            onEdit={() => {
+              userEdited.current = true;
+              setStatus("dirty");
               void saveDoc();
             }}
           />

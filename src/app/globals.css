@@ -2345,3 +2345,69 @@ html[data-sidebar-resizing] .sidebar-edge-tab {
     transform: translateX(3px);
   }
 }
+/* ------------------------------ image tools ------------------------------ */
+
+.lm-image-tools {
+  position: absolute;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lm-image-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+  animation: lumen-fade 120ms ease-out both;
+}
+
+.lm-image-tool {
+  display: inline-flex;
+  height: 28px;
+  min-width: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: var(--lm-radius-control);
+  color: var(--lm-fg-muted);
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.lm-image-tool:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}
+
+.lm-image-tool.is-active {
+  background: var(--lm-accent-soft);
+  color: var(--lm-accent);
+}
+
+.lm-image-width {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-image-tool-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--lm-border);
+}
+
+.lm-image-caption {
+  padding: 4px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+  width: 260px;
+}
