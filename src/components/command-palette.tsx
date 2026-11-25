@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { MagnifyingGlass, Plus } from "@/components/ui/icons";
+import { MagnifyingGlass, Plus, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import type { SearchHit } from "@/lib/pages";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,8 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchHit[]>([]);
   const [active, setActive] = useState(0);
+  const [semantic, setSemantic] = useState(false);
+  const [semanticBusy, setSemanticBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -30,6 +32,7 @@ export function CommandPalette({
       setQuery("");
       setResults([]);
       setActive(0);
+      setSemantic(false);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
@@ -38,22 +41,28 @@ export function CommandPalette({
     if (!open) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      setSemanticBusy(semantic);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          semantic
+            ? `/api/search/semantic?q=${encodeURIComponent(query)}`
+            : `/api/search?q=${encodeURIComponent(query)}`,
+          { signal: controller.signal },
+        );
         const data = (await res.json()) as { pages: SearchHit[] };
         setResults(data.pages);
         setActive(0);
       } catch {
         /* aborted */
+      } finally {
+        setSemanticBusy(false);
       }
-    }, 120);
+    }, semantic ? 450 : 120);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [query, open]);
+  }, [query, open, semantic]);
 
   const items: Item[] = [
     ...(query.trim()
@@ -134,6 +143,21 @@ export function CommandPalette({
               placeholder="搜索页面，或输入标题新建…"
               className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
             />
+            <button
+              type="button"
+              onClick={() => setSemantic((value) => !value)}
+              aria-pressed={semantic}
+              title="用 AI 按语义重排候选页面"
+              className={cn(
+                "flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 text-[10.5px] transition-colors",
+                semantic
+                  ? "bg-accent-soft text-accent"
+                  : "text-faint hover:bg-hover hover:text-muted",
+              )}
+            >
+              <Sparkles size={12} />
+              {semanticBusy ? "AI…" : "AI"}
+            </button>
             <kbd className="rounded border border-line px-1.5 text-[10px] text-faint">
               ESC
             </kbd>
