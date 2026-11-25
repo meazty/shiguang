@@ -7,6 +7,14 @@ const server = http.createServer((request, response) => {
   });
   request.on("end", () => {
     response.setHeader("content-type", "application/json");
+    if (request.url?.includes("/models")) {
+      response.end(
+        JSON.stringify({
+          data: [{ id: "deepseek-chat" }, { id: "deepseek-reasoner" }],
+        }),
+      );
+      return;
+    }
     response.end(
       JSON.stringify({
         id: "mock",

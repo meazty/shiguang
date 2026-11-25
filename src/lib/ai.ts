@@ -62,14 +62,25 @@ export function clearAIConfig(): void {
 
 export type AIMessage = { role: "system" | "user" | "assistant"; content: string };
 
+function apiRoot(baseUrl: string): string {
+  return baseUrl
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/chat\/completions$/i, "");
+}
+
 export async function callAI(
   messages: AIMessage[],
-  options: { maxTokens?: number; temperature?: number } = {},
+  options: {
+    maxTokens?: number;
+    temperature?: number;
+    ignoreEnabled?: boolean;
+  } = {},
 ): Promise<string> {
   const config = readAIConfig();
-  if (!config.enabled) throw new Error("尚未启用 AI");
+  if (!config.enabled && !options.ignoreEnabled) throw new Error("尚未启用 AI");
   if (!config.apiKey) throw new Error("尚未配置 API Key");
-  const base = config.baseUrl.replace(/\/+$/, "");
+  const base = apiRoot(config.baseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
@@ -97,6 +108,40 @@ export async function callAI(
     const text = data.choices?.[0]?.message?.content?.trim();
     if (!text) throw new Error("AI 没有返回内容");
     return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function listAIModels(overrides: {
+  baseUrl?: string;
+  apiKey?: string;
+} = {}): Promise<string[]> {
+  const config = readAIConfig();
+  const key = overrides.apiKey?.trim() || config.apiKey;
+  if (!key) throw new Error("尚未配置 API Key");
+  const root = apiRoot(overrides.baseUrl?.trim() || config.baseUrl);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch(`${root}/models`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: controller.signal,
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: { message?: string };
+      data?: Array<{ id?: string }>;
+    };
+    if (!response.ok) {
+      throw new Error(
+        data.error?.message ?? `获取模型失败（${response.status}）`,
+      );
+    }
+    const ids = (data.data ?? [])
+      .map((item) => item.id ?? "")
+      .filter(Boolean)
+      .sort();
+    if (ids.length === 0) throw new Error("接口没有返回模型列表");
+    return ids;
   } finally {
     clearTimeout(timer);
   }

@@ -366,3 +366,10 @@
 - 设置 → AI 改为真实配置：启用、OpenAI 兼容 API 地址、模型、API Key（服务端保存、前端只返回 hasKey）、测试连接、清除。
 - 新增 `/api/ai/config`、`/api/ai/test`、`/api/ai/review`；Key 存 meta，不回传前端。
 - 每日回顾页新增 AI 回顾卡片：未配置时引导，配置后生成 120-180 字总结；正文来自今日编辑、待办、昨天与回顾一页。
+### [x] 52. AI 设置修复与模型自动发现
+
+- 启用 AI 改用设置统一 Toggle，修复滑块出轨道。
+- 新增 `POST /api/ai/models`：按当前 API 地址和 Key 拉取 `/models`，前端改为下拉选择，并保留手工输入回退。
+- API 地址兼容 `base`、`/v1`、完整 `/chat/completions` 三种写法。
+- 测试连接不再要求 AI 总开关已启用；错误信息改为完整换行展示。
+- DeepSeek 提示：地址 `https://api.deepseek.com`，模型 `deepseek-chat`。

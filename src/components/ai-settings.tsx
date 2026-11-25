@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Toggle } from "@/components/ui/controls";
 import { cn } from "@/lib/utils";
 
 type AIConfig = {
@@ -22,12 +23,45 @@ export function AISettings() {
   const [message, setMessage] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
+
+  async function loadModels(baseUrl = config.baseUrl, key = "") {
+    setLoadingModels(true);
+    setModelError(null);
+    try {
+      const response = await fetch("/api/ai/models", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ baseUrl, apiKey: key }),
+      });
+      const data = (await response.json()) as {
+        models?: string[];
+        error?: string;
+      };
+      if (!response.ok || !data.models) {
+        throw new Error(data.error ?? "获取模型失败");
+      }
+      setModels(data.models);
+      if (!data.models.includes(config.model) && data.models[0]) {
+        setConfig((prev) => ({ ...prev, model: data.models![0] }));
+      }
+    } catch (error) {
+      setModelError((error as Error).message);
+    } finally {
+      setLoadingModels(false);
+    }
+  }
 
   useEffect(() => {
     fetch("/api/ai/config")
       .then((response) => response.json())
       .then((data: { config?: AIConfig }) => {
-        if (data.config) setConfig(data.config);
+        if (data.config) {
+          setConfig(data.config);
+          if (data.config.hasKey) void loadModels(data.config.baseUrl);
+        }
       })
       .catch(() => setMessage("读取 AI 配置失败"));
   }, []);
@@ -52,6 +86,10 @@ export function AISettings() {
       setConfig(data.config);
       setApiKey("");
       setMessage("已保存");
+      if (data.config.hasKey) {
+        setModels([]);
+        void loadModels(data.config.baseUrl, apiKey);
+      }
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -97,23 +135,11 @@ export function AISettings() {
               用于每日回顾总结等能力；内容只发送到你配置的接口。
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={config.enabled}
-            onClick={() => setConfig((prev) => ({ ...prev, enabled: !prev.enabled }))}
-            className={cn(
-              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              config.enabled ? "bg-accent" : "bg-line-strong",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
-                config.enabled ? "translate-x-[18px]" : "translate-x-0.5",
-              )}
-            />
-          </button>
+          <Toggle
+            label="启用 AI"
+            checked={config.enabled}
+            onChange={(enabled) => setConfig((prev) => ({ ...prev, enabled }))}
+          />
         </div>
 
         <div className="mt-4 grid gap-3 border-t border-line pt-4">
@@ -128,17 +154,49 @@ export function AISettings() {
               className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <span className="text-[11.5px] text-faint">模型</span>
-            <input
-              value={config.model}
-              onChange={(event) =>
-                setConfig((prev) => ({ ...prev, model: event.target.value }))
-              }
-              placeholder="gpt-4o-mini"
-              className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none"
-            />
-          </label>
+            <div className="flex items-center gap-2">
+              {models.length > 0 ? (
+                <select
+                  value={config.model}
+                  onChange={(event) =>
+                    setConfig((prev) => ({ ...prev, model: event.target.value }))
+                  }
+                  className="lm-field h-8 min-w-0 flex-1 px-2 text-[12.5px] outline-none"
+                >
+                  {(models.includes(config.model)
+                    ? models
+                    : [config.model, ...models]
+                  ).map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={config.model}
+                  onChange={(event) =>
+                    setConfig((prev) => ({ ...prev, model: event.target.value }))
+                  }
+                  placeholder="deepseek-chat"
+                  className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12.5px] outline-none"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => void loadModels()}
+                disabled={loadingModels || !config.hasKey}
+                className="h-8 shrink-0 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover disabled:opacity-40"
+              >
+                {loadingModels ? "获取中…" : "获取模型"}
+              </button>
+            </div>
+            {modelError && (
+              <span className="text-[11px] text-danger">{modelError}</span>
+            )}
+          </div>
           <label className="flex flex-col gap-1">
             <span className="text-[11.5px] text-faint">API Key</span>
             <input
@@ -151,18 +209,22 @@ export function AISettings() {
           </label>
         </div>
 
+        {testResult && (
+          <p
+            className={cn(
+              "mt-3 text-[11.5px] leading-relaxed",
+              testResult.startsWith("连接成功")
+                ? "text-accent"
+                : "text-danger",
+            )}
+          >
+            {testResult}
+          </p>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          {message && <span className="mr-auto text-[11.5px] text-faint">{message}</span>}
-          {testResult && (
-            <span
-              className={cn(
-                "mr-auto max-w-[260px] truncate text-[11.5px]",
-                testResult.startsWith("连接成功") ? "text-accent" : "text-danger",
-              )}
-              title={testResult}
-            >
-              {testResult}
-            </span>
+          {message && (
+            <span className="mr-auto text-[11.5px] text-faint">{message}</span>
           )}
           <button
             type="button"
@@ -191,8 +253,9 @@ export function AISettings() {
       </div>
 
       <p className="text-[11px] leading-relaxed text-faint">
-        接口需兼容 OpenAI 的 <code>/chat/completions</code>。API Key
-        只保存在本机数据库，返回给前端时会隐藏；测试连接会发送一条极短的 ping。
+        接口需兼容 OpenAI 的 <code>/chat/completions</code>。DeepSeek
+        可填 <code>https://api.deepseek.com</code>，模型 <code>deepseek-chat</code>。API
+        Key 只保存在本机数据库，返回给前端时会隐藏。
       </p>
     </div>
   );

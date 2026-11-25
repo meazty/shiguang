@@ -13,7 +13,7 @@ export async function POST() {
         },
         { role: "user", content: "ping" },
       ],
-      { maxTokens: 10 },
+      { maxTokens: 10, ignoreEnabled: true },
     );
     return NextResponse.json({ ok: true, text });
   } catch (error) {
