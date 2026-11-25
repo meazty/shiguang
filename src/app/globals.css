@@ -2546,3 +2546,26 @@ html.dark[data-paper="cool"] {
 *:hover::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent);
 }
+/* Keep popup menus on the same overlay-scrollbar treatment. */
+.lm-menu {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.lm-menu:hover {
+  scrollbar-color: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent)
+    transparent;
+}
+
+.lm-menu::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lm-menu::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.lm-menu:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent);
+}
