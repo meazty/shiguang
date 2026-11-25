@@ -522,6 +522,71 @@ body {
   color: var(--lm-fg-faint);
 }
 
+.lm-menu.is-horizontal {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: max-content;
+  max-width: min(820px, calc(100vw - 40px));
+  max-height: none;
+  padding: 6px;
+  overflow: visible;
+}
+
+.lm-menu.is-horizontal .lm-menu-group {
+  flex: 1 1 0;
+  min-width: 128px;
+  padding: 0 8px;
+}
+
+.lm-menu.is-horizontal .lm-menu-group + .lm-menu-group {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+  border-left: 1px solid var(--lm-border);
+}
+
+.lm-menu.is-horizontal .lm-menu-group-label {
+  padding: 4px 6px 6px;
+}
+
+.lm-menu.is-horizontal .lm-menu-item {
+  height: 28px;
+  padding: 0 6px;
+  gap: 8px;
+}
+
+.lm-menu.is-horizontal .lm-menu-icon {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--lm-fg-muted);
+}
+
+.lm-menu.is-horizontal .lm-menu-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lm-menu.is-horizontal .lm-menu-item.is-active .lm-menu-icon {
+  border: 0;
+  background: transparent;
+  color: var(--lm-fg);
+}
+
+.lm-menu.is-horizontal .lm-menu-title {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lm-menu.is-horizontal .lm-menu-sub {
+  display: none;
+}
+
 /* -------------------------- formatting toolbar -------------------------- */
 
 .lm-toolbar {
@@ -680,10 +745,10 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 .lm-block-menu {
   position: absolute;
   z-index: 50;
-  width: 220px;
-  padding: 5px;
+  width: 206px;
+  padding: 4px;
   border: 1px solid var(--lm-border);
-  border-radius: var(--lm-radius-lg);
+  border-radius: var(--lm-radius-popover);
   background: var(--lm-bg);
   box-shadow:
     0 0 0 1px rgba(15, 15, 15, 0.02),
@@ -695,18 +760,20 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 .lm-block-menu > button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  height: 40px;
-  padding: 0 10px;
-  border-radius: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--lm-radius-sm);
   text-align: left;
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--lm-fg);
   transition: background 100ms ease;
 }
 
 .lm-block-menu > button svg {
+  width: 16px;
+  height: 16px;
   color: var(--lm-fg);
 }
 
@@ -724,12 +791,12 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 
 .lm-block-menu-sep {
   height: 1px;
-  margin: 4px 2px;
+  margin: 3px 2px;
   background: var(--lm-border);
 }
 
 .lm-block-menu-label {
-  padding: 2px 8px 4px;
+  padding: 2px 7px 3px;
   font-size: 10.5px;
   letter-spacing: 0.06em;
   color: var(--lm-fg-faint);
@@ -745,15 +812,20 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 .lm-block-menu-grid button {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 7px;
-  border-radius: 6px;
+  gap: 7px;
+  height: 27px;
+  padding: 0 6px;
+  border-radius: var(--lm-radius-sm);
   font-size: 12.5px;
   color: var(--lm-fg-muted);
   transition:
     background 100ms ease,
     color 100ms ease;
+}
+
+.lm-block-menu-grid button svg {
+  width: 15px;
+  height: 15px;
 }
 
 .lm-block-menu-grid button:hover {

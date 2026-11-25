@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import type {
   DefaultReactSuggestionItem,
   SuggestionMenuProps,
@@ -15,32 +14,6 @@ export function LumenSlashMenu({
   onItemClick,
   loadingState,
 }: SuggestionMenuProps<DefaultReactSuggestionItem>) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
-  const [scrollable, setScrollable] = useState(false);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setScrollable(el.scrollHeight > el.clientHeight + 4);
-  }, [items]);
-
-  // keep the highlighted row visible when navigating with the keyboard
-  useEffect(() => {
-    if (selectedIndex === undefined) return;
-    const el = itemRefs.current.get(selectedIndex);
-    if (!el) return;
-    const container = scrollRef.current;
-    if (!container) return;
-    const itemTop = el.offsetTop;
-    const itemBottom = itemTop + el.offsetHeight;
-    if (itemTop < container.scrollTop) {
-      container.scrollTop = itemTop - 4;
-    } else if (itemBottom > container.scrollTop + container.clientHeight) {
-      container.scrollTop = itemBottom - container.clientHeight + 4;
-    }
-  }, [selectedIndex]);
-
   // BlockNote default items come with many group names; fold them into a
   // small, predictable set so the menu reads like a short outline.
   const canonicalGroup = (name: string | undefined) => {
@@ -66,8 +39,7 @@ export function LumenSlashMenu({
 
   return (
     <div
-      ref={scrollRef}
-      className={cn("lm-menu", scrollable && "is-scrollable")}
+      className="lm-menu is-horizontal"
       role="listbox"
       aria-label="插入区块"
     >
@@ -86,12 +58,9 @@ export function LumenSlashMenu({
           {group.entries.map(({ item, index }) => (
             <button
               key={`${item.title}-${index}`}
-              ref={(element) => {
-                if (element) itemRefs.current.set(index, element);
-                else itemRefs.current.delete(index);
-              }}
               type="button"
               role="option"
+              title={item.title}
               aria-selected={index === selectedIndex}
               className={cn(
                 "lm-menu-item",
@@ -103,9 +72,6 @@ export function LumenSlashMenu({
               <span className="lm-menu-icon">{item.icon}</span>
               <span className="lm-menu-body">
                 <span className="lm-menu-title">{item.title}</span>
-                {item.subtext && (
-                  <span className="lm-menu-sub">{item.subtext}</span>
-                )}
               </span>
             </button>
           ))}
