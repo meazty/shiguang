@@ -30,8 +30,8 @@ export function LumenSlashMenu({
     const value = name ?? "";
     if (value === "插入") return "插入";
     if (value === "标题" || value === "副标题") return "标题";
-    if (value === "媒体") return "媒体";
-    if (value === "高级功能") return "高级";
+    if (value === "媒体" || value === "高级功能") return "媒体与表格";
+    if (value === "AI") return "AI";
     return "基础";
   };
 

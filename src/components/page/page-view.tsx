@@ -31,6 +31,8 @@ import { ChevronRight } from "@/components/ui/icons";
 import {
   Bell,
   ChatCircle,
+  CheckSquare,
+  Language,
   ArrowUp,
   Clock,
   ClockCounterClockwise,
@@ -46,7 +48,9 @@ import {
   MessageSquare,
   ShareNetwork,
   Smiley,
+  Sparkles,
   Star,
+  TextAa,
   Trash,
 } from "@/components/ui/icons";
 import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
@@ -55,6 +59,11 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
 import { ReminderDialog } from "@/components/notifications";
+import {
+  AIActionDialog,
+  type AIAction,
+  type AIActionKind,
+} from "@/components/editor/ai-action-dialog";
 import { ShareDialog } from "@/components/page/share-dialog";
 import { VersionsDialog } from "@/components/page/versions-dialog";
 import {
@@ -263,6 +272,9 @@ export function PageView({ data }: { data: PageViewData }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [aiAction, setAIAction] = useState<AIAction | null>(null);
+  const [aiBlockId, setAIBlockId] = useState<string | null>(null);
+  const [aiSelectedText, setAISelectedText] = useState("");
   const [moreQuery, setMoreQuery] = useState("");
   const [anchor, setAnchor] = useState<{ blockId: string | null; text: string } | null>(
     null,
@@ -667,6 +679,73 @@ export function PageView({ data }: { data: PageViewData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moreOpen]);
 
+  function insertAIResult(text: string, kind: AIActionKind) {
+    const blockId = aiBlockId;
+    if (!blockId) return;
+    const blocks =
+      kind === "todos"
+        ? text
+            .split("\n")
+            .map((line) =>
+              line.replace(/^\s*[-*]\s*(\[[ xX]\]\s*)?/, "").trim(),
+            )
+            .filter(Boolean)
+            .map((line) => ({
+              type: "checkListItem" as const,
+              props: { checked: false },
+              content: [{ type: "text" as const, text: line, styles: {} }],
+            }))
+        : text
+            .split(/\n{2,}/)
+            .map((paragraph) => paragraph.trim())
+            .filter(Boolean)
+            .map((paragraph) => ({
+              type: "paragraph" as const,
+              content: [
+                { type: "text" as const, text: paragraph, styles: {} },
+              ],
+            }));
+    if (blocks.length === 0) return;
+    const current = editor.getBlock(blockId) as
+      | { content?: Array<{ type?: string; text?: string }> }
+      | undefined;
+    const hasContent = (current?.content ?? []).some((node) => {
+      if (node.type === "pageLink") return true;
+      const value = node.text?.trim() ?? "";
+      return Boolean(value) && !/^\/\S*$/.test(value);
+    });
+    const inserted = hasContent
+      ? editor.insertBlocks(blocks, blockId, "after")
+      : editor.replaceBlocks([blockId], blocks).insertedBlocks;
+    const firstId = inserted[0]?.id;
+    if (firstId) {
+      setTimeout(() => {
+        const all = editor.document;
+        const index = all.findIndex((block) => block.id === firstId);
+        if (index < 0) return;
+        const emptyIds: string[] = [];
+        for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+          const block = all[cursor];
+          const empty =
+            block.type === "paragraph" &&
+            !(block.content ?? []).some(
+              (node) => "text" in node && node.text?.trim(),
+            );
+          if (!empty) break;
+          emptyIds.push(block.id);
+        }
+        if (emptyIds.length > 0) {
+          editor.removeBlocks(emptyIds);
+          void saveDoc();
+        }
+      }, 40);
+    }
+    userEdited.current = true;
+    setStatus("dirty");
+    void saveDoc();
+    setAIAction(null);
+    editor.focus();
+  }
   const pageMenu = [
     {
       icon: <Star size={20} />,
@@ -1140,6 +1219,53 @@ export function PageView({ data }: { data: PageViewData }) {
                   icon: <ImageIcon size={16} />,
                   onItemClick: () => setImagePickerOpen(true),
                 };
+                const startAI = (kind: AIActionKind, label: string) => {
+                  setAISelectedText(editor.getSelectedText());
+                  setAIBlockId(editor.getTextCursorPosition().block.id);
+                  setAIAction({ kind, label });
+                };
+                const aiItems = [
+                  {
+                    title: "续写",
+                    subtext: "根据前文继续写",
+                    aliases: ["ai", "continue", "续写", "接着写"],
+                    group: "AI",
+                    icon: <Sparkles size={16} />,
+                    onItemClick: () => startAI("continue", "续写"),
+                  },
+                  {
+                    title: "润色",
+                    subtext: "保留原意，改写语句",
+                    aliases: ["ai", "polish", "润色", "改写"],
+                    group: "AI",
+                    icon: <TextAa size={16} />,
+                    onItemClick: () => startAI("polish", "润色"),
+                  },
+                  {
+                    title: "总结",
+                    subtext: "压缩成一段摘要",
+                    aliases: ["ai", "summary", "总结", "摘要"],
+                    group: "AI",
+                    icon: <FileText size={16} />,
+                    onItemClick: () => startAI("summary", "总结"),
+                  },
+                  {
+                    title: "翻译",
+                    subtext: "中英互译",
+                    aliases: ["ai", "translate", "翻译"],
+                    group: "AI",
+                    icon: <Language size={16} />,
+                    onItemClick: () => startAI("translate", "翻译"),
+                  },
+                  {
+                    title: "提取待办",
+                    subtext: "从内容里整理行动项",
+                    aliases: ["ai", "todos", "待办", "行动项"],
+                    group: "AI",
+                    icon: <CheckSquare size={16} />,
+                    onItemClick: () => startAI("todos", "提取待办"),
+                  },
+                ];
                 const all = [
                   custom,
                   calloutItem,
@@ -1149,6 +1275,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   ...defaults.filter(
                     (item) => item.title !== "图片" && item.title !== "Image",
                   ),
+                  ...aiItems,
                 ];
                 const q = query.trim().toLowerCase();
                 if (!q) return all;
@@ -1282,6 +1409,14 @@ export function PageView({ data }: { data: PageViewData }) {
         onClose={() => setReminderOpen(false)}
         pageId={page.id}
         pageTitle={title}
+      />
+      <AIActionDialog
+        open={Boolean(aiAction)}
+        action={aiAction}
+        pageId={page.id}
+        selectedText={aiSelectedText}
+        onInsert={insertAIResult}
+        onClose={() => setAIAction(null)}
       />
     </div>
   );

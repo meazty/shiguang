@@ -41,6 +41,7 @@ import {
   IconHome,
   IconInfoCircle,
   IconItalic,
+  IconLanguage,
   IconLink,
   IconMenu2,
   IconMessageCircle,
@@ -161,6 +162,7 @@ export const CheckSquare = icon(IconSquareCheck);
 export const SquareCheck = CheckSquare;
 export const Bold = icon(IconBold);
 export const Italic = icon(IconItalic);
+export const Language = icon(IconLanguage);
 export const Underline = icon(IconUnderline);
 export const Strikethrough = icon(IconStrikethrough);
 export const Code2 = icon(IconCode);
