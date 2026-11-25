@@ -929,9 +929,14 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 }
 
 .lm-callout-emoji {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
   font-size: 17px;
-  line-height: 1.5;
+  line-height: 1;
+  transform: translateY(1px);
 }
 
 .lm-callout-body {
@@ -1834,19 +1839,20 @@ html[data-show-brand="0"] .home-brand {
 .lumen-editor .bn-block-content[data-content-type="table"] th,
 .lumen-editor .bn-block-content[data-content-type="table"] td {
   padding: 7px 10px;
-  border-right: 1px solid var(--lm-border);
-  border-bottom: 1px solid var(--lm-border);
+  border: 0 !important;
+  border-right: 1px solid var(--lm-border) !important;
+  border-bottom: 1px solid var(--lm-border) !important;
   vertical-align: top;
 }
 
 .lumen-editor .bn-block-content[data-content-type="table"] th:first-child,
 .lumen-editor .bn-block-content[data-content-type="table"] td:first-child {
-  border-left: 1px solid var(--lm-border);
+  border-left: 1px solid var(--lm-border) !important;
 }
 
 .lumen-editor .bn-block-content[data-content-type="table"] tr:first-child th,
 .lumen-editor .bn-block-content[data-content-type="table"] tr:first-child td {
-  border-top: 1px solid var(--lm-border);
+  border-top: 1px solid var(--lm-border) !important;
 }
 
 .lumen-editor .bn-block-content[data-content-type="table"] th {
