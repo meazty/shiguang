@@ -22,15 +22,28 @@ export function AttachmentsPanel() {
   const [items, setItems] = useState<Attachment[] | null>(null);
   const [source, setSource] = useState<"local" | "s3">("local");
   const [copied, setCopied] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   async function load() {
-    const response = await fetch("/api/attachments");
-    const data = (await response.json()) as {
-      items?: Attachment[];
-      source?: "local" | "s3";
-    };
-    setItems(data.items ?? []);
-    setSource(data.source ?? "local");
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/attachments");
+      const data = (await response.json()) as {
+        items?: Attachment[];
+        source?: "local" | "s3";
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "读取附件失败");
+      setItems(data.items ?? []);
+      setSource(data.source ?? "local");
+    } catch (cause) {
+      setError((cause as Error).message);
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -41,8 +54,11 @@ export function AttachmentsPanel() {
     <div className="space-y-3 pt-4">
       <div className="flex items-center justify-between">
         <p className="text-[12px] text-faint">
-          {source === "s3" ? "来自 S3 存储" : "来自本地存储"} ·{" "}
-          {items ? `${items.length} 个文件` : "读取中…"}
+          {loading
+            ? "读取中…"
+            : error
+              ? "读取失败"
+              : `${source === "s3" ? "来自 S3 存储" : "来自本地存储"} · ${items?.length ?? 0} 个文件`}
         </p>
         <button
           type="button"
@@ -52,6 +68,19 @@ export function AttachmentsPanel() {
           刷新
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-[var(--lm-radius-card)] border border-danger/30 bg-danger/5 px-3 py-2 text-[12px] text-danger">
+          读取附件失败：{error}
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="ml-2 underline underline-offset-2"
+          >
+            重试
+          </button>
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
         {items?.length === 0 && (

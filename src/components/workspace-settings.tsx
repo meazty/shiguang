@@ -28,12 +28,13 @@ export function WorkspaceSettings() {
   useEffect(() => {
     fetch("/api/workspaces")
       .then((response) => response.json())
-      .then((data: { workspaces?: Workspace[] }) => {
+      .then((data: { workspaces?: Workspace[]; activeId?: string | null }) => {
         const list = data.workspaces ?? [];
         setWorkspaces(list);
         const stored = getActiveWorkspaceId();
-        const id = list.some((workspace) => workspace.id === stored)
-          ? stored!
+        const preferred = data.activeId ?? stored;
+        const id = list.some((workspace) => workspace.id === preferred)
+          ? preferred!
           : (list[0]?.id ?? null);
         setActiveId(id);
         const workspace = list.find((item) => item.id === id);
@@ -49,6 +50,15 @@ export function WorkspaceSettings() {
   async function select(id: string) {
     setActiveId(id);
     setActiveWorkspaceId(id);
+    try {
+      await fetch("/api/workspaces/active", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workspaceId: id }),
+      });
+    } catch {
+      /* keep local selection */
+    }
     const workspace = workspaces.find((item) => item.id === id);
     if (workspace) {
       setName(workspace.name);
@@ -92,7 +102,7 @@ export function WorkspaceSettings() {
     setBusy(true);
     try {
       const response = await fetch(
-        `/api/workspaces/${id}?activeId=${encodeURIComponent(activeId ?? "")}&confirm=delete`,
+        `/api/workspaces/${id}?confirm=delete`,
         { method: "DELETE" },
       );
       const data = (await response.json()) as { error?: string };

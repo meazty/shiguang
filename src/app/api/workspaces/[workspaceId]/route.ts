@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getWorkspace, listWorkspaces, updateWorkspace } from "@/lib/workspaces";
+import {
+  getActiveWorkspaceId,
+  getWorkspace,
+  listWorkspaces,
+  updateWorkspace,
+} from "@/lib/workspaces";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +30,16 @@ export async function DELETE(request: Request, { params }: Params) {
   if (!workspace) {
     return NextResponse.json({ error: "工作空间不存在" }, { status: 404 });
   }
-  if (listWorkspaces().length <= 1) {
+  const all = listWorkspaces();
+  if (all.length <= 1) {
     return NextResponse.json(
       { error: "至少保留一个工作空间" },
+      { status: 400 },
+    );
+  }
+  if (all[0]?.id === workspaceId) {
+    return NextResponse.json(
+      { error: "默认工作空间不能删除" },
       { status: 400 },
     );
   }
@@ -38,8 +50,7 @@ export async function DELETE(request: Request, { params }: Params) {
       { status: 400 },
     );
   }
-  const activeId = url.searchParams.get("activeId");
-  if (activeId === workspaceId) {
+  if (getActiveWorkspaceId() === workspaceId) {
     return NextResponse.json(
       { error: "不能删除当前工作空间，请先切换到其他空间" },
       { status: 400 },

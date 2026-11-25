@@ -120,12 +120,14 @@ export function Sidebar({
   useEffect(() => {
     fetch("/api/workspaces")
       .then((response) => response.json())
-      .then((data: { workspaces?: Workspace[] }) => {
+      .then((data: { workspaces?: Workspace[]; activeId?: string | null }) => {
         const list = data.workspaces ?? [];
         setWorkspaces(list);
-        const stored = getActiveWorkspaceId();
-        const valid = list.some((workspace) => workspace.id === stored);
-        setActiveId(valid ? stored! : (list[0]?.id ?? null));
+        const preferred = data.activeId ?? getActiveWorkspaceId();
+        const valid = list.some((workspace) => workspace.id === preferred);
+        const id = valid ? preferred! : (list[0]?.id ?? null);
+        setActiveId(id);
+        if (id) setActiveWorkspaceId(id);
       })
       .catch(() => setWorkspaces([]));
   }, []);
@@ -143,6 +145,21 @@ export function Sidebar({
     if (!activeWorkspace) return;
     document.title = `${activeWorkspace.name} · 把散落的片刻收进一页纸`;
   }, [activeWorkspace]);
+
+  async function chooseWorkspace(id: string) {
+    setActiveId(id);
+    setActiveWorkspaceId(id);
+    setWorkspaceMenuOpen(false);
+    try {
+      await fetch("/api/workspaces/active", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workspaceId: id }),
+      });
+    } catch {
+      /* local selection still works if the request fails */
+    }
+  }
 
   async function createPage(parentId: string | null) {
     if (creating) return;
@@ -441,10 +458,7 @@ export function Sidebar({
                   <button
                     key={workspace.id}
                     type="button"
-                    onClick={() => {
-                      setActiveWorkspaceId(workspace.id);
-                      setWorkspaceMenuOpen(false);
-                    }}
+                    onClick={() => void chooseWorkspace(workspace.id)}
                     className="lm-popover-item"
                   >
                     <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[13px]">

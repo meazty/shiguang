@@ -721,6 +721,27 @@ export function SettingsDialog({
                 </Section>
             )}
 
+            {tab === "attachments" && (
+              <Section title="所有文件">
+                <AttachmentsPanel />
+              </Section>
+            )}
+
+            {tab === "notifications" && (
+              <Section title="提醒方式">
+                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
+                  桌面通知与邮件提醒尚未接入，后续会在这里配置提醒方式。
+                </p>
+              </Section>
+            )}
+
+            {tab === "ai" && (
+              <Section title="模型与写作辅助">
+                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
+                  AI 能力预留位，后续会在这里配置模型与写作辅助。
+                </p>
+              </Section>
+            )}
             {tab === "shares" && (
 <Section title="分享链接">
                   <Row

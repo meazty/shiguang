@@ -85,3 +85,26 @@ export function updateWorkspace(
   }
   return getWorkspace(id);
 }
+const ACTIVE_KEY = "active_workspace";
+
+export function getActiveWorkspaceId(): string | null {
+  const row = getDb()
+    .prepare("SELECT value FROM meta WHERE key = ?")
+    .get(ACTIVE_KEY) as { value?: string } | undefined;
+  if (row?.value && getWorkspace(row.value)) return row.value;
+  const first = listWorkspaces()[0];
+  if (!first) return null;
+  setActiveWorkspace(first.id);
+  return first.id;
+}
+
+export function setActiveWorkspace(id: string): Workspace | null {
+  const workspace = getWorkspace(id);
+  if (!workspace) return null;
+  getDb()
+    .prepare(
+      "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+    .run(ACTIVE_KEY, id);
+  return workspace;
+}

@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
-import { createWorkspace, listWorkspaces } from "@/lib/workspaces";
+import {
+  createWorkspace,
+  getActiveWorkspaceId,
+  listWorkspaces,
+} from "@/lib/workspaces";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ workspaces: listWorkspaces() });
+  return NextResponse.json({
+    workspaces: listWorkspaces(),
+    activeId: getActiveWorkspaceId(),
+  });
 }
 
 export async function POST(request: Request) {
