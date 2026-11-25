@@ -87,7 +87,7 @@ const NAV: {
       { id: "profile", label: "账户", icon: <User size={18} />, keywords: "头像 名称 账号" },
       { id: "app", label: "品牌", icon: <Palette size={18} />, keywords: "logo 名称 简介 应用 拾光" },
       { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} />, keywords: "外观 主题 字体 圆角 语言 时区 侧边栏" },
-      { id: "notifications", label: "通知", icon: <Bell size={18} />, badge: "即将推出" },
+      { id: "notifications", label: "通知", icon: <Bell size={18} />, keywords: "提醒 桌面通知 通知中心" },
     ],
   },
   {
@@ -133,6 +133,7 @@ export function SettingsDialog({
   const [copied, setCopied] = useState(false);
   const [trash, setTrash] = useState<Page[] | null>(null);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [testSent, setTestSent] = useState(false);
   const [shares, setShares] = useState<
     | Array<{
         token: string;
@@ -731,11 +732,84 @@ export function SettingsDialog({
             {tab === "attachments" && <AttachmentsPanel />}
 
             {tab === "notifications" && (
-              <Section title="提醒方式">
-                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
-                  桌面通知与邮件提醒尚未接入，后续会在这里配置提醒方式。
+              <>
+                <Section title="提醒">
+                  <Row
+                    label="启用提醒"
+                    desc="页面提醒到点后出现在右上角通知中心"
+                  >
+                    <Toggle
+                      label="启用提醒"
+                      checked={settings.notificationsEnabled}
+                      onChange={(notificationsEnabled) =>
+                        update({ notificationsEnabled })
+                      }
+                    />
+                  </Row>
+                  <Row
+                    label="桌面通知"
+                    desc="应用打开时，用系统通知提醒；需要浏览器授权"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-faint">
+                        {typeof Notification === "undefined"
+                          ? "当前浏览器不支持"
+                          : Notification.permission === "granted"
+                            ? "已授权"
+                            : Notification.permission === "denied"
+                              ? "已被浏览器拒绝"
+                              : "未授权"}
+                      </span>
+                      <Toggle
+                        label="桌面通知"
+                        checked={settings.desktopNotifications}
+                        onChange={async (desktopNotifications) => {
+                          const permission = () =>
+                            typeof Notification === "undefined"
+                              ? "unsupported"
+                              : (Notification as unknown as { permission: string })
+                                  .permission;
+                          if (desktopNotifications && permission() === "default") {
+                            await Notification.requestPermission();
+                          }
+                          update({
+                            desktopNotifications:
+                              desktopNotifications && permission() === "granted",
+                          });
+                        }}
+                      />
+                    </div>
+                  </Row>
+                </Section>
+                <Section title="测试">
+                  <Row
+                    label="发送测试通知"
+                    desc="立即生成一条通知，用来检查铃铛和桌面提醒"
+                  >
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await fetch("/api/notifications", {
+                          method: "POST",
+                          headers: { "content-type": "application/json" },
+                          body: JSON.stringify({ test: true }),
+                        });
+                        setTestSent(true);
+                        window.dispatchEvent(
+                          new Event("shiguang:notifications-refresh"),
+                        );
+                        setTimeout(() => setTestSent(false), 2000);
+                      }}
+                      className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                    >
+                      {testSent ? "已发送" : "发送测试"}
+                    </button>
+                  </Row>
+                </Section>
+                <p className="pt-3 text-[11px] leading-relaxed text-faint">
+                  提醒只在应用打开时触发；关闭页面后不会推送，也不会上传任何内容。
                 </p>
-              </Section>
+              </>
             )}
 
             {tab === "ai" && (

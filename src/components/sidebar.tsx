@@ -22,6 +22,7 @@ import {
   Type,
 } from "@/components/ui/icons";
 import { SettingsDialog } from "@/components/settings-dialog";
+import { NotificationCenter } from "@/components/notifications";
 import { PageIcon } from "@/components/page-icon";
 import { PagePicker } from "@/components/page/pickers";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -549,6 +550,7 @@ export function Sidebar({
             </span>
             <ChevronDown size={13} className="shrink-0 text-faint" />
           </button>
+          <NotificationCenter />
           <button
             onClick={() => setSettingsOpen(true)}
             className="ghost-btn h-8 w-8 shrink-0 justify-center p-0"

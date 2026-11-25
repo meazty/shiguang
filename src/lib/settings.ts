@@ -30,6 +30,8 @@ export type Settings = {
   showBrand: boolean;
   showFavorites: boolean;
   showDaily: boolean;
+  notificationsEnabled: boolean;
+  desktopNotifications: boolean;
   language: Language;
   dateFormat: DateFormat;
   numberFormat: NumberFormat;
@@ -60,6 +62,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showBrand: true,
   showFavorites: true,
   showDaily: true,
+  notificationsEnabled: true,
+  desktopNotifications: false,
   language: "zh",
   dateFormat: "full",
   numberFormat: "grouped",

@@ -29,6 +29,7 @@ import { PageIcon } from "@/components/page-icon";
 import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { ChevronRight } from "@/components/ui/icons";
 import {
+  Bell,
   ChatCircle,
   ArrowUp,
   Clock,
@@ -53,6 +54,7 @@ import { loadSettings } from "@/lib/settings";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
+import { ReminderDialog } from "@/components/notifications";
 import { ShareDialog } from "@/components/page/share-dialog";
 import { VersionsDialog } from "@/components/page/versions-dialog";
 import {
@@ -260,6 +262,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
   const [moreQuery, setMoreQuery] = useState("");
   const [anchor, setAnchor] = useState<{ blockId: string | null; text: string } | null>(
     null,
@@ -696,6 +699,14 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: () => {
         setMoreOpen(false);
         setMoveOpen(true);
+      },
+    },
+    {
+      icon: <Bell size={20} />,
+      label: "提醒我",
+      onClick: () => {
+        setMoreOpen(false);
+        setReminderOpen(true);
       },
     },
     {
@@ -1265,6 +1276,12 @@ export function PageView({ data }: { data: PageViewData }) {
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
         anchor={anchor}
+      />
+      <ReminderDialog
+        open={reminderOpen}
+        onClose={() => setReminderOpen(false)}
+        pageId={page.id}
+        pageTitle={title}
       />
     </div>
   );

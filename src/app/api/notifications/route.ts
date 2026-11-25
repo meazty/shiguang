@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import {
+  createPageReminder,
+  createReminder,
+  listNotifications,
+  unreadNotificationCount,
+} from "@/lib/notifications";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json({
+    items: listNotifications(),
+    unread: unreadNotificationCount(),
+    now: new Date().toISOString(),
+  });
+}
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as {
+    pageId?: string;
+    dueAt?: string;
+    body?: string;
+    test?: boolean;
+  };
+  if (body.test) {
+    const notification = createReminder({
+      pageId: null,
+      title: "拾光 · 测试通知",
+      body: "看到这条，说明提醒和桌面通知已经接通。",
+      dueAt: new Date().toISOString(),
+    });
+    return NextResponse.json({ notification }, { status: 201 });
+  }
+  if (!body.pageId || !body.dueAt) {
+    return NextResponse.json(
+      { error: "缺少页面或提醒时间" },
+      { status: 400 },
+    );
+  }
+  const notification = createPageReminder(
+    body.pageId,
+    body.dueAt,
+    body.body ?? "",
+  );
+  if (!notification) {
+    return NextResponse.json({ error: "页面不存在" }, { status: 404 });
+  }
+  return NextResponse.json({ notification }, { status: 201 });
+}

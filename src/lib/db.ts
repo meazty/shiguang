@@ -167,6 +167,18 @@ CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id           TEXT PRIMARY KEY,
+  page_id      TEXT REFERENCES pages(id) ON DELETE CASCADE,
+  title        TEXT NOT NULL,
+  body         TEXT NOT NULL DEFAULT '',
+  due_at       TEXT NOT NULL,
+  delivered_at TEXT,
+  read_at      TEXT,
+  created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_due ON notifications(due_at);
 `;
 
 function migrate(db: DatabaseSync): void {
