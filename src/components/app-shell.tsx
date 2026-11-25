@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Sidebar } from "@/components/sidebar";
-import { Menu as MenuIcon, PanelLeftOpen } from "@/components/ui/icons";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Menu as MenuIcon,
+} from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
 import type { Page } from "@/lib/types";
 
@@ -93,7 +97,6 @@ export function AppShell({
             pages={pages}
             dbPath={dbPath}
             width={sidebarWidth}
-            onHide={() => setSidebarHidden(true)}
             onOpenPalette={() => setPaletteOpen(true)}
           />
           <div
@@ -103,6 +106,16 @@ export function AppShell({
             aria-label="调整侧边栏宽度"
             onPointerDown={beginResize}
           />
+          <button
+            type="button"
+            className="sidebar-edge-tab sidebar-edge-tab-collapse hidden md:flex"
+            onClick={() => setSidebarHidden(true)}
+            aria-label="隐藏侧边栏"
+            title="隐藏侧边栏（Ctrl+\\）"
+          >
+            <ChevronLeft size={18} />
+            <span className="sidebar-edge-label">收起</span>
+          </button>
         </div>
       )}
 
@@ -130,12 +143,13 @@ export function AppShell({
         {sidebarHidden && (
           <button
             type="button"
-            className="sidebar-show-btn hidden md:inline-flex"
+            className="sidebar-edge-tab sidebar-edge-tab-expand hidden md:flex"
             onClick={() => setSidebarHidden(false)}
             aria-label="显示侧边栏"
             title="显示侧边栏（Ctrl+\\）"
           >
-            <PanelLeftOpen size={18} />
+            <ChevronRight size={18} />
+            <span className="sidebar-edge-label">展开</span>
           </button>
         )}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">

@@ -21,6 +21,7 @@ import {
   IconPaperclip,
   IconSparkles,
   IconChevronDown,
+  IconChevronLeft,
   IconChevronRight,
   IconCode,
   IconColumns,
@@ -99,6 +100,7 @@ export const CalendarDots = Calendar;
 export const FileText = icon(IconFileText);
 export const Settings = icon(IconSettings);
 export const GearSix = Settings;
+export const ChevronLeft = icon(IconChevronLeft);
 export const ChevronRight = icon(IconChevronRight);
 export const ChevronDown = icon(IconChevronDown);
 export const X = icon(IconX);

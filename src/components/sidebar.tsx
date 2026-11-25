@@ -558,17 +558,6 @@ export function Sidebar({
             </span>
             <ChevronDown size={13} className="shrink-0 text-faint" />
           </button>
-          {onHide && (
-            <button
-              type="button"
-              onClick={onHide}
-              className="ghost-btn h-8 w-8 shrink-0 justify-center p-0"
-              aria-label="隐藏侧边栏"
-              title="隐藏侧边栏（Ctrl+\\）"
-            >
-              <PanelLeftClose size={18} />
-            </button>
-          )}
           <NotificationCenter />
           <button
             onClick={() => setSettingsOpen(true)}

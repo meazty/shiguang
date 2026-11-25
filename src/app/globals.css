@@ -2282,3 +2282,58 @@ html[data-show-brand="0"] .home-brand {
   background: var(--lm-bg-hover);
   color: var(--lm-fg);
 }
+/* ------------------------- sidebar collapse handle ----------------------- */
+
+.sidebar-edge-tab {
+  position: absolute;
+  z-index: 50;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  width: 22px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--lm-bg);
+  color: var(--lm-fg-faint);
+  box-shadow:
+    0 2px 10px rgba(15, 15, 15, 0.1),
+    0 0 0 1px rgba(15, 15, 15, 0.04);
+  transition:
+    width 140ms ease,
+    color 140ms ease,
+    background 140ms ease;
+}
+
+.sidebar-edge-label {
+  display: none;
+  font-size: 11.5px;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.sidebar-edge-tab-collapse {
+  right: -11px;
+  border-radius: 0 8px 8px 0;
+}
+
+.sidebar-edge-tab-expand {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.sidebar-edge-tab:hover {
+  width: 62px;
+  justify-content: flex-start;
+  padding-left: 6px;
+  color: var(--lm-accent);
+  background: var(--lm-bg);
+}
+
+.sidebar-edge-tab:hover .sidebar-edge-label {
+  display: inline;
+}
