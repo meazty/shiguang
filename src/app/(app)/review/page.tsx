@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
+import { ReviewTodoList } from "@/components/review-todos";
 import { buildReview } from "@/lib/review";
 import { relativeTime } from "@/lib/utils";
 
@@ -88,21 +89,7 @@ export default async function ReviewPage({
               没有未完成的待办，今天很干净。
             </p>
           )}
-          {review.todos.map((todo) => (
-            <Link
-              key={`${todo.pageId}-${todo.blockId}`}
-              href={`/p/${todo.pageId}`}
-              className="flex items-start gap-2 border-b border-line py-2.5 last:border-0 hover:bg-hover"
-            >
-              <span className="lm-review-checkbox" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px]">{todo.text}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-faint">
-                  {todo.pageTitle}
-                </span>
-              </span>
-            </Link>
-          ))}
+          <ReviewTodoList todos={review.todos} />
         </Section>
       )}
 

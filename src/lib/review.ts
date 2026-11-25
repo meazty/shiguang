@@ -1,4 +1,4 @@
-import { getDoc, listPages } from "@/lib/pages";
+import { getDoc, listPages, saveDoc } from "@/lib/pages";
 import type { Page } from "@/lib/types";
 import { todayKey } from "@/lib/utils";
 
@@ -180,4 +180,38 @@ export function buildReview(now = new Date()): ReviewData {
     todos: todos.slice(0, 8),
     randomPage,
   };
+}
+export function completeReviewTodo(
+  pageId: string,
+  blockId: string,
+): boolean {
+  const doc = getDoc(pageId);
+  if (!doc) return false;
+  let blocks: unknown;
+  try {
+    blocks = JSON.parse(doc);
+  } catch {
+    return false;
+  }
+  function mark(items: unknown): boolean {
+    if (!Array.isArray(items)) return false;
+    for (const raw of items) {
+      if (!raw || typeof raw !== "object") continue;
+      const block = raw as {
+        id?: string;
+        type?: string;
+        props?: Record<string, unknown>;
+        children?: unknown;
+      };
+      if (block.id === blockId && block.type === "checkListItem") {
+        block.props = { ...(block.props ?? {}), checked: true };
+        return true;
+      }
+      if (mark(block.children)) return true;
+    }
+    return false;
+  }
+  if (!mark(blocks)) return false;
+  saveDoc(pageId, JSON.stringify(blocks));
+  return true;
 }

@@ -1934,12 +1934,37 @@ html[data-show-brand="0"] .home-brand {
 /* ------------------------------- review ---------------------------------- */
 
 .lm-review-checkbox {
+  position: relative;
   display: block;
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
   margin-top: 2px;
+  padding: 0;
   border: 1.5px solid var(--lm-border-strong);
   border-radius: calc(var(--lm-radius-control) * 0.5);
   background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.lm-review-checkbox:hover {
+  border-color: var(--lm-accent);
+}
+
+.lm-review-checkbox.is-checked {
+  border-color: var(--lm-accent);
+  background: var(--lm-accent);
+}
+
+.lm-review-checkbox.is-checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
