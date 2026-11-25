@@ -2274,9 +2274,9 @@ html[data-show-brand="0"] .home-brand {
   border-radius: 50%;
   background: var(--lm-bg);
   color: var(--lm-fg-muted);
-  opacity: 0;
+  opacity: 0.32;
   cursor: pointer;
-  transform: translateY(-50%) scale(0.88);
+  transform: translateY(-50%) scale(0.94);
   box-shadow:
     0 1px 3px rgba(15, 15, 15, 0.14),
     0 0 0 1px rgba(15, 15, 15, 0.03);
