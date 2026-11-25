@@ -1029,13 +1029,6 @@ export function SettingsDialog({
                   >
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={loadTrash}
-                        className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
-                      >
-                        <Trash size={13} />
-                        查看
-                      </button>
-                      <button
                         onClick={() => void emptyTrash()}
                         disabled={!trash || trash.length === 0}
                         className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-danger/35 px-2.5 text-[12.5px] text-danger transition-colors hover:bg-danger/10 disabled:opacity-40"
