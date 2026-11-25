@@ -225,6 +225,26 @@ export function unarchivePage(id: string): void {
     .run(nowIso(), id);
 }
 
+export function purgeExpiredTrash(days = 30): number {
+  const cutoff = new Date(
+    Date.now() - days * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT p.id FROM pages p
+       WHERE p.archived_at IS NOT NULL
+         AND p.archived_at < ?
+         AND NOT EXISTS (
+           SELECT 1 FROM pages child
+           WHERE child.parent_id = p.id AND child.archived_at IS NULL
+         )`,
+    )
+    .all(cutoff) as Array<{ id: string }>;
+  for (const row of rows) deletePage(row.id);
+  return rows.length;
+}
+
 export function listArchivedPages(): Page[] {
   const rows = getDb()
     .prepare(

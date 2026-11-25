@@ -959,7 +959,7 @@ export function SettingsDialog({
                 <Section title="已删除页面">
                   <Row
                     label="回收站"
-                    desc="删除的页面会先放进回收站，可以随时恢复"
+                    desc="删除的页面会先放进回收站，可随时恢复；超过 30 天自动清理"
                   >
                     <button
                       onClick={loadTrash}

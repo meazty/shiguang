@@ -56,6 +56,9 @@ export function AttachmentsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<"all" | Kind>("all");
+  const [orphans, setOrphans] = useState<Attachment[] | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [orphanMessage, setOrphanMessage] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -81,6 +84,58 @@ export function AttachmentsPanel() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function scanOrphans() {
+    setScanning(true);
+    setOrphanMessage(null);
+    try {
+      const response = await fetch("/api/attachments/orphans");
+      const data = (await response.json()) as {
+        items?: Attachment[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "检查失败");
+      const found = data.items ?? [];
+      setOrphans(found);
+      setOrphanMessage(
+        found.length === 0
+          ? "没有发现未被页面引用的文件"
+          : `发现 ${found.length} 个未被任何页面、封面或评论引用的文件`,
+      );
+    } catch (cause) {
+      setOrphanMessage((cause as Error).message);
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function cleanOrphans() {
+    if (!orphans || orphans.length === 0) return;
+    const ok = await confirm({
+      title: "清理未使用文件",
+      description: `删除 ${orphans.length} 个没有被任何页面引用的文件？此操作无法撤销。`,
+      confirmLabel: "全部删除",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const response = await fetch("/api/attachments/orphans", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ keys: orphans.map((item) => item.key) }),
+      });
+      const data = (await response.json()) as {
+        deleted?: number;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "清理失败");
+      setOrphanMessage(`已删除 ${data.deleted ?? 0} 个未使用文件`);
+      setOrphans(null);
+      await load();
+    } catch (cause) {
+      setOrphanMessage((cause as Error).message);
+    }
+  }
 
   const groups = useMemo(() => {
     const list = items ?? [];
@@ -131,14 +186,41 @@ export function AttachmentsPanel() {
               ? "读取失败"
               : `${source === "s3" ? "来自 S3 存储" : "来自本地存储"} · ${tab === "all" ? (items?.length ?? 0) : visible.length} 个文件`}
         </p>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
-        >
-          刷新
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void scanOrphans()}
+            disabled={scanning}
+            className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+          >
+            {scanning ? "检查中…" : "检查未使用"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          >
+            刷新
+          </button>
+        </div>
       </div>
+
+      {orphanMessage && (
+        <div className="flex items-center justify-between gap-3 rounded-[var(--lm-radius-card)] border border-line bg-surface px-3 py-2">
+          <p className="min-w-0 flex-1 text-[12px] text-muted">
+            {orphanMessage}
+          </p>
+          {orphans && orphans.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void cleanOrphans()}
+              className="shrink-0 rounded-[var(--lm-radius-control)] px-2 py-1 text-[12px] text-danger transition-colors hover:bg-danger/10"
+            >
+              全部删除
+            </button>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-[var(--lm-radius-card)] border border-danger/30 bg-danger/5 px-3 py-2 text-[12px] text-danger">

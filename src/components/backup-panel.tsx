@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowCounterClockwise, History } from "@/components/ui/icons";
+import { ArrowCounterClockwise, Download, History } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 
 type Backup = { name: string; size: number; createdAt: string };
