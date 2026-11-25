@@ -2271,7 +2271,7 @@ html[data-sidebar-resizing] .sidebar-edge-tab {
 
 .sidebar-edge-tab {
   position: absolute;
-  z-index: 50;
+  z-index: 30;
   top: 50%;
   display: flex;
   width: 20px;
