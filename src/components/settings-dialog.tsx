@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Archive,
   ArrowCounterClockwise,
   Check,
   Copy,
@@ -19,6 +20,7 @@ import {
   SlidersHorizontal,
   TextAa,
   Trash,
+  User,
   X,
 } from "@/components/ui/icons";
 import {
@@ -40,6 +42,8 @@ import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
+import { IconPicker } from "@/components/page/pickers";
+import { PageIcon } from "@/components/page-icon";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Radius } from "@/lib/settings";
 
@@ -51,12 +55,12 @@ const RADIUS_OPTIONS = [
 ];
 
 type Tab =
+  | "profile"
   | "prefs"
   | "account"
   | "notifications"
   | "workspace"
   | "editor"
-  | "import"
   | "storage"
   | "backup"
   | "attachments"
@@ -67,38 +71,44 @@ type Tab =
 
 const NAV: {
   group: string;
-  items: { id: Tab; label: string; icon: React.ReactNode }[];
+  items: {
+    id: Tab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: string;
+    keywords?: string;
+  }[];
 }[] = [
   {
     group: "账号",
     items: [
-      { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} /> },
-      { id: "account", label: "安全", icon: <Shield size={18} /> },
-      { id: "notifications", label: "通知", icon: <Bell size={18} /> },
+      { id: "profile", label: "账户", icon: <User size={18} />, keywords: "头像 名称 账号" },
+      { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} />, keywords: "外观 主题 字体 圆角 语言 时区 侧边栏" },
+      { id: "account", label: "安全", icon: <Shield size={18} />, keywords: "访问密钥 密码 登录" },
+      { id: "notifications", label: "通知", icon: <Bell size={18} />, badge: "即将推出" },
     ],
   },
   {
     group: "工作空间",
     items: [
-      { id: "workspace", label: "通用", icon: <House size={18} /> },
-      { id: "editor", label: "编辑器", icon: <TextAa size={18} /> },
-      { id: "import", label: "导入", icon: <Upload size={18} /> },
+      { id: "workspace", label: "通用", icon: <House size={18} />, keywords: "工作空间 名称 图标 简介" },
+      { id: "editor", label: "编辑器", icon: <TextAa size={18} />, keywords: "字号 字体 宽度 代码 拼写" },
     ],
   },
   {
     group: "数据",
     items: [
-      { id: "storage", label: "存储", icon: <Database size={18} /> },
-      { id: "backup", label: "备份", icon: <Clock size={18} /> },
-      { id: "attachments", label: "附件管理", icon: <Paperclip size={18} /> },
-      { id: "trash", label: "回收站", icon: <Trash size={18} /> },
+      { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
+      { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
+      { id: "attachments", label: "附件管理", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频" },
+      { id: "trash", label: "回收站", icon: <Trash size={18} />, keywords: "删除 恢复" },
     ],
   },
   {
     group: "功能",
     items: [
-      { id: "ai", label: "AI", icon: <Sparkles size={18} /> },
-      { id: "shares", label: "分享", icon: <Link2 size={18} /> },
+      { id: "ai", label: "AI", icon: <Sparkles size={18} />, badge: "即将推出" },
+      { id: "shares", label: "分享", icon: <Link2 size={18} />, keywords: "链接 有效期 密钥 权限" },
     ],
   },
   {
@@ -106,7 +116,6 @@ const NAV: {
     items: [{ id: "about", label: "关于拾光", icon: <Info size={18} /> }],
   },
 ];
-
 export function SettingsDialog({
   open,
   onClose,
@@ -121,6 +130,7 @@ export function SettingsDialog({
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [copied, setCopied] = useState(false);
   const [trash, setTrash] = useState<Page[] | null>(null);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [shares, setShares] = useState<
     | Array<{
         token: string;
@@ -153,7 +163,11 @@ export function SettingsDialog({
     return NAV.map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => !q || item.label.toLowerCase().includes(q),
+        (item) =>
+          !q ||
+          item.label.toLowerCase().includes(q) ||
+          item.keywords?.toLowerCase().includes(q) ||
+          group.group.toLowerCase().includes(q),
       ),
     })).filter((group) => group.items.length > 0);
   }, [query]);
@@ -195,12 +209,13 @@ export function SettingsDialog({
   }
 
   const titles: Record<Tab, { title: string; subtitle: string }> = {
+    profile: { title: "账户", subtitle: "头像与显示名称" },
     prefs: { title: "偏好", subtitle: "选择你喜欢的时光外观和行为" },
     account: { title: "安全", subtitle: "访问密钥与登录状态" },
     notifications: { title: "通知", subtitle: "提醒与消息" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
-    workspace: { title: "通用", subtitle: "工作空间名称、图标与简介" },
-    import: { title: "导入", subtitle: "从 Markdown 导入笔记" },
+    workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
+
     storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
     attachments: { title: "附件管理", subtitle: "所有已上传的文件" },
@@ -230,20 +245,36 @@ export function SettingsDialog({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="搜索设置"
+                autoFocus
                 className="h-full w-full bg-transparent text-[13px] outline-none placeholder:text-faint"
               />
             </div>
           </div>
 
-          <div className="mt-2 flex items-center gap-2 px-3 py-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8E8E6] text-[11px] font-semibold text-[#5F5E5B] dark:bg-[#3a3a38] dark:text-[#c9c9c6]">
-              L
+          <button
+            type="button"
+            onClick={() => setTab("profile")}
+            className={cn(
+              "mx-1 mt-2 flex w-[calc(100%-8px)] items-center gap-2 rounded-md px-2 py-2 text-left transition-colors",
+              tab === "profile" ? "bg-hover" : "hover:bg-hover",
+            )}
+          >
+            <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#E8E8E6] text-[11px] font-semibold text-[#5F5E5B] dark:bg-[#3a3a38] dark:text-[#c9c9c6]">
+              {settings.accountAvatar ? (
+                <PageIcon icon={settings.accountAvatar} size={28} />
+              ) : (
+                (settings.accountName || "本").slice(0, 1)
+              )}
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium">本地账户</p>
-              <p className="truncate text-[11px] text-faint">数据仅保存在本机</p>
-            </div>
-          </div>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">
+                {settings.accountName || "本地账户"}
+              </span>
+              <span className="block truncate text-[11px] text-faint">
+                本地优先 · 仅自己使用
+              </span>
+            </span>
+          </button>
 
           <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
             {groups.map((group) => (
@@ -263,7 +294,12 @@ export function SettingsDialog({
                     )}
                   >
                     <span className={tab === item.id ? "text-ink" : "text-faint"}>{item.icon}</span>
-                    {item.label}
+                    <span className="flex-1">{item.label}</span>
+                    {item.badge && (
+                      <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] text-faint">
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -292,6 +328,44 @@ export function SettingsDialog({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-7">
+            {tab === "profile" && (
+              <Section title="个人资料">
+                <div className="flex items-center gap-4 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => setAvatarOpen(true)}
+                    className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-line bg-surface text-[24px] text-muted transition-colors hover:border-line-strong"
+                    title="更换头像"
+                  >
+                    {settings.accountAvatar ? (
+                      <PageIcon icon={settings.accountAvatar} size={56} />
+                    ) : (
+                      (settings.accountName || "本").slice(0, 1)
+                    )}
+                  </button>
+                  <div>
+                    <p className="text-[13.5px] font-medium text-ink">头像</p>
+                    <p className="mt-0.5 text-[12px] text-faint">
+                      点击更换，支持 emoji、线性图标与上传图片
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5 border-t border-line pt-4">
+                  <Row label="显示名称" desc="只影响本机显示，不用于登录">
+                    <input
+                      value={settings.accountName}
+                      onChange={(event) =>
+                        update({ accountName: event.target.value })
+                      }
+                      className="lm-field h-8 w-[200px] px-2.5 text-[13px] outline-none"
+                    />
+                  </Row>
+                </div>
+                <p className="pt-4 text-[11.5px] leading-relaxed text-faint">
+                  当前为单账号模式。开启访问密钥后，其他人需要密钥才能打开这个实例。
+                </p>
+              </Section>
+            )}
             {tab === "prefs" && (
               <>
                 <Section title="外观">
@@ -633,7 +707,15 @@ export function SettingsDialog({
                     <BackupPanel />
                   </Row>
                 </Section>
-              </>
+              <Section title="导入">
+                  <Row
+                    label="Markdown 文件"
+                    desc="支持 .md / .markdown / .txt，标题取文件名"
+                  >
+                    <ImportMarkdown onDone={onClose} />
+                  </Row>
+                </Section>
+</>
             )}
 
             {tab === "storage" && (
@@ -642,38 +724,6 @@ export function SettingsDialog({
                 </Section>
             )}
 
-            {tab === "import" && (
-<Section title="导入">
-                  <Row
-                    label="Markdown 文件"
-                    desc="支持 .md / .markdown / .txt，标题取文件名"
-                  >
-                    <ImportMarkdown onDone={onClose} />
-                  </Row>
-                </Section>
-            )}
-
-            {tab === "attachments" && (
-              <Section title="已上传的文件">
-                <AttachmentsPanel />
-              </Section>
-            )}
-
-            {tab === "notifications" && (
-              <Section title="提醒方式">
-                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
-                  桌面通知与邮件提醒尚未接入，后续会在这里配置提醒方式。
-                </p>
-              </Section>
-            )}
-
-            {tab === "ai" && (
-              <Section title="模型与写作辅助">
-                <p className="pt-4 text-[12.5px] leading-relaxed text-faint">
-                  AI 能力预留位，后续会在这里配置模型与写作辅助。
-                </p>
-              </Section>
-            )}
             {tab === "shares" && (
 <Section title="分享链接">
                   <Row
@@ -834,6 +884,11 @@ export function SettingsDialog({
               </>
             )}
           </div>
+          <IconPicker
+            open={avatarOpen}
+            onClose={() => setAvatarOpen(false)}
+            onChange={(avatar) => update({ accountAvatar: avatar })}
+          />
         </div>
       </div>
     </div>

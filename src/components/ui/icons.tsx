@@ -6,6 +6,7 @@ import {
   IconAlignCenter,
   IconAlignLeft,
   IconAlignRight,
+  IconArchive,
   IconArrowDown,
   IconArrowLeft,
   IconArrowRight,
@@ -61,6 +62,7 @@ import {
   IconTypography,
   IconUnderline,
   IconUpload,
+  IconUser,
   IconX,
   type TablerIcon,
 } from "@tabler/icons-react";
@@ -117,6 +119,8 @@ export const ArrowRight = icon(IconArrowRight);
 export const ArrowUpRight = icon(IconArrowUpRight);
 export const Clock = icon(IconClock);
 export const ArrowDown = icon(IconArrowDown);
+export const Archive = icon(IconArchive);
+export const User = icon(IconUser);
 export const GripVertical = icon(IconGripVertical);
 export const DotsSixVertical = GripVertical;
 export const RotateCcw = icon(IconRotateClockwise);

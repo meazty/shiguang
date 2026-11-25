@@ -37,6 +37,8 @@ export type Settings = {
   autoTimezone: boolean;
   timezone: string;
   enterNewline: boolean;
+  accountName: string;
+  accountAvatar: string | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -65,6 +67,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoTimezone: true,
   timezone: "Asia/Shanghai",
   enterNewline: false,
+  accountName: "本地账户",
+  accountAvatar: null,
 };
 
 const KEY = "lumen-settings";
