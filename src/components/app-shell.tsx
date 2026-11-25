@@ -101,7 +101,7 @@ export function AppShell({
           pages={pages}
           dbPath={dbPath}
           width={sidebarWidth}
-          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenPalette={openPalette}
         />
         {!sidebarHidden && (
           <>

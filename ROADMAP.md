@@ -477,3 +477,9 @@
 - Sidebar 改为 `memo`，`onOpenPalette` 用 `useCallback` 固定引用，切换时跳过整棵侧栏的 React 协调。
 - 隐藏方式改为 `display: none`，隐藏时不再参与布局与绘制；组件仍常驻，不重新请求 workspaces。
 - 实测未节流隐藏约 6ms、显示约 16ms；6× CPU 节流下隐藏约 55ms（原 98ms）。
+### [x] 71. 侧边栏隐藏卡顿真正根因
+
+- 上一轮 `memo(Sidebar)` 实际未生效：桌面调用仍传 `onOpenPalette={() => ...}`，每次渲染都是新函数，浅比较必然失败。
+- 改为稳定的 `useCallback` 引用后，切换时整棵 Sidebar 才真正跳过 React 协调。
+- 隐藏采用 `display:none`，Sidebar 保持挂载不重新请求数据。
+- 6× CPU 节流实测：隐藏 98ms → 33–39ms；封面页同样从约 84ms 降至 33ms。
