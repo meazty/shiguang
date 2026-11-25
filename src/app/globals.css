@@ -1931,3 +1931,15 @@ html[data-show-brand="0"] .home-brand {
 .sidebar-row.drop-inside {
   box-shadow: inset 0 0 0 2px var(--lm-accent);
 }
+/* ------------------------------- review ---------------------------------- */
+
+.lm-review-checkbox {
+  display: block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid var(--lm-border-strong);
+  border-radius: calc(var(--lm-radius-control) * 0.5);
+  background: transparent;
+}

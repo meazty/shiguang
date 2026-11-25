@@ -94,7 +94,7 @@ export default async function ReviewPage({
               href={`/p/${todo.pageId}`}
               className="flex items-start gap-2 border-b border-line py-2.5 last:border-0 hover:bg-hover"
             >
-              <span className="mt-[3px] flex h-3.5 w-3.5 shrink-0 rounded-[3px] border border-line-strong" />
+              <span className="lm-review-checkbox" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px]">{todo.text}</span>
                 <span className="mt-0.5 block truncate text-[11px] text-faint">
