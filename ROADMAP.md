@@ -398,3 +398,9 @@
 - 表格/工具栏激活态统一为 accent-soft 背景 + accent 色。
 - 块菜单宽度 210、内边距 6、网格 28px；工具栏子菜单 30px/12.5px。
 - 分隔线统一 16px 高、4px 边距。
+### [x] 57. 代码块语言选择与 AI 划词菜单
+
+- 代码块右上角语言标签改为可交互下拉，支持 纯文本/JS/TS/JSX/TSX/Java/Python/Go/Rust/CSS/HTML/JSON/Shell/SQL/YAML/Markdown，修改后写回 block props 并保存。
+- 代码块左内边距 58→38px，行号槽 30→24px、左偏移 14→8px，行号与代码间距收紧。
+- 代码工具条套统一浮层：popover 圆角、统一阴影、28px 按钮、16px 图标、accent-soft 激活态。
+- 选中文字工具栏新增 AI 按钮与下拉：续写/润色/翻译/总结/提取待办；复用 AIActionDialog，选区文本优先。

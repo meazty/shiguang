@@ -6,6 +6,7 @@ import {
   Bold,
   CheckSquare,
   ChevronRight,
+  FileText,
   Code2,
   Heading1,
   Heading2,
@@ -17,16 +18,27 @@ import {
   ListBullet,
   ListNumbers,
   MessageSquare,
+  Language,
   Palette,
   Quotes,
+  Sparkles,
   Strikethrough,
   TextT,
   Underline,
 } from "@/components/ui/icons";
+import type { AIActionKind } from "@/components/editor/ai-action-dialog";
 import { cn } from "@/lib/utils";
 
 type StyleKey = "bold" | "italic" | "underline" | "strike" | "code";
-type MenuKind = "block" | "color" | "link" | null;
+type MenuKind = "block" | "color" | "link" | "ai" | null;
+
+const AI_ACTIONS: { kind: AIActionKind; label: string; icon: React.ReactNode }[] = [
+  { kind: "continue", label: "续写", icon: <Sparkles size={15} /> },
+  { kind: "polish", label: "润色", icon: <TextT size={15} /> },
+  { kind: "translate", label: "翻译", icon: <Language size={15} /> },
+  { kind: "summary", label: "总结", icon: <FileText size={15} /> },
+  { kind: "todos", label: "提取待办", icon: <CheckSquare size={15} /> },
+];
 
 const STYLES: {
   key: StyleKey;
@@ -116,6 +128,17 @@ export function LumenFormattingToolbar() {
     editor.addStyles({ [kind]: color } as never);
     editor.focus();
     setMenu(null);
+  }
+
+  function runAI(kind: AIActionKind, label: string) {
+    const text = editor.getSelectedText();
+    window.dispatchEvent(
+      new CustomEvent("lumen:ai-action", {
+        detail: { kind, label, text },
+      }),
+    );
+    setMenu(null);
+    editor.focus();
   }
 
   function clearFormatting() {
@@ -222,6 +245,41 @@ export function LumenFormattingToolbar() {
       >
         Tx
       </button>
+      <span className="lm-tb-sep" />
+      <div className="relative">
+        <button
+          type="button"
+          className={cn("lm-tb-btn", menu === "ai" && "is-active")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setMenu((value) => (value === "ai" ? null : "ai"))}
+          title="AI 写作"
+          aria-label="AI 写作"
+        >
+          <Sparkles size={15} />
+        </button>
+        {menu === "ai" && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+            <div
+              className="lm-toolbar-menu"
+              style={{ left: "auto", right: 0, width: 196 }}
+            >
+              <p className="lm-toolbar-menu-label">AI</p>
+              {AI_ACTIONS.map((action) => (
+                <button
+                  key={action.kind}
+                  type="button"
+                  className="lm-toolbar-menu-item"
+                  onClick={() => runAI(action.kind, action.label)}
+                >
+                  {action.icon}
+                  <span className="flex-1 text-left">{action.label}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
       <button
         type="button"
         className="lm-tb-btn"

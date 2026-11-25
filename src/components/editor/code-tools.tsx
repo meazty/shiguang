@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { BlockNoteEditor } from "@blocknote/core";
 import { Check, Copy } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +14,29 @@ type BlockBox = {
   lineHeight: number;
   lines: number;
   language: string;
+  languageRaw: string;
 };
 
 const WRAP_KEY = "lumen-code-wrap";
+
+const LANGUAGE_OPTIONS: Array<[string, string]> = [
+  ["text", "纯文本"],
+  ["javascript", "JavaScript"],
+  ["typescript", "TypeScript"],
+  ["jsx", "JSX"],
+  ["tsx", "TSX"],
+  ["java", "Java"],
+  ["python", "Python"],
+  ["go", "Go"],
+  ["rust", "Rust"],
+  ["css", "CSS"],
+  ["html", "HTML"],
+  ["json", "JSON"],
+  ["bash", "Shell"],
+  ["sql", "SQL"],
+  ["yaml", "YAML"],
+  ["markdown", "Markdown"],
+];
 
 /** Small, human labels for the languages BlockNote records on the block. */
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -56,9 +77,13 @@ const LANGUAGE_LABELS: Record<string, string> = {
 export function CodeBlockTools({
   containerRef,
   readOnly = false,
+  editor,
+  onEdit,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   readOnly?: boolean;
+  editor?: BlockNoteEditor<any, any, any>;
+  onEdit?: () => void;
 }) {
   const [boxes, setBoxes] = useState<BlockBox[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -96,7 +121,8 @@ export function CodeBlockTools({
         paddingTop: parseFloat(styles.paddingTop) || 0,
         lineHeight: parseFloat(getComputedStyle(lineSource).lineHeight) || 21,
         lines: Math.max(1, text.replace(/\n+$/, "").split("\n").length),
-        language: LANGUAGE_LABELS[language] ?? language,
+        language: (LANGUAGE_LABELS[language] ?? language) || "纯文本",
+        languageRaw: language || "text",
       };
     });
     setBoxes(next.filter((box) => box.id));
@@ -193,7 +219,7 @@ export function CodeBlockTools({
             className="lm-code-gutter"
             style={{
               top: box.top + box.paddingTop,
-              left: box.left + 14,
+              left: box.left + 8,
               lineHeight: `${box.lineHeight}px`,
             }}
             aria-hidden="true"
@@ -230,7 +256,27 @@ export function CodeBlockTools({
                 </button>
               </div>
             )}
-            <span className="lm-code-lang">{box.language || "纯文本"}</span>
+            {readOnly || !editor ? (
+              <span className="lm-code-lang">{box.language || "纯文本"}</span>
+            ) : (
+              <select
+                className="lm-code-lang"
+                value={box.languageRaw}
+                onChange={(event) => {
+                  editor.updateBlock(box.id, {
+                    props: { language: event.target.value },
+                  });
+                  onEdit?.();
+                }}
+                title="代码语言"
+              >
+                {LANGUAGE_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
       ))}

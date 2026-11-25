@@ -373,6 +373,24 @@ export function PageView({ data }: { data: PageViewData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const onAI = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          kind: AIActionKind;
+          label: string;
+          text?: string;
+        }>
+      ).detail;
+      if (!detail?.kind) return;
+      setAISelectedText(detail.text ?? "");
+      setAIBlockId(editor.getTextCursorPosition().block.id);
+      setAIAction({ kind: detail.kind, label: detail.label });
+    };
+    window.addEventListener("lumen:ai-action", onAI);
+    return () => window.removeEventListener("lumen:ai-action", onAI);
+  }, [editor]);
+
   async function uploadBlockFile(file: File) {
     const blockId = fileBlockRef.current;
     if (!blockId) return;
@@ -1314,7 +1332,16 @@ export function PageView({ data }: { data: PageViewData }) {
               void saveDoc();
             }}
           />
-          <CodeBlockTools containerRef={editorWrapRef} />
+          <CodeBlockTools
+            editor={editor}
+            containerRef={editorWrapRef}
+            onEdit={() => {
+              userEdited.current = true;
+              setStatus("dirty");
+              repaintCodeHighlight(editor);
+              void saveDoc();
+            }}
+          />
           <TableTools
             editor={editor}
             containerRef={editorWrapRef}

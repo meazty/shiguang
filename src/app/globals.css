@@ -1209,7 +1209,7 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   background: #f7f6f3;
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-sm);
-  padding: 14px 18px 14px 58px;
+  padding: 14px 18px 14px 38px;
   margin-block: 6px;
   color: #37352f;
   box-shadow: 0 1px 2px rgba(15, 15, 15, 0.03);
@@ -1252,8 +1252,8 @@ html[data-code-wrap] .lumen-editor .bn-block-content[data-content-type="codeBloc
   z-index: 5;
   display: flex;
   flex-direction: column;
-  width: 30px;
-  padding-right: 6px;
+  width: 24px;
+  padding-right: 4px;
   text-align: right;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -2028,4 +2028,48 @@ html[data-show-brand="0"] .home-brand {
 .lm-toolbar-menu-item {
   height: 30px;
   font-size: 12.5px;
+}
+/* ------------------------------- code tools ------------------------------ */
+
+.lm-code-tools {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+}
+
+.lm-code-tool {
+  height: 28px;
+  border-radius: var(--lm-radius-control);
+  font-size: 11.5px;
+}
+
+.lm-code-tool.is-active {
+  background: var(--lm-accent-soft);
+  color: var(--lm-accent);
+}
+
+.lm-code-lang {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-control);
+  background: var(--lm-bg);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--lm-fg-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.lm-toolbar-menu-label {
+  padding: 6px 8px 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--lm-fg-faint);
 }
