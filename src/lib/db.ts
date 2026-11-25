@@ -113,6 +113,13 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 CREATE INDEX IF NOT EXISTS idx_pages_parent ON pages(parent_id, position);
 
+CREATE VIRTUAL TABLE IF NOT EXISTS page_fts USING fts5(
+  page_id UNINDEXED,
+  title,
+  body,
+  tokenize = 'trigram'
+);
+
 CREATE TABLE IF NOT EXISTS page_docs (
   page_id    TEXT PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
   doc        TEXT NOT NULL,

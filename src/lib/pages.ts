@@ -287,6 +287,7 @@ export function saveDoc(pageId: string, docJson: string): void {
   ).run(pageId, docJson, now);
   db.prepare("UPDATE pages SET updated_at = ? WHERE id = ?").run(now, pageId);
   rebuildLinks(pageId, docJson);
+  syncSearchIndex(pageId);
   maybeSnapshot(pageId, docJson);
 }
 
@@ -685,20 +686,125 @@ function buildSnippet(text: string, query: string, radius = 40): string | null {
   return `${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
 }
 
+function searchableText(raw: unknown): string {
+  if (typeof raw !== "string" || !raw) return "";
+  try {
+    return docText(JSON.parse(raw));
+  } catch {
+    return "";
+  }
+}
+
+export function syncSearchIndex(pageId: string): void {
+  const db = getDb();
+  try {
+    db.prepare("DELETE FROM page_fts WHERE page_id = ?").run(pageId);
+    const row = db
+      .prepare(
+        `SELECT p.title, d.doc AS doc_json FROM pages p
+         LEFT JOIN page_docs d ON d.page_id = p.id
+         WHERE p.id = ?`,
+      )
+      .get(pageId) as { title?: string; doc_json?: string } | undefined;
+    if (!row) return;
+    db.prepare(
+      "INSERT INTO page_fts (page_id, title, body) VALUES (?, ?, ?)",
+    ).run(pageId, row.title ?? "", searchableText(row.doc_json));
+  } catch {
+    /* FTS is an optimization; search still falls back to LIKE. */
+  }
+}
+
+export function rebuildSearchIndex(): void {
+  const db = getDb();
+  try {
+    db.exec("DELETE FROM page_fts");
+    const rows = db
+      .prepare(
+        `SELECT p.id, p.title, d.doc AS doc_json FROM pages p
+         LEFT JOIN page_docs d ON d.page_id = p.id`,
+      )
+      .all() as Array<{ id: string; title?: string; doc_json?: string }>;
+    const insert = db.prepare(
+      "INSERT INTO page_fts (page_id, title, body) VALUES (?, ?, ?)",
+    );
+    for (const row of rows) {
+      insert.run(row.id, row.title ?? "", searchableText(row.doc_json));
+    }
+  } catch {
+    /* ignore unavailable FTS builds */
+  }
+}
+
+function ensureSearchIndex(): void {
+  try {
+    const db = getDb();
+    const version = db
+      .prepare("SELECT value FROM meta WHERE key = 'fts_index_version'")
+      .get() as { value?: string } | undefined;
+    if (version?.value !== "2") {
+      rebuildSearchIndex();
+      db.prepare(
+        "INSERT INTO meta (key, value) VALUES ('fts_index_version', '2') ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      ).run();
+      return;
+    }
+    const pages = Number(
+      (db.prepare("SELECT COUNT(*) AS count FROM pages").get() as { count?: number })
+        .count ?? 0,
+    );
+    const indexed = Number(
+      (
+        db.prepare("SELECT COUNT(*) AS count FROM page_fts").get() as {
+          count?: number;
+        }
+      ).count ?? 0,
+    );
+    if (pages !== indexed) rebuildSearchIndex();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function searchPages(query: string, limit = 30): SearchHit[] {
   const q = query.trim();
   if (!q) {
     return listRecentPages(limit).map((page) => ({ ...page, snippet: null }));
   }
-  const like = `%${q}%`;
-  const rows = getDb()
-    .prepare(
-      `SELECT p.*, d.doc AS doc_json FROM pages p
-       LEFT JOIN page_docs d ON d.page_id = p.id
-       WHERE p.archived_at IS NULL AND (p.title LIKE ? OR d.doc LIKE ?)
-       ORDER BY p.updated_at DESC LIMIT ?`,
-    )
-    .all(like, like, limit) as DbRow[];
+
+  ensureSearchIndex();
+
+  let rows: DbRow[] = [];
+  if (q.length >= 3) {
+    try {
+      const phrase = `"${q.replace(/"/g, '""')}"`;
+      rows = getDb()
+        .prepare(
+          `SELECT p.*, d.doc AS doc_json, bm25(page_fts) AS rank
+           FROM page_fts
+           JOIN pages p ON p.id = page_fts.page_id
+           LEFT JOIN page_docs d ON d.page_id = p.id
+           WHERE page_fts MATCH ? AND p.archived_at IS NULL
+           ORDER BY rank ASC, p.updated_at DESC LIMIT ?`,
+        )
+        .all(phrase, limit) as DbRow[];
+    } catch {
+      rows = [];
+    }
+  }
+
+  if (rows.length === 0) {
+    const like = `%${q}%`;
+    rows = getDb()
+      .prepare(
+        `SELECT p.*, d.doc AS doc_json FROM pages p
+         LEFT JOIN page_docs d ON d.page_id = p.id
+         WHERE p.archived_at IS NULL
+           AND (p.title LIKE ? OR d.doc LIKE ? OR p.tags LIKE ?)
+         ORDER BY p.updated_at DESC LIMIT ?`,
+      )
+      .all(like, like, like, limit) as DbRow[];
+  }
 
   return rows.map((row) => {
     const page = asPage(row);
