@@ -17,7 +17,12 @@ function greeting() {
   return "晚上好";
 }
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tag?: string }>;
+}) {
+  const params = await searchParams;
   const app = readAppIdentity();
   const pages = listPages();
   const today = new Date().toLocaleDateString("zh-CN", {
@@ -71,6 +76,6 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <HomeTabs pages={pages} />    </div>
+      <HomeTabs pages={pages} initialTag={params.tag ?? null} />    </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -131,6 +132,7 @@ export function SettingsDialog({
   onClose: () => void;
   dbPath: string;
 }) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("prefs");
   const confirm = useConfirm();
   const [query, setQuery] = useState("");

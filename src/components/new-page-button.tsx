@@ -6,8 +6,17 @@ import { Plus } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 import { PAGE_TEMPLATES, templateBlocks, type PageTemplate } from "@/lib/templates";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
+import { cn } from "@/lib/utils";
 
-export function NewPageButton({ parentId = null }: { parentId?: string | null }) {
+export function NewPageButton({
+  parentId = null,
+  className,
+  iconSize = 14,
+}: {
+  parentId?: string | null;
+  className?: string;
+  iconSize?: number;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -41,9 +50,13 @@ export function NewPageButton({ parentId = null }: { parentId?: string | null })
       <button
         onClick={() => setOpen(true)}
         disabled={busy}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(35,131,226,0.35)] transition-opacity hover:opacity-90 disabled:opacity-50"
+        className={cn(
+          "inline-flex items-center gap-1.5",
+          className ??
+            "h-8 rounded-md bg-accent px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(35,131,226,0.35)] transition-opacity hover:opacity-90 disabled:opacity-50",
+        )}
       >
-        <Plus size={14} />
+        <Plus size={iconSize} />
         新建页面
       </button>
 

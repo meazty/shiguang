@@ -27,6 +27,7 @@ import { NotificationCenter } from "@/components/notifications";
 import { PageIcon } from "@/components/page-icon";
 import { PagePicker } from "@/components/page/pickers";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NewPageButton } from "@/components/new-page-button";
 import type { Page } from "@/lib/types";
 import { loadSettings } from "@/lib/settings";
 import {
@@ -84,6 +85,13 @@ function SidebarComponent({
     [pages, activeId],
   );
   const tree = useMemo(() => buildTree(scopedPages), [scopedPages]);
+  const sidebarTags = useMemo(
+    () =>
+      Array.from(
+        new Set(scopedPages.flatMap((page) => page.tags ?? [])),
+      ).sort((a, b) => a.localeCompare(b, "zh-CN")),
+    [scopedPages],
+  );
   const favorites = useMemo(
     () => scopedPages.filter((page) => page.pinned).slice(0, 6),
     [scopedPages],
@@ -669,6 +677,24 @@ function SidebarComponent({
         </div>
       )}
 
+      {sidebarTags.length > 0 && (
+        <div className="mt-3 px-2">
+          <p className="px-2 pb-1 text-[11px] font-medium text-faint">标签</p>
+          <div className="flex flex-wrap gap-1 px-1">
+            {sidebarTags.slice(0, 8).map((tag) => (
+              <Link
+                key={tag}
+                href={`/?tag=${encodeURIComponent(tag)}`}
+                onClick={onNavigate}
+                className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-faint transition-colors hover:border-accent hover:text-accent"
+              >
+                #{tag}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mt-3 flex items-center justify-between px-3 pb-1">
         <span className="text-[11px] font-medium text-faint">页面</span>
         <div className="flex items-center gap-0.5">
@@ -685,25 +711,20 @@ function SidebarComponent({
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {tree.length === 0 ? (
-          <button
-            onClick={() => createPage(null)}
-            className="mt-1 w-full rounded-md border border-dashed border-line-strong px-3 py-6 text-[12.5px] text-faint transition-colors hover:border-accent hover:text-accent"
-          >
-            新建第一篇笔记
-          </button>
+          <NewPageButton
+            iconSize={16}
+            className="mt-1 w-full justify-center rounded-md border border-dashed border-line-strong px-3 py-6 text-[12.5px] text-faint transition-colors hover:border-accent hover:text-accent"
+          />
         ) : (
           tree.map((node) => renderNode(node, 0))
         )}
       </nav>
 
       <div className="flex items-center justify-between border-t border-line px-2.5 py-2">
-        <button
-          onClick={() => createPage(null)}
-          className="flex h-7 items-center gap-1.5 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
-        >
-          <Plus size={17} />
-          新建页面
-        </button>
+        <NewPageButton
+          iconSize={17}
+          className="h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+        />
         <ThemeToggle />
       </div>
 

@@ -627,3 +627,17 @@
 - Settings 新增 `accent`（蓝/苔绿/琥珀/玫瑰/紫灰）与 `paper`（纸白/米白/雾灰）。
 - applySettings 写入 `html[data-accent]` / `html[data-paper]`，深浅色各有对应色板。
 - 偏好页新增强调色圆点与纸面选择；实测 moss 强调色即时生效。
+### [x] 99. 侧栏模板新建入口
+
+- NewPageButton 支持 className/iconSize，侧栏底部与空状态改用它。
+- 侧栏新建现在也先选模板，和首页一致；树节点内的 + 仍保留快速空白子页。
+
+### [x] 100. 侧栏标签入口
+
+- 侧栏「收藏」下方新增标签区，展示当前工作空间前 8 个标签。
+- 点击标签跳转 `/?tag=...`，首页 HomeTabs 以 URL tag 作为初始筛选。
+
+### [x] 101. 回收站批量清空
+
+- 新增 `DELETE /api/pages/trash` 与 `purgeAllArchived()`：循环清理归档叶子页，保留仍有未删除子页的条目。
+- 设置 → 页面回收 → 已删除页面新增「清空」按钮，统一危险确认框。

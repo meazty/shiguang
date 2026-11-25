@@ -25,9 +25,15 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "notes", label: "笔记", icon: <FileText size={16} /> },
 ];
 
-export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
+export function HomeTabs({
+  pages,
+  initialTag = null,
+}: {
+  pages: HomePageItem[];
+  initialTag?: string | null;
+}) {
   const [tab, setTab] = useState<Tab>("recent");
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(initialTag);
 
   const groups = useMemo(() => {
     const sorted = [...pages].sort(
