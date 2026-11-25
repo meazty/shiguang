@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createPage, listArchivedPages, listPages } from "@/lib/pages";
+import { createPage, listArchivedPages, listPages, saveDoc } from "@/lib/pages";
 import { getDefaultWorkspace } from "@/lib/workspaces";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     parentId?: string | null;
     icon?: string | null;
     workspaceId?: string | null;
+    doc?: unknown;
   };
   const page = createPage({
     title: body.title ?? "",
@@ -26,5 +27,8 @@ export async function POST(request: Request) {
     icon: body.icon ?? null,
     workspaceId: body.workspaceId ?? getDefaultWorkspace().id,
   });
+  if (Array.isArray(body.doc)) {
+    saveDoc(page.id, JSON.stringify(body.doc));
+  }
   return NextResponse.json({ page }, { status: 201 });
 }
