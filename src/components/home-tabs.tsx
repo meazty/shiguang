@@ -94,14 +94,14 @@ export function HomeTabs({
 
   return (
     <section className="mt-11">
-      <div className="flex items-center gap-1 border-b border-line">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((item) => (
           <button
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
             className={cn(
-              "-mb-px flex items-center gap-2 border-b-2 px-3 pb-2.5 text-[13.5px] transition-colors",
+              "-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 text-[13.5px] transition-colors",
               tab === item.key
                 ? "border-ink font-medium text-ink"
                 : "border-transparent text-faint hover:text-muted",

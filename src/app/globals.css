@@ -2510,3 +2510,8 @@ html.dark[data-paper="cool"] {
   --lm-border: #30373d;
   --lm-border-strong: #404a52;
 }
+@media (max-width: 767px) {
+  .sidebar-edge-tab {
+    display: none;
+  }
+}
