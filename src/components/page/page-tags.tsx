@@ -34,7 +34,7 @@ export function PageTags({
   }
 
   return (
-    <div className="mt-3 flex min-h-6 flex-wrap items-center gap-1.5">
+    <div className="page-tags mt-3 flex min-h-6 flex-wrap items-center gap-1.5">
       {tags.map((tag) => (
         <span
           key={tag}

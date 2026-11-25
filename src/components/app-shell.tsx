@@ -137,8 +137,8 @@ export function AppShell({
         </div>
       )}
 
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
+      <main className="app-main relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="app-mobile-bar flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
           <button
             className="ghost-btn"
             onClick={() => setMobileNav(true)}
@@ -148,7 +148,7 @@ export function AppShell({
           </button>
           <span className="text-sm font-medium">拾光</span>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="app-content min-h-0 flex-1 overflow-y-auto">{children}</div>
       </main>
 
       <button

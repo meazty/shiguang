@@ -810,6 +810,30 @@ export function PageView({ data }: { data: PageViewData }) {
     setAIAction(null);
     editor.focus();
   }
+  function printPage() {
+    setMoreOpen(false);
+    setMoreQuery("");
+    const details = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>(".page-shell details"),
+    );
+    const previous = details.map((item) => item.open);
+    details.forEach((item) => {
+      item.open = true;
+    });
+    const previousTitle = document.title;
+    document.title = title.trim() || "未命名";
+    const restore = () => {
+      details.forEach((item, index) => {
+        item.open = previous[index] ?? false;
+      });
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    setTimeout(restore, 1500);
+  }
+
   const pageMenu = [
     {
       icon: <Star size={20} />,
@@ -866,6 +890,12 @@ export function PageView({ data }: { data: PageViewData }) {
       meta: ".md",
       separatorBefore: true,
       onClick: onExportMarkdown,
+    },
+    {
+      icon: <FileText size={20} />,
+      label: "打印 / PDF",
+      meta: "Ctrl+P",
+      onClick: printPage,
     },
     {
       icon: <LinkSimple size={20} />,
@@ -1431,7 +1461,7 @@ export function PageView({ data }: { data: PageViewData }) {
         </div>
 
         {backlinks.length > 0 && (
-          <div className="mt-14 border-t border-line pt-5">
+          <div className="page-backlinks mt-14 border-t border-line pt-5">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
                 反向链接

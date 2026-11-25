@@ -2569,3 +2569,78 @@ html.dark[data-paper="cool"] {
 .lm-menu:hover::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--lm-fg-faint) 55%, transparent);
 }
+/* -------------------------------- printing ------------------------------- */
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .h-dvh {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .sidebar-shell,
+  .sidebar-edge-tab,
+  .app-mobile-bar,
+  .app-content header,
+  .page-backlinks,
+  .page-tags,
+  .lm-find,
+  .lm-image-tools,
+  .lm-code-tools,
+  .lm-table-tools,
+  .lm-popover,
+  .bn-side-menu,
+  .bn-formatting-toolbar,
+  .bn-drag-handle,
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  .app-main,
+  .app-content {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .page-shell {
+    max-width: 180mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  .page-shell .bn-editor {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  pre,
+  table,
+  img,
+  blockquote {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+}
