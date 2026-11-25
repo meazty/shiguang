@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash } from "@/components/ui/icons";
 import { relativeTime } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm";
 
 type Candidate = {
   id: string;
@@ -13,6 +14,7 @@ type Candidate = {
 
 export function PageCleanup() {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pages, setPages] = useState<Candidate[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -45,9 +47,11 @@ export function PageCleanup() {
 
   async function clean() {
     if (pages.length === 0) return;
-    const ok = window.confirm(
-      `将 ${pages.length} 个空白页面移入回收站？之后仍可在回收站恢复。`,
-    );
+    const ok = await confirm({
+      title: "清理空白页面",
+      description: `将 ${pages.length} 个空白页面移入回收站？之后仍可在回收站恢复。`,
+      confirmLabel: "移入回收站",
+    });
     if (!ok) return;
     setBusy(true);
     setError(null);

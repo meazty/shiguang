@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   archivePage,
-  deletePage,
   getPage,
   isDescendantOf,
+  purgePage,
   unarchivePage,
   updatePage,
 } from "@/lib/pages";
@@ -45,6 +45,6 @@ export async function PATCH(request: Request, { params }: Params) {
 
 export async function DELETE(_request: Request, { params }: Params) {
   const { pageId } = await params;
-  deletePage(pageId);
+  purgePage(pageId);
   return NextResponse.json({ ok: true });
 }

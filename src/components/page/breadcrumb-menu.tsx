@@ -76,7 +76,7 @@ export function BreadcrumbMenu({
           onMouseLeave={later}
         >
           <p className="lm-popover-heading max-w-full truncate">
-            同级页面 · {parent.title.trim() || "未命名"}
+            {parent.title.trim() || "未命名"}
           </p>
           <div className="max-h-[260px] overflow-y-auto">
             {children.length === 0 && (

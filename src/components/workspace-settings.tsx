@@ -11,8 +11,10 @@ import {
 } from "@/lib/active-workspace";
 import type { Workspace } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm";
 
 export function WorkspaceSettings() {
+  const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -92,13 +94,13 @@ export function WorkspaceSettings() {
 
   async function remove(id: string, name: string) {
     if (workspaces.length <= 1) return;
-    if (
-      !window.confirm(
-        `删除工作空间「${name}」？空间内的页面也会一并删除，且无法恢复。`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: "删除工作空间",
+      description: `删除「${name}」？空间内的页面也会一并删除，且无法恢复。`,
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const response = await fetch(

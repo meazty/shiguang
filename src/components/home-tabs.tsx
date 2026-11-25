@@ -17,9 +17,9 @@ export type HomePageItem = {
 type Tab = "recent" | "favorites" | "notes";
 
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
-  { key: "recent", label: "最近更新", icon: <Clock size={14} /> },
-  { key: "favorites", label: "收藏", icon: <Star size={14} /> },
-  { key: "notes", label: "笔记", icon: <FileText size={14} /> },
+  { key: "recent", label: "最近更新", icon: <Clock size={16} /> },
+  { key: "favorites", label: "收藏", icon: <Star size={16} /> },
+  { key: "notes", label: "笔记", icon: <FileText size={16} /> },
 ];
 
 export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
@@ -58,7 +58,7 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
             type="button"
             onClick={() => setTab(item.key)}
             className={cn(
-              "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
+              "-mb-px flex items-center gap-2 border-b-2 px-3 pb-2.5 text-[13.5px] transition-colors",
               tab === item.key
                 ? "border-ink font-medium text-ink"
                 : "border-transparent text-faint hover:text-muted",
@@ -75,7 +75,7 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
             {item.label}
             <span
               className={cn(
-                "min-w-[16px] rounded-full px-1 py-0.5 text-center text-[10px] tabular-nums",
+                "min-w-[18px] rounded-full px-1 py-0.5 text-center text-[10.5px] tabular-nums",
                 tab === item.key
                   ? "bg-surface text-muted"
                   : "bg-surface/70 text-faint",

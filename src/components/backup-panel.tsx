@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowCounterClockwise, History } from "@/components/ui/icons";
+import { useConfirm } from "@/components/ui/confirm";
 
 type Backup = { name: string; size: number; createdAt: string };
 
@@ -12,6 +13,7 @@ function formatSize(bytes: number): string {
 }
 
 export function BackupPanel() {
+  const confirm = useConfirm();
   const [backups, setBackups] = useState<Backup[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -48,9 +50,12 @@ export function BackupPanel() {
 
   async function restore(name: string) {
     const label = name.replace(/^shiguang-/, "").replace(/\.db$/, "");
-    if (!window.confirm(`用 ${label} 的快照覆盖当前数据？当前状态会先另存一份。`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: "恢复备份",
+      description: `用 ${label} 的快照覆盖当前数据？当前状态会先另存一份。`,
+      confirmLabel: "恢复",
+    });
+    if (!ok) return;
     setBusy(true);
     setMessage(null);
     try {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Toggle } from "@/components/ui/controls";
+import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 
 type AIConfig = {
@@ -12,6 +13,7 @@ type AIConfig = {
 };
 
 export function AISettings() {
+  const confirm = useConfirm();
   const [config, setConfig] = useState<AIConfig>({
     enabled: false,
     baseUrl: "https://api.openai.com/v1",
@@ -113,7 +115,13 @@ export function AISettings() {
   }
 
   async function clear() {
-    if (!window.confirm("清除已保存的 AI 配置？")) return;
+    const ok = await confirm({
+      title: "清除 AI 配置",
+      description: "清除已保存的 API 地址、模型与密钥？",
+      confirmLabel: "清除",
+      danger: true,
+    });
+    if (!ok) return;
     await fetch("/api/ai/config", { method: "DELETE" });
     setConfig({
       enabled: false,

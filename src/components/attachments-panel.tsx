@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Copy, FileText, Link2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm";
 
 type Kind = "image" | "video" | "audio" | "document" | "archive" | "other";
 type Attachment = {
@@ -48,6 +49,7 @@ function formatSize(bytes: number): string {
 }
 
 export function AttachmentsPanel() {
+  const confirm = useConfirm();
   const [items, setItems] = useState<Attachment[] | null>(null);
   const [source, setSource] = useState<"local" | "s3">("local");
   const [copied, setCopied] = useState<string | null>(null);
@@ -198,7 +200,13 @@ export function AttachmentsPanel() {
             <button
               type="button"
               onClick={async () => {
-                if (!window.confirm(`删除 ${item.name}？`)) return;
+                const ok = await confirm({
+                  title: "删除附件",
+                  description: `删除「${item.name}」？此操作无法撤销。`,
+                  confirmLabel: "删除",
+                  danger: true,
+                });
+                if (!ok) return;
                 await fetch(
                   `/api/attachments?key=${encodeURIComponent(item.key)}&name=${encodeURIComponent(item.name)}`,
                   { method: "DELETE" },

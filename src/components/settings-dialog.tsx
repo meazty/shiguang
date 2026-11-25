@@ -42,6 +42,7 @@ import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
 import { PageCleanup } from "@/components/page-cleanup";
+import { useConfirm } from "@/components/ui/confirm";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
@@ -131,6 +132,7 @@ export function SettingsDialog({
   dbPath: string;
 }) {
   const [tab, setTab] = useState<Tab>("prefs");
+  const confirm = useConfirm();
   const [query, setQuery] = useState("");
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [copied, setCopied] = useState(false);
@@ -211,6 +213,18 @@ export function SettingsDialog({
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ archived: false }),
     });
+    await loadTrash();
+  }
+
+  async function purge(page: Page) {
+    const ok = await confirm({
+      title: "彻底删除页面",
+      description: `「${page.title.trim() || "未命名"}」及其子页面会被永久删除，无法恢复。`,
+      confirmLabel: "彻底删除",
+      danger: true,
+    });
+    if (!ok) return;
+    await fetch(`/api/pages/${page.id}`, { method: "DELETE" });
     await loadTrash();
   }
 
@@ -983,6 +997,13 @@ export function SettingsDialog({
                           >
                             <ArrowCounterClockwise size={12} />
                             恢复
+                          </button>
+                          <button
+                            onClick={() => void purge(page)}
+                            className="inline-flex items-center gap-1 rounded-[var(--lm-radius-control)] px-2 py-1 text-[12px] text-danger transition-colors hover:bg-danger/10"
+                          >
+                            <Trash size={12} />
+                            彻底删除
                           </button>
                         </div>
                       ))}

@@ -196,6 +196,23 @@ export function deletePage(id: string): void {
   getDb().prepare("DELETE FROM pages WHERE id = ?").run(id);
 }
 
+/** Permanently remove a page and every descendant page. */
+export function purgePage(id: string): void {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `WITH RECURSIVE subtree(id) AS (
+         SELECT id FROM pages WHERE id = ?
+         UNION ALL
+         SELECT p.id FROM pages p JOIN subtree s ON p.parent_id = s.id
+       )
+       SELECT id FROM subtree`,
+    )
+    .all(id) as Array<{ id: string }>;
+  const remove = db.prepare("DELETE FROM pages WHERE id = ?");
+  for (const row of rows) remove.run(row.id);
+}
+
 export function archivePage(id: string): void {
   getDb()
     .prepare("UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?")

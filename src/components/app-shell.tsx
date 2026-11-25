@@ -8,6 +8,7 @@ import {
   Menu as MenuIcon,
 } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
 
@@ -91,7 +92,8 @@ export function AppShell({
   }
 
   return (
-    <div className="relative flex h-dvh overflow-hidden bg-canvas">
+    <ConfirmProvider>
+      <div className="relative flex h-dvh overflow-hidden bg-canvas">
       <div
         className="sidebar-shell relative hidden shrink-0 overflow-hidden md:flex"
         aria-hidden={sidebarHidden}
@@ -172,6 +174,7 @@ export function AppShell({
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
       />
-    </div>
+      </div>
+    </ConfirmProvider>
   );
 }
