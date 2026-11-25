@@ -562,3 +562,8 @@
 - 新增 `/api/export/full`：页面 Markdown、完整文档 JSON、metadata.json、附件打包为 ZIP。
 - 自带极简 ZIP 写入器，不引入原生压缩依赖。
 - 设置 → 备份新增「导出全部」；实测导出 20.9MB ZIP，可正常解压并读取 metadata。
+### [x] 87. 真正的图库缩略图
+
+- 新增 `/api/gallery/thumb/[...key]`：用 sharp 生成 320×220 WebP，落盘缓存，immutable 响应。
+- 图库列表新增 `thumbUrl`，选择器网格加载缩略图；点击仍使用原图 URL。
+- 引入 sharp 作为缩略图依赖，首次生成约 5KB/张。

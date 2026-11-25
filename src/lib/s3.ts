@@ -208,7 +208,12 @@ export async function listBuckets(config: S3Config): Promise<string[]> {
   return [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((match) => match[1]);
 }
 
-export type GalleryItem = { key: string; url: string; name: string };
+export type GalleryItem = {
+  key: string;
+  url: string;
+  thumbUrl: string;
+  name: string;
+};
 
 export async function listGallery(limit = 200): Promise<GalleryItem[]> {
   const config = resolveGallery();
@@ -225,6 +230,7 @@ export async function listGallery(limit = 200): Promise<GalleryItem[]> {
     items.push({
       key,
       url: `/api/files/gallery/${key.split("/").map(encodeURIComponent).join("/")}`,
+      thumbUrl: `/api/gallery/thumb/${key.split("/").map(encodeURIComponent).join("/")}`,
       name: key.split("/").pop() ?? key,
     });
   }

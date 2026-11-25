@@ -198,7 +198,7 @@ export function CoverPicker({
   onChange: (cover: string | null) => void;
 }) {
   const [tab, setTab] = useState<"gallery" | "library" | "upload" | "link">("gallery");
-  const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
+  const [gallery, setGallery] = useState<Array<{ url: string; name: string; thumbUrl?: string }>>([]);
   const [galleryReady, setGalleryReady] = useState(false);
   const [from, setFrom] = useState("#f7b7a3");
   const [to, setTo] = useState("#a8c8e6");
@@ -365,7 +365,7 @@ export function CoverPicker({
                   className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
                 >
                   <img
-                    src={item.url}
+                    src={item.thumbUrl ?? item.url}
                     alt={item.name}
                     loading="lazy"
                     decoding="async"
@@ -693,7 +693,7 @@ export function ImagePicker({
   onSelect: (url: string) => void;
 }) {
   const [tab, setTab] = useState<"upload" | "library">("upload");
-  const [gallery, setGallery] = useState<Array<{ url: string; name: string }>>([]);
+  const [gallery, setGallery] = useState<Array<{ url: string; name: string; thumbUrl?: string }>>([]);
   const [galleryReady, setGalleryReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -798,7 +798,7 @@ export function ImagePicker({
               className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
             >
               <img
-                src={item.url}
+                src={item.thumbUrl ?? item.url}
                 alt={item.name}
                 loading="lazy"
                 decoding="async"
