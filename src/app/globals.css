@@ -2109,10 +2109,9 @@ html[data-show-brand="0"] .home-brand {
   z-index: 60;
   top: 0;
   left: calc(100% + 6px);
-  display: grid;
-  width: 300px;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
+  display: flex;
+  width: 310px;
+  gap: 6px;
   padding: 6px;
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-popover);
@@ -2151,4 +2150,67 @@ html[data-show-brand="0"] .home-brand {
     left: 0;
     width: 260px;
   }
+}
+.lm-block-convert-col {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lm-block-convert-col + .lm-block-convert-col {
+  padding-left: 6px;
+  border-left: 1px solid var(--lm-border);
+}
+
+.lm-block-convert-col button {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px;
+  border-radius: var(--lm-radius-control);
+  font-size: 12.5px;
+  color: var(--lm-fg-muted);
+  text-align: left;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.lm-block-convert-col button:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}
+
+.lm-block-convert-col button svg {
+  width: 15px;
+  height: 15px;
+}
+.lm-toolbar-menu-cols {
+  display: flex;
+  width: 340px;
+  max-height: none;
+  gap: 6px;
+  overflow: visible;
+  padding: 6px;
+}
+
+.lm-toolbar-menu-col {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lm-toolbar-menu-col + .lm-toolbar-menu-col {
+  padding-left: 6px;
+  border-left: 1px solid var(--lm-border);
+}
+.lm-toolbar-menu-down {
+  top: calc(100% + 6px);
+  bottom: auto;
 }

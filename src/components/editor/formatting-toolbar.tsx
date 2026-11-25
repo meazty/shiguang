@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useBlockNoteEditor, useEditorState } from "@blocknote/react";
 import {
   Bold,
@@ -58,9 +58,9 @@ const BLOCK_OPTIONS = [
   { type: "heading", level: 2, label: "标题 2", icon: <Heading2 size={17} /> },
   { type: "heading", level: 3, label: "标题 3", icon: <Heading3 size={17} /> },
   { type: "heading", level: 4, label: "标题 4", icon: <Heading4 size={17} /> },
+  { type: "checkListItem", label: "待办事项", icon: <CheckSquare size={17} /> },
   { type: "bulletListItem", label: "项目符号列表", icon: <ListBullet size={17} /> },
   { type: "numberedListItem", label: "有序列表", icon: <ListNumbers size={17} /> },
-  { type: "checkListItem", label: "待办事项", icon: <CheckSquare size={17} /> },
   { type: "toggleListItem", label: "折叠列表", icon: <ChevronRight size={17} /> },
   { type: "quote", label: "引用", icon: <Quotes size={17} /> },
   { type: "codeBlock", label: "代码", icon: <Code2 size={17} /> },
@@ -83,6 +83,8 @@ const COLORS = [
 export function LumenFormattingToolbar() {
   const editor = useBlockNoteEditor();
   const [menu, setMenu] = useState<MenuKind>(null);
+  const [menuBelow, setMenuBelow] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [link, setLink] = useState("");
 
   const state = useEditorState({
@@ -128,6 +130,14 @@ export function LumenFormattingToolbar() {
     editor.addStyles({ [kind]: color } as never);
     editor.focus();
     setMenu(null);
+  }
+
+  function toggleMenu(value: Exclude<MenuKind, null>) {
+    const next = menu === value ? null : value;
+    if (next) {
+      setMenuBelow((toolbarRef.current?.getBoundingClientRect().top ?? 0) < 280);
+    }
+    setMenu(next);
   }
 
   function runAI(kind: AIActionKind, label: string) {
@@ -177,13 +187,18 @@ export function LumenFormattingToolbar() {
         "文本";
 
   return (
-    <div className="lm-toolbar" role="toolbar" aria-label="文本格式">
+    <div
+      ref={toolbarRef}
+      className="lm-toolbar"
+      role="toolbar"
+      aria-label="文本格式"
+    >
       <div className="relative">
         <button
           type="button"
           className={cn("lm-tb-btn lm-tb-block", menu === "block" && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMenu((value) => (value === "block" ? null : "block"))}
+          onClick={() => toggleMenu("block")}
           title="文本样式"
         >
           <TextT size={15} />
@@ -215,7 +230,7 @@ export function LumenFormattingToolbar() {
           type="button"
           className={cn("lm-tb-btn", menu === "color" && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMenu((value) => (value === "color" ? null : "color"))}
+          onClick={() => toggleMenu("color")}
           title="文字与背景颜色"
           aria-label="颜色"
         >
@@ -228,7 +243,7 @@ export function LumenFormattingToolbar() {
           type="button"
           className={cn("lm-tb-btn", menu === "link" && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMenu((value) => (value === "link" ? null : "link"))}
+          onClick={() => toggleMenu("link")}
           title="链接"
           aria-label="链接"
         >
@@ -251,7 +266,7 @@ export function LumenFormattingToolbar() {
           type="button"
           className={cn("lm-tb-btn", menu === "ai" && "is-active")}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMenu((value) => (value === "ai" ? null : "ai"))}
+          onClick={() => toggleMenu("ai")}
           title="AI 写作"
           aria-label="AI 写作"
         >
@@ -296,26 +311,40 @@ export function LumenFormattingToolbar() {
       {menu === "block" && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
-          <div className="lm-toolbar-menu">
-            {BLOCK_OPTIONS.map((option) => {
-              const active =
-                (option.type === "heading" &&
-                  state.type === "heading" &&
-                  state.level === option.level) ||
-                (option.type !== "heading" && state.type === option.type);
-              return (
-                <button
-                  key={`${option.type}-${option.level ?? 0}`}
-                  type="button"
-                  className={cn("lm-toolbar-menu-item", active && "is-active")}
-                  onClick={() => applyBlock(option)}
-                >
-                  {option.icon}
-                  <span className="flex-1 text-left">{option.label}</span>
-                  {active && <span className="text-[12px]">✓</span>}
-                </button>
-              );
-            })}
+          <div
+            className={cn(
+              "lm-toolbar-menu lm-toolbar-menu-cols",
+              menuBelow && "lm-toolbar-menu-down",
+            )}
+          >
+            {[BLOCK_OPTIONS.slice(0, 6), BLOCK_OPTIONS.slice(6)].map(
+              (column, columnIndex) => (
+                <div key={columnIndex} className="lm-toolbar-menu-col">
+                  {column.map((option) => {
+                    const active =
+                      (option.type === "heading" &&
+                        state.type === "heading" &&
+                        state.level === option.level) ||
+                      (option.type !== "heading" && state.type === option.type);
+                    return (
+                      <button
+                        key={`${option.type}-${option.level ?? 0}`}
+                        type="button"
+                        className={cn(
+                          "lm-toolbar-menu-item",
+                          active && "is-active",
+                        )}
+                        onClick={() => applyBlock(option)}
+                      >
+                        {option.icon}
+                        <span className="flex-1 text-left">{option.label}</span>
+                        {active && <span className="text-[12px]">✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ),
+            )}
           </div>
         </>
       )}

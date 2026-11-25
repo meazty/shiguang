@@ -35,9 +35,9 @@ const CONVERT = [
   { type: "heading", label: "标题 2", level: 2, icon: <TextHTwo size={18} /> },
   { type: "heading", label: "标题 3", level: 3, icon: <Heading3 size={18} /> },
   { type: "heading", label: "标题 4", level: 4, icon: <Heading4 size={18} /> },
+  { type: "checkListItem", label: "待办", icon: <CheckSquare size={18} /> },
   { type: "bulletListItem", label: "项目符号", icon: <ListBullet size={18} /> },
   { type: "numberedListItem", label: "有序列表", icon: <ListNumbers size={18} /> },
-  { type: "checkListItem", label: "待办", icon: <CheckSquare size={18} /> },
   { type: "toggleListItem", label: "折叠列表", icon: <ChevronRight size={18} /> },
   { type: "quote", label: "引用", icon: <Quotes size={18} /> },
   { type: "codeBlock", label: "代码", icon: <Code2 size={18} /> },
@@ -374,16 +374,30 @@ export function BlockHandle({
               </button>
               {convertOpen && (
                 <div className="lm-block-convert-menu">
-                  {CONVERT.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() => convert(item.type, item.level)}
-                    >
-                      {item.icon}
-                      {item.label}
-                    </button>
-                  ))}
+                  <div className="lm-block-convert-col">
+                    {CONVERT.slice(0, 6).map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => convert(item.type, item.level)}
+                      >
+                        {item.icon}
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="lm-block-convert-col">
+                    {CONVERT.slice(6).map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => convert(item.type, item.level)}
+                      >
+                        {item.icon}
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
