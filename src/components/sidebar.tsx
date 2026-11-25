@@ -437,18 +437,18 @@ export function Sidebar({
 
   return (
     <aside className="flex h-full w-[258px] shrink-0 flex-col border-r border-line bg-surface">
-      <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-1">
+      <div className="flex items-center gap-1.5 px-2 pb-1 pt-2">
         <div className="relative min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setWorkspaceMenuOpen((value) => !value)}
             title={app.description}
-            className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover"
+            className="flex w-full min-w-0 items-center gap-2.5 rounded-[var(--lm-radius-control)] px-1.5 py-1.5 text-left transition-colors hover:bg-hover"
           >
             {prefs.showBrand && (
-              <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
+              <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-ink text-[13px] font-semibold text-canvas shadow-sm">
                 {app.logo ? (
-                  <PageIcon icon={app.logo} size={22} />
+                  <PageIcon icon={app.logo} size={30} />
                 ) : (
                   app.name.slice(0, 1)
                 )}
@@ -456,18 +456,18 @@ export function Sidebar({
             )}
             <span className="flex min-w-0 flex-1 flex-col">
               {prefs.showBrand && (
-                <span className="truncate text-[14px] font-medium tracking-tight">
+                <span className="truncate text-[15px] font-semibold leading-tight tracking-tight">
                   {app.name}
                 </span>
               )}
-              <span className="flex items-center gap-1 text-[11px] text-faint">
+              <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-faint">
                 {activeWorkspace?.icon ? (
-                  <PageIcon icon={activeWorkspace.icon} size={12} />
+                  <PageIcon icon={activeWorkspace.icon} size={14} />
                 ) : null}
                 <span className="truncate">
                   {activeWorkspace?.name ?? "默认空间"}
                 </span>
-                <ChevronDown size={11} className="shrink-0" />
+                <ChevronDown size={12} className="shrink-0" />
               </span>
             </span>
           </button>
