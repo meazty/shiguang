@@ -57,7 +57,6 @@ const RADIUS_OPTIONS = [
 type Tab =
   | "profile"
   | "prefs"
-  | "account"
   | "notifications"
   | "workspace"
   | "editor"
@@ -84,7 +83,6 @@ const NAV: {
     items: [
       { id: "profile", label: "账户", icon: <User size={18} />, keywords: "头像 名称 账号" },
       { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} />, keywords: "外观 主题 字体 圆角 语言 时区 侧边栏" },
-      { id: "account", label: "安全", icon: <Shield size={18} />, keywords: "访问密钥 密码 登录" },
       { id: "notifications", label: "通知", icon: <Bell size={18} />, badge: "即将推出" },
     ],
   },
@@ -100,7 +98,7 @@ const NAV: {
     items: [
       { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
       { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
-      { id: "attachments", label: "附件管理", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频" },
+      { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
       { id: "trash", label: "回收站", icon: <Trash size={18} />, keywords: "删除 恢复" },
     ],
   },
@@ -211,14 +209,13 @@ export function SettingsDialog({
   const titles: Record<Tab, { title: string; subtitle: string }> = {
     profile: { title: "账户", subtitle: "头像与显示名称" },
     prefs: { title: "偏好", subtitle: "选择你喜欢的时光外观和行为" },
-    account: { title: "安全", subtitle: "访问密钥与登录状态" },
     notifications: { title: "通知", subtitle: "提醒与消息" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
     workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
 
     storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
-    attachments: { title: "附件管理", subtitle: "所有已上传的文件" },
+    attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "预留功能" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
     trash: { title: "回收站", subtitle: "删除的页面会先放在这里" },
@@ -329,6 +326,7 @@ export function SettingsDialog({
 
           <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-7">
             {tab === "profile" && (
+              <>
               <Section title="个人资料">
                 <div className="flex items-center gap-4 pt-5">
                   <button
@@ -365,6 +363,10 @@ export function SettingsDialog({
                   当前为单账号模式。开启访问密钥后，其他人需要密钥才能打开这个实例。
                 </p>
               </Section>
+              <Section title="访问保护">
+                <AccountSettings />
+              </Section>
+              </>
             )}
             {tab === "prefs" && (
               <>
@@ -669,11 +671,6 @@ export function SettingsDialog({
               </>
             )}
 
-            {tab === "account" && (
-              <Section title="访问保护">
-                <AccountSettings />
-              </Section>
-            )}
 
             {tab === "workspace" && <WorkspaceSettings />}
 
@@ -681,7 +678,7 @@ export function SettingsDialog({
               <>
 <Section title="数据文件">
                   <Row label="文件位置" desc="复制这个文件即可完整备份">
-                    <div className="flex items-center gap-1.5 rounded-[5px] border border-line bg-surface px-2 py-1">
+                    <div className="flex items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line bg-surface px-2 py-1">
                       <code className="max-w-[260px] truncate text-[11.5px] text-muted">
                         {dbPath}
                       </code>
@@ -732,7 +729,7 @@ export function SettingsDialog({
                   >
                     <button
                       onClick={loadShares}
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[5px] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
                     >
                       <Copy size={13} />
                       {shares === null ? "查看" : "刷新"}
@@ -749,41 +746,39 @@ export function SettingsDialog({
                       {shares.map((share) => (
                         <div
                           key={share.token}
-                          className="flex items-center gap-2 border-b border-line px-3 py-2 last:border-0"
+                          className="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-0"
                         >
-                          <span className="w-5 text-center text-[13px]">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] bg-surface text-[13px]">
                             {share.icon ?? "📄"}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[13px]">
-                            {share.title.trim() || "未命名"}
-                          </span>
-                          <span className="text-[11px] text-faint">
-                            {share.permission === "commenter" ? "可评论" : "只读"}
-                          </span>
-                          <span className="text-[11px] text-faint">
-                            {share.expiresAt
-                              ? `至 ${formatDate(share.expiresAt, loadSettings())}`
-                              : "永久"}
-                          </span>
-                          {share.hasKey ? (
-                            <span className="text-[11px] text-faint">密钥</span>
-                          ) : null}
-                          <span className="text-[11px] text-faint">
-                            {formatDateTime(share.createdAt, loadSettings())}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[12.5px] text-ink">
+                              {share.title.trim() || "未命名"}
+                            </p>
+                            <p className="truncate text-[11px] text-faint">
+                              {share.permission === "commenter" ? "可评论" : "只读"}
+                              {" · "}
+                              {share.expiresAt
+                                ? `至 ${formatDate(share.expiresAt, loadSettings())}`
+                                : "永久"}
+                              {share.hasKey ? " · 密钥" : ""}
+                              {" · "}
+                              {formatDateTime(share.createdAt, loadSettings())}
+                            </p>
+                          </div>
                           <button
                             onClick={() => {
                               void navigator.clipboard.writeText(
                                 `${window.location.origin}/s/${share.token}`,
                               );
                             }}
-                            className="rounded px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                            className="rounded-[var(--lm-radius-control)] px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
                           >
                             复制链接
                           </button>
                           <button
                             onClick={() => void revokeShare(share.token)}
-                            className="rounded px-2 py-1 text-[12px] text-danger transition-colors hover:bg-danger/10"
+                            className="rounded-[var(--lm-radius-control)] px-2 py-1 text-[12px] text-danger transition-colors hover:bg-danger/10"
                           >
                             撤销
                           </button>
@@ -802,7 +797,7 @@ export function SettingsDialog({
                   >
                     <button
                       onClick={loadTrash}
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[5px] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
                     >
                       <Trash size={13} />
                       查看
@@ -832,7 +827,7 @@ export function SettingsDialog({
                           </span>
                           <button
                             onClick={() => restore(page.id)}
-                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                            className="inline-flex items-center gap-1 rounded-[var(--lm-radius-control)] px-2 py-1 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
                           >
                             <ArrowCounterClockwise size={12} />
                             恢复
@@ -936,7 +931,7 @@ function Row({
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[11.5px] text-muted">
+    <kbd className="rounded-[var(--lm-radius-control)] border border-line bg-surface px-1.5 py-0.5 font-sans text-[11.5px] text-muted">
       {children}
     </kbd>
   );

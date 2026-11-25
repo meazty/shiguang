@@ -69,7 +69,7 @@ export function AccountSettings() {
 
   return (
     <div className="space-y-4 pt-4">
-      <div className="rounded-[10px] border border-line p-4">
+      <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[13.5px] font-medium text-ink">访问密钥</p>

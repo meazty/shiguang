@@ -67,7 +67,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[10px] border border-line p-4">
+    <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[13.5px] font-medium text-ink">{title}</p>
@@ -195,8 +195,8 @@ export function StorageSettings() {
                 onClick={() => setMode(key)}
                 className={
                   mode === key
-                    ? "h-6 rounded-[4px] bg-bg px-2.5 text-[12px] text-ink shadow-sm"
-                    : "h-6 rounded-[4px] px-2.5 text-[12px] text-muted hover:text-ink"
+                    ? "h-6 rounded-[var(--lm-radius-control)] bg-bg px-2.5 text-[12px] text-ink shadow-sm"
+                    : "h-6 rounded-[var(--lm-radius-control)] px-2.5 text-[12px] text-muted hover:text-ink"
                 }
               >
                 {label}

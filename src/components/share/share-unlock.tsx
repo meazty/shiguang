@@ -31,7 +31,7 @@ export function ShareUnlock({ token }: { token: string }) {
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <form
         onSubmit={submit}
-        className="w-full max-w-[380px] rounded-[12px] border border-line bg-bg p-6 text-center shadow-sm"
+        className="w-full max-w-[380px] rounded-[var(--lm-radius-card)] border border-line bg-bg p-6 text-center shadow-sm"
       >
         <h1 className="text-[18px] font-semibold">这篇分享需要密钥</h1>
         <p className="mt-1 text-[12.5px] text-faint">

@@ -53,7 +53,7 @@ export function AttachmentsPanel() {
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[10px] border border-line">
+      <div className="overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
         {items?.length === 0 && (
           <p className="px-4 py-8 text-center text-[12.5px] text-faint">
             还没有上传文件
@@ -64,7 +64,7 @@ export function AttachmentsPanel() {
             key={item.url}
             className="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-0"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-surface text-faint">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
               <FileText size={16} />
             </span>
             <div className="min-w-0 flex-1">

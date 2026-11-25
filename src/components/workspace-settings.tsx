@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageIcon } from "@/components/page-icon";
+import { Trash } from "@/components/ui/icons";
 import { IconPicker } from "@/components/page/pickers";
 
 import {
@@ -79,6 +80,32 @@ export function WorkspaceSettings() {
     }
   }
 
+  async function remove(id: string, name: string) {
+    if (workspaces.length <= 1) return;
+    if (
+      !window.confirm(
+        `删除工作空间「${name}」？空间内的页面也会一并删除，且无法恢复。`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(
+        `/api/workspaces/${id}?activeId=${encodeURIComponent(activeId ?? "")}&confirm=delete`,
+        { method: "DELETE" },
+      );
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "删除失败");
+      setWorkspaces((list) => list.filter((item) => item.id !== id));
+      setMessage("已删除工作空间");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function create() {
     if (!newName.trim()) return;
     setBusy(true);
@@ -103,43 +130,59 @@ export function WorkspaceSettings() {
 
   return (
     <div className="space-y-5 pt-4">
-      <div className="overflow-hidden rounded-[10px] border border-line">
+      <div className="overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
         {workspaces.map((workspace) => (
-          <button
+          <div
             key={workspace.id}
-            type="button"
-            onClick={() => void select(workspace.id)}
             className={cn(
-              "flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 transition-colors",
+              "flex w-full items-center gap-2 border-b border-line px-4 py-3 last:border-0 transition-colors",
               workspace.id === activeId ? "bg-surface" : "hover:bg-hover",
             )}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-surface text-[15px]">
-              {workspace.icon ? (
-                <PageIcon icon={workspace.icon} size={28} />
-              ) : (
-                workspace.name.slice(0, 1)
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-medium text-ink">
-                {workspace.name}
+            <button
+              type="button"
+              onClick={() => void select(workspace.id)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] bg-surface text-[15px]">
+                {workspace.icon ? (
+                  <PageIcon icon={workspace.icon} size={28} />
+                ) : (
+                  workspace.name.slice(0, 1)
+                )}
               </span>
-              <span className="block truncate text-[11.5px] text-faint">
-                {workspace.description || "没有简介"}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-medium text-ink">
+                  {workspace.name}
+                </span>
+                <span className="block truncate text-[11.5px] text-faint">
+                  {workspace.description || "没有简介"}
+                </span>
               </span>
-            </span>
+            </button>
             {workspace.id === activeId ? (
               <span className="shrink-0 text-[11px] text-muted">当前</span>
             ) : (
-              <span className="shrink-0 text-[11px] text-accent">切换</span>
+              <>
+                <span className="shrink-0 text-[11px] text-accent">切换</span>
+                {workspaces.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => void remove(workspace.id, workspace.name)}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-danger/10 hover:text-danger"
+                    title="删除空间"
+                  >
+                    <Trash size={14} />
+                  </button>
+                )}
+              </>
             )}
-          </button>
+          </div>
         ))}
       </div>
 
       {active && (
-        <div className="rounded-[10px] border border-line p-4">
+        <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
           <p className="text-[13.5px] font-medium text-ink">当前空间</p>
           <p className="mt-0.5 text-[12px] text-faint">
             名称、图标与简介会显示在左上角和空间切换菜单里
@@ -149,7 +192,7 @@ export function WorkspaceSettings() {
               <button
                 type="button"
                 onClick={() => setIconOpen(true)}
-                className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[8px] border border-line bg-surface text-[20px]"
+                className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] border border-line bg-surface text-[20px]"
                 title="设置图标"
               >
                 {icon ? <PageIcon icon={icon} size={32} /> : "拾"}
@@ -193,7 +236,7 @@ export function WorkspaceSettings() {
         </div>
       )}
 
-      <div className="rounded-[10px] border border-line p-4">
+      <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
         <p className="text-[13.5px] font-medium text-ink">新建工作空间</p>
         <div className="mt-3 flex items-center gap-2">
           <input
