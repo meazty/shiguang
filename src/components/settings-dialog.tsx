@@ -373,7 +373,9 @@ export function SettingsDialog({
               </Section>
               </>
             )}
-            {tab === "app" && <AppIdentitySettings />}\n\n            {tab === "prefs" && (
+            {tab === "app" && <AppIdentitySettings />}
+
+            {tab === "prefs" && (
               <>
                 <Section title="外观">
                   <Row label="主题" desc="在此设备上选择时光的外观">
@@ -726,11 +728,7 @@ export function SettingsDialog({
                 </Section>
             )}
 
-            {tab === "attachments" && (
-              <Section title="所有文件">
-                <AttachmentsPanel />
-              </Section>
-            )}
+            {tab === "attachments" && <AttachmentsPanel />}
 
             {tab === "notifications" && (
               <Section title="提醒方式">

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Copy, FileText, Link2 } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 
+type Kind = "image" | "video" | "audio" | "document" | "archive" | "other";
 type Attachment = {
   key: string;
   name: string;
@@ -11,6 +13,33 @@ type Attachment = {
   updatedAt: string;
   kind: string;
 };
+
+const GROUPS: Array<{ key: "all" | Kind; label: string }> = [
+  { key: "all", label: "所有文件" },
+  { key: "image", label: "图片" },
+  { key: "video", label: "视频" },
+  { key: "audio", label: "音频" },
+  { key: "document", label: "文档" },
+  { key: "archive", label: "压缩包" },
+  { key: "other", label: "其他" },
+];
+
+const EXTENSIONS: Record<Kind, string[]> = {
+  image: ["png", "jpg", "jpeg", "webp", "gif", "avif", "svg", "bmp", "heic"],
+  video: ["mp4", "webm", "mov", "mkv", "avi", "m4v"],
+  audio: ["mp3", "wav", "ogg", "m4a", "flac", "aac"],
+  document: ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "json", "csv", "log"],
+  archive: ["zip", "rar", "7z", "tar", "gz"],
+  other: [],
+};
+
+function groupOf(kind: string): Kind {
+  const ext = kind.toLowerCase();
+  for (const group of ["image", "video", "audio", "document", "archive"] as const) {
+    if (EXTENSIONS[group].includes(ext)) return group;
+  }
+  return "other";
+}
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -24,6 +53,7 @@ export function AttachmentsPanel() {
   const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<"all" | Kind>("all");
 
   async function load() {
     setLoading(true);
@@ -50,15 +80,54 @@ export function AttachmentsPanel() {
     void load();
   }, []);
 
+  const groups = useMemo(() => {
+    const list = items ?? [];
+    const counts = new Map<string, number>();
+    for (const item of list) {
+      const group = groupOf(item.kind);
+      counts.set(group, (counts.get(group) ?? 0) + 1);
+    }
+    return { list, counts };
+  }, [items]);
+
+  const visible =
+    tab === "all"
+      ? groups.list
+      : groups.list.filter((item) => groupOf(item.kind) === tab);
+
   return (
-    <div className="space-y-3 pt-4">
+    <div className="space-y-4 pt-4">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line">
+        {GROUPS.map((group) => {
+          const count =
+            group.key === "all"
+              ? groups.list.length
+              : (groups.counts.get(group.key) ?? 0);
+          return (
+            <button
+              key={group.key}
+              type="button"
+              onClick={() => setTab(group.key)}
+              className={cn(
+                "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
+                tab === group.key
+                  ? "border-ink text-ink"
+                  : "border-transparent text-faint hover:text-muted",
+              )}
+            >
+              {group.label}
+              <span className="text-[10.5px] text-faint">{count}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className="flex items-center justify-between">
         <p className="text-[12px] text-faint">
           {loading
             ? "读取中…"
             : error
               ? "读取失败"
-              : `${source === "s3" ? "来自 S3 存储" : "来自本地存储"} · ${items?.length ?? 0} 个文件`}
+              : `${source === "s3" ? "来自 S3 存储" : "来自本地存储"} · ${tab === "all" ? (items?.length ?? 0) : visible.length} 个文件`}
         </p>
         <button
           type="button"
@@ -83,12 +152,12 @@ export function AttachmentsPanel() {
       )}
 
       <div className="overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
-        {items?.length === 0 && (
+        {visible.length === 0 && (
           <p className="px-4 py-8 text-center text-[12.5px] text-faint">
-            还没有上传文件
+            {tab === "all" ? "还没有上传文件" : "这个分类下还没有文件"}
           </p>
         )}
-        {items?.map((item) => (
+        {visible.map((item) => (
           <div
             key={item.url}
             className="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-0"
