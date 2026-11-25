@@ -88,35 +88,40 @@ export function AppShell({
 
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
-      {!sidebarHidden && (
-        <div
-          className="relative hidden shrink-0 md:flex"
-          style={{ width: sidebarWidth }}
-        >
-          <Sidebar
-            pages={pages}
-            dbPath={dbPath}
-            width={sidebarWidth}
-            onOpenPalette={() => setPaletteOpen(true)}
-          />
-          <div
-            className="sidebar-resizer"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="调整侧边栏宽度"
-            onPointerDown={beginResize}
-          />
-          <button
-            type="button"
-            className="sidebar-edge-tab sidebar-edge-tab-collapse hidden md:flex"
-            onClick={() => setSidebarHidden(true)}
-            aria-label="隐藏侧边栏"
-            title="隐藏侧边栏（Ctrl+\\）"
-          >
-            <ChevronLeft size={16} />
-          </button>
-        </div>
-      )}
+      <div
+        className="relative hidden shrink-0 overflow-hidden md:flex"
+        style={{
+          width: sidebarHidden ? 0 : sidebarWidth,
+          visibility: sidebarHidden ? "hidden" : undefined,
+        }}
+      >
+        <Sidebar
+          pages={pages}
+          dbPath={dbPath}
+          width={sidebarWidth}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
+        {!sidebarHidden && (
+          <>
+            <div
+              className="sidebar-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="调整侧边栏宽度"
+              onPointerDown={beginResize}
+            />
+            <button
+              type="button"
+              className="sidebar-edge-tab sidebar-edge-tab-collapse hidden md:flex"
+              onClick={() => setSidebarHidden(true)}
+              aria-label="隐藏侧边栏"
+              title="隐藏侧边栏（Ctrl+\\）"
+            >
+              <ChevronLeft size={13} />
+            </button>
+          </>
+        )}
+      </div>
 
       {mobileNav && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -147,7 +152,7 @@ export function AppShell({
             aria-label="显示侧边栏"
             title="显示侧边栏（Ctrl+\\）"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={13} />
           </button>
         )}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">

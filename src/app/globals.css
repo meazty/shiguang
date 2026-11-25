@@ -2265,8 +2265,8 @@ html[data-show-brand="0"] .home-brand {
   z-index: 50;
   top: 50%;
   display: flex;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -2303,7 +2303,7 @@ html[data-show-brand="0"] .home-brand {
 }
 
 .sidebar-edge-tab-collapse {
-  right: -14px;
+  right: -10px;
 }
 
 .sidebar-edge-tab-expand {
