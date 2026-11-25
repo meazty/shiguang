@@ -139,7 +139,7 @@ export function SettingsDialog({
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [copied, setCopied] = useState(false);
   const [trash, setTrash] = useState<Page[] | null>(null);
-  const [selectedTrash, setSelectedTrash] = useState<Set<string>>(new Set());
+
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
   const [shares, setShares] = useState<
@@ -168,6 +168,10 @@ export function SettingsDialog({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  useEffect(() => {
+    if (open && tab === "trash") void loadTrash();
+  }, [open, tab]);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,7 +212,6 @@ export function SettingsDialog({
     const res = await fetch("/api/pages?archived=1");
     const data = (await res.json()) as { pages: Page[] };
     setTrash(data.pages);
-    setSelectedTrash(new Set());
   }
 
   async function restore(pageId: string) {
@@ -220,25 +223,23 @@ export function SettingsDialog({
     await loadTrash();
   }
 
-  async function deleteSelected() {
-    if (selectedTrash.size === 0) return;
+  async function emptyTrash() {
+    const count = trash?.length ?? 0;
+    if (count === 0) return;
     const ok = await confirm({
-      title: "删除选中的页面",
-      description: `将永久删除选中的 ${selectedTrash.size} 个页面，无法恢复。仍有未删除子页的条目会保留。`,
-      confirmLabel: "彻底删除",
+      title: "清空回收站",
+      description: `回收站里的 ${count} 个页面会被永久删除，无法恢复。仍有未删除子页的页面会保留。`,
+      confirmLabel: "清空回收站",
       danger: true,
     });
     if (!ok) return;
-    await fetch("/api/pages/trash", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ids: [...selectedTrash] }),
-    });
+    await fetch("/api/pages/trash", { method: "DELETE" });
     await loadTrash();
     router.refresh();
   }
 
-  async function purge(page: Page) {    const ok = await confirm({
+  async function purge(page: Page) {
+    const ok = await confirm({
       title: "彻底删除页面",
       description: `「${page.title.trim() || "未命名"}」及其子页面会被永久删除，无法恢复。`,
       confirmLabel: "彻底删除",
@@ -1026,45 +1027,26 @@ export function SettingsDialog({
                     label="回收站"
                     desc="删除的页面会先放进回收站，可随时恢复；超过 30 天自动清理"
                   >
-                    <button
-                      onClick={loadTrash}
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
-                    >
-                      <Trash size={13} />
-                      查看
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={loadTrash}
+                        className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                      >
+                        <Trash size={13} />
+                        查看
+                      </button>
+                      <button
+                        onClick={() => void emptyTrash()}
+                        disabled={!trash || trash.length === 0}
+                        className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-danger/35 px-2.5 text-[12.5px] text-danger transition-colors hover:bg-danger/10 disabled:opacity-40"
+                      >
+                        清空回收站{trash && trash.length > 0 ? `（${trash.length}）` : ""}
+                      </button>
+                    </div>
                   </Row>
 
                   {trash && (
                     <div className="mt-2 overflow-hidden rounded-md border border-line">
-                      <div className="flex items-center justify-between border-b border-line bg-surface px-3 py-2">
-                        <label className="flex items-center gap-2 text-[12px] text-muted">
-                          <input
-                            type="checkbox"
-                            checked={
-                              trash.length > 0 &&
-                              selectedTrash.size === trash.length
-                            }
-                            onChange={(event) =>
-                              setSelectedTrash(
-                                event.target.checked
-                                  ? new Set(trash.map((page) => page.id))
-                                  : new Set(),
-                              )
-                            }
-                            className="h-3.5 w-3.5 accent-accent"
-                          />
-                          全选
-                        </label>
-                        <button
-                          type="button"
-                          disabled={selectedTrash.size === 0}
-                          onClick={() => void deleteSelected()}
-                          className="text-[12px] text-danger transition-opacity hover:opacity-80 disabled:opacity-40"
-                        >
-                          删除选中（{selectedTrash.size}）
-                        </button>
-                      </div>
                       {trash.length === 0 && (
                         <p className="px-3 py-6 text-center text-[12.5px] text-faint">
                           回收站是空的
@@ -1075,19 +1057,6 @@ export function SettingsDialog({
                           key={page.id}
                           className="flex items-center gap-2 border-b border-line px-3 py-2 last:border-0"
                         >
-                          <input
-                            type="checkbox"
-                            checked={selectedTrash.has(page.id)}
-                            onChange={(event) => {
-                              setSelectedTrash((current) => {
-                                const next = new Set(current);
-                                if (event.target.checked) next.add(page.id);
-                                else next.delete(page.id);
-                                return next;
-                              });
-                            }}
-                            className="h-3.5 w-3.5 shrink-0 accent-accent"
-                          />
                           <PageIcon icon={page.icon} size={14} />
                           <span className="min-w-0 flex-1 truncate text-[13px]">
                             {page.title.trim() || "未命名"}

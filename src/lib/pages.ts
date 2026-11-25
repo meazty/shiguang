@@ -906,17 +906,3 @@ export function isDescendantOf(pageId: string, candidateParentId: string): boole
   }
   return false;
 }
-export function purgePages(ids: string[]): number {
-  const db = getDb();
-  let total = 0;
-  for (const id of ids) {
-    const page = db
-      .prepare("SELECT archived_at FROM pages WHERE id = ?")
-      .get(id) as { archived_at?: string | null } | undefined;
-    if (!page?.archived_at) continue;
-    if (hasActiveDescendant(id)) continue;
-    deletePage(id);
-    total += 1;
-  }
-  return total;
-}
