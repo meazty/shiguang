@@ -936,7 +936,7 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   height: 24px;
   font-size: 17px;
   line-height: 1;
-  transform: translateY(1px);
+  transform: translateY(-1px);
 }
 
 .lm-callout-body {
@@ -1887,4 +1887,34 @@ html[data-show-brand="0"] .home-brand {
 .bn-block-outer[data-drop-target="true"]:after {
   border-radius: var(--lm-radius-card) !important;
   box-shadow: inset 0 0 0 2px #64a0ff66 !important;
+}
+/* --------------------------- sidebar drag & drop ------------------------- */
+
+.sidebar-row.is-dragging {
+  opacity: 0.45;
+}
+
+.sidebar-row.drop-before::before,
+.sidebar-row.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--lm-accent);
+  pointer-events: none;
+}
+
+.sidebar-row.drop-before::before {
+  top: -1px;
+}
+
+.sidebar-row.drop-after::after {
+  bottom: -1px;
+}
+
+.sidebar-row.drop-inside {
+  background: var(--lm-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--lm-accent);
 }

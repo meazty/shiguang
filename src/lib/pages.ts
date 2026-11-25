@@ -140,6 +140,58 @@ export function updatePage(
   return getPage(id);
 }
 
+export function movePage(
+  id: string,
+  input: {
+    parentId: string | null;
+    beforeId?: string | null;
+    afterId?: string | null;
+  },
+): Page | null {
+  const page = getPage(id);
+  if (!page) return null;
+  if (input.parentId === id) return null;
+  if (input.parentId && isDescendantOf(id, input.parentId)) return null;
+  const db = getDb();
+  const siblings = (
+    input.parentId
+      ? db
+          .prepare(
+            "SELECT id FROM pages WHERE parent_id = ? AND id != ? ORDER BY position ASC, created_at ASC",
+          )
+          .all(input.parentId, id)
+      : db
+          .prepare(
+            "SELECT id FROM pages WHERE parent_id IS NULL AND id != ? ORDER BY position ASC, created_at ASC",
+          )
+          .all(id)
+  ) as { id: string }[];
+  const ordered = siblings.map((row) => row.id);
+  let index = ordered.length;
+  if (input.beforeId) {
+    const found = ordered.indexOf(input.beforeId);
+    if (found >= 0) index = found;
+  } else if (input.afterId) {
+    const found = ordered.indexOf(input.afterId);
+    if (found >= 0) index = found + 1;
+  }
+  ordered.splice(index, 0, id);
+  db.exec("BEGIN");
+  try {
+    db.prepare("UPDATE pages SET parent_id = ? WHERE id = ?").run(
+      input.parentId,
+      id,
+    );
+    const update = db.prepare("UPDATE pages SET position = ? WHERE id = ?");
+    ordered.forEach((pageId, position) => update.run(String(position + 1), pageId));
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return getPage(id);
+}
+
 export function deletePage(id: string): void {
   getDb().prepare("DELETE FROM pages WHERE id = ?").run(id);
 }

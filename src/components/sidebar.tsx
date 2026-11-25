@@ -100,6 +100,11 @@ export function Sidebar({
     value: string;
   } | null>(null);
   const [movePage, setMovePage] = useState<Page | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    id: string;
+    mode: "before" | "after" | "inside";
+  } | null>(null);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [app, setApp] = useState({
     name: "拾光",
@@ -352,19 +357,106 @@ export function Sidebar({
     });
   }
 
+  function isWithin(candidateId: string, ancestorId: string): boolean {
+    let cursor = pages.find((page) => page.id === candidateId)?.parentId ?? null;
+    const seen = new Set<string>();
+    while (cursor && !seen.has(cursor)) {
+      if (cursor === ancestorId) return true;
+      seen.add(cursor);
+      cursor = pages.find((page) => page.id === cursor)?.parentId ?? null;
+    }
+    return false;
+  }
+
+  async function finishDrag(
+    event: React.DragEvent,
+    node: Node,
+    mode: "before" | "after" | "inside",
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = dragId;
+    setDragId(null);
+    setDropTarget(null);
+    if (!id || id === node.id) return;
+    if (isWithin(node.id, id)) return;
+    if (mode === "inside") {
+      setCollapsed((prev) => {
+        const next = new Set(prev);
+        next.delete(node.id);
+        return next;
+      });
+    }
+    await fetch(`/api/pages/${id}/move`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(
+        mode === "inside"
+          ? { parentId: node.id }
+          : {
+              parentId: node.parentId,
+              ...(mode === "before"
+                ? { beforeId: node.id }
+                : { afterId: node.id }),
+            },
+      ),
+    });
+    router.refresh();
+  }
+
   function renderNode(node: Node, depth: number) {
     const active = pathname === `/p/${node.id}`;
     const isCollapsed = collapsed.has(node.id);
     const hasChildren = node.children.length > 0;
+    const dropMode = dropTarget?.id === node.id ? dropTarget.mode : null;
 
     return (
       <div key={node.id}>
         <div
+          draggable={renaming?.id !== node.id}
+          data-page-row={node.id}
+          onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", node.id);
+            setDragId(node.id);
+            setDropTarget(null);
+          }}
+          onDragEnd={() => {
+            setDragId(null);
+            setDropTarget(null);
+          }}
+          onDragOver={(event) => {
+            if (!dragId || dragId === node.id || isWithin(node.id, dragId)) {
+              return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            const rect = event.currentTarget.getBoundingClientRect();
+            const ratio = (event.clientY - rect.top) / rect.height;
+            setDropTarget({
+              id: node.id,
+              mode: ratio < 0.3 ? "before" : ratio > 0.7 ? "after" : "inside",
+            });
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node)) {
+              setDropTarget((current) =>
+                current?.id === node.id ? null : current,
+              );
+            }
+          }}
+          onDrop={(event) => {
+            if (dropMode) void finishDrag(event, node, dropMode);
+          }}
           className={cn(
             "sidebar-row group relative flex h-[28px] items-center gap-0.5 rounded-[5px] pr-1 text-[14px] transition-colors",
             active
               ? "bg-active font-medium text-ink"
               : "text-muted hover:bg-hover hover:text-ink",
+            dragId === node.id && "is-dragging",
+            dropMode === "before" && "drop-before",
+            dropMode === "after" && "drop-after",
+            dropMode === "inside" && "drop-inside",
           )}
           style={{ paddingLeft: depth * 12 + 2 }}
         >
@@ -402,6 +494,7 @@ export function Sidebar({
             <Link
               href={`/p/${node.id}`}
               onClick={onNavigate}
+              draggable={false}
               className="flex min-w-0 flex-1 items-center gap-1.5 py-[3px]"
             >
               <span className="flex w-[20px] shrink-0 items-center justify-center">
