@@ -1432,24 +1432,38 @@ export function PageView({ data }: { data: PageViewData }) {
 
         {backlinks.length > 0 && (
           <div className="mt-14 border-t border-line pt-5">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
-              反向链接
-            </h3>
-            <div className="mt-2.5 space-y-1">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
+                反向链接
+              </h3>
+              <span className="text-[10.5px] tabular-nums text-faint">
+                {backlinks.length} 个页面
+              </span>
+            </div>
+            <div className="mt-2.5 space-y-0.5">
               {backlinks.map((backlink) => (
                 <Link
                   key={backlink.id}
                   href={`/p/${backlink.id}`}
-                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                  className="flex items-start gap-2 rounded-md px-2 py-2 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
                 >
-                  <span className="flex w-[20px] shrink-0 justify-center">
+                  <span className="mt-0.5 flex w-[20px] shrink-0 justify-center">
                     <PageIcon icon={backlink.icon} size={15} />
                   </span>
-                  <span className="truncate">
-                    {backlink.title.trim() || "未命名"}
-                  </span>
-                  <span className="ml-auto shrink-0 text-[11px] text-faint">
-                    {relativeTime(backlink.updatedAt)}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate">
+                        {backlink.title.trim() || "未命名"}
+                      </span>
+                      <span className="ml-auto shrink-0 text-[11px] text-faint">
+                        {relativeTime(backlink.updatedAt)}
+                      </span>
+                    </span>
+                    {backlink.snippet && (
+                      <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-relaxed text-faint">
+                        {backlink.snippet.replace(/\[\[([^\]]+)\]\]/g, "$1")}
+                      </span>
+                    )}
                   </span>
                 </Link>
               ))}

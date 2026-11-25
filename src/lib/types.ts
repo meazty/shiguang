@@ -52,4 +52,5 @@ export type Backlink = {
   title: string;
   icon: string | null;
   updatedAt: string;
+  snippet?: string | null;
 };

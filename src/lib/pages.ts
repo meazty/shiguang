@@ -658,11 +658,41 @@ export function findPageByTitle(title: string): Page | null {
   return row ? asPage(row) : null;
 }
 
+function backlinkSnippet(
+  docJson: string | null | undefined,
+  targetId: string,
+  targetTitle: string,
+): string | null {
+  if (!docJson) return null;
+  let blocks: BlockNode[] = [];
+  try {
+    blocks = JSON.parse(docJson) as BlockNode[];
+  } catch {
+    return null;
+  }
+  for (const block of blocks) {
+    const ids = new Set<string>();
+    collectPageLinkIds(block, ids);
+    const parts: string[] = [];
+    collectText(block, parts);
+    const text = parts.join(" ").replace(/\s+/g, " ").trim();
+    const byTitle =
+      targetTitle.trim().length > 0 &&
+      text.includes(`[[${targetTitle.trim()}]]`);
+    if (!ids.has(targetId) && !byTitle) continue;
+    return (text || targetTitle || "引用了这个页面").slice(0, 160);
+  }
+  return null;
+}
+
 export function listBacklinks(pageId: string): Backlink[] {
+  const target = getPage(pageId);
   const rows = getDb()
     .prepare(
-      `SELECT p.id, p.title, p.icon, p.updated_at
-       FROM page_links l JOIN pages p ON p.id = l.source_id
+      `SELECT p.id, p.title, p.icon, p.updated_at, d.doc AS doc_json
+       FROM page_links l
+       JOIN pages p ON p.id = l.source_id
+       LEFT JOIN page_docs d ON d.page_id = p.id
        WHERE l.target_id = ? AND p.archived_at IS NULL
        ORDER BY p.updated_at DESC`,
     )
@@ -672,6 +702,11 @@ export function listBacklinks(pageId: string): Backlink[] {
     title: String(row.title ?? ""),
     icon: row.icon ? String(row.icon) : null,
     updatedAt: String(row.updated_at),
+    snippet: backlinkSnippet(
+      row.doc_json ? String(row.doc_json) : null,
+      pageId,
+      target?.title ?? "",
+    ),
   }));
 }
 
