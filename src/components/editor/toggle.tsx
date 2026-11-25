@@ -19,6 +19,13 @@ export const Toggle = createReactBlockSpec(
   {
     render: ({ block, editor, contentRef }) => {
       const open = block.props.open !== false;
+      const content = block.content as
+        | Array<{ type?: string; text?: string }>
+        | undefined;
+      const empty =
+        !content ||
+        content.length === 0 ||
+        content.every((node) => !node.text || !node.text.trim());
       return (
         <div className="lm-toggle" data-open={open ? "true" : "false"}>
           <button
@@ -35,6 +42,15 @@ export const Toggle = createReactBlockSpec(
           >
             <ChevronRight size={16} />
           </button>
+          {empty && (
+            <span
+              className="lm-toggle-placeholder"
+              contentEditable={false}
+              style={{ whiteSpace: "nowrap", width: "max-content" }}
+            >
+              折叠标题
+            </span>
+          )}
           <div className="lm-toggle-body" ref={contentRef} />
         </div>
       );

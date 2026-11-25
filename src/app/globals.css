@@ -948,9 +948,22 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 /* -------------------------------- toggle --------------------------------- */
 
 .lm-toggle {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 4px;
+}
+
+.lm-toggle-placeholder {
+  position: absolute;
+  top: 2px;
+  left: 24px;
+  white-space: nowrap;
+  color: var(--lm-fg-faint);
+  font-size: 15px;
+  line-height: 1.4;
+  pointer-events: none;
+  user-select: none;
 }
 
 .lm-toggle-chevron {
@@ -981,10 +994,14 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   transform: rotate(0deg);
 }
 
+
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group {
   margin-left: 24px;
-  padding-left: 10px;
-  border-left: 1px solid var(--lm-border);
+  padding-left: 6px;
+}
+
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group .bn-block-outer::before {
+  display: none;
 }
 
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group > .bn-block-outer {
@@ -995,12 +1012,6 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
 
 .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="columns"]) > .bn-block-group > .bn-block-outer + .bn-block-outer {
   border-left: 1px solid var(--lm-border);
-}
-
-.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="toggle"]) > .bn-block-group .bn-block-content[data-content-type="paragraph"]:not([data-is-empty-and-focused="true"]):has(.bn-inline-content > br:only-child) .bn-inline-content::before {
-  content: "折叠内容";
-  color: var(--lm-fg-faint);
-  pointer-events: none;
 }
 
 

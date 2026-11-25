@@ -1052,6 +1052,17 @@ export function PageView({ data }: { data: PageViewData }) {
               triggerCharacter="/"
               suggestionMenuComponent={LumenSlashMenu}
               getItems={async (query) => {
+                const insertReplacingCursor = (spec: {
+                  type: string;
+                  children?: unknown[];
+                }) => {
+                  const current = editor.getTextCursorPosition().block;
+                  const result = editor.replaceBlocks(
+                    [current.id],
+                    [spec as never],
+                  );
+                  return result.insertedBlocks[0];
+                };
                 const defaults =
                   getDefaultReactSlashMenuItems(editor) as Array<
                     ReturnType<typeof getDefaultReactSlashMenuItems>[number]
@@ -1071,12 +1082,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   group: "插入",
                   icon: <Lightbulb size={16} />,
                   onItemClick: () => {
-                    const block = editor.getTextCursorPosition().block;
-                    const [created] = editor.insertBlocks(
-                      [{ type: "callout" }],
-                      block,
-                      "after",
-                    );
+                    const created = insertReplacingCursor({ type: "callout" });
                     editor.setTextCursorPosition(created.id, "start");
                     editor.focus();
                   },
@@ -1088,12 +1094,10 @@ export function PageView({ data }: { data: PageViewData }) {
                   group: "插入",
                   icon: <ChevronRight size={16} />,
                   onItemClick: () => {
-                    const block = editor.getTextCursorPosition().block;
-                    const [created] = editor.insertBlocks(
-                      [{ type: "toggle", children: [{ type: "paragraph" }] }],
-                      block,
-                      "after",
-                    );
+                    const created = insertReplacingCursor({
+                      type: "toggle",
+                      children: [{ type: "paragraph" }],
+                    });
                     editor.setTextCursorPosition(created.id, "start");
                     editor.focus();
                   },
@@ -1105,20 +1109,13 @@ export function PageView({ data }: { data: PageViewData }) {
                   group: "插入",
                   icon: <ColumnsIcon size={16} />,
                   onItemClick: () => {
-                    const block = editor.getTextCursorPosition().block;
-                    const [created] = editor.insertBlocks(
-                      [
-                        {
-                          type: "columns",
-                          children: [
-                            { type: "column", children: [{ type: "paragraph" }] },
-                            { type: "column", children: [{ type: "paragraph" }] },
-                          ],
-                        },
+                    const created = insertReplacingCursor({
+                      type: "columns",
+                      children: [
+                        { type: "column", children: [{ type: "paragraph" }] },
+                        { type: "column", children: [{ type: "paragraph" }] },
                       ],
-                      block,
-                      "after",
-                    );
+                    });
                     const first = created.children?.[0]?.children?.[0];
                     if (first) editor.setTextCursorPosition(first.id, "start");
                     editor.focus();
