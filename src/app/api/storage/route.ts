@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidateGalleryCache } from "@/lib/gallery-cache";
 import {
   galleryReady,
   listBuckets,
@@ -60,6 +61,7 @@ export async function PUT(request: Request) {
     },
   };
   saveStorageConfig(next);
+  invalidateGalleryCache();
   return NextResponse.json({
     ok: true,
     ready: s3Ready(next),

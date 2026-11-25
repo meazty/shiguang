@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
+import { invalidateGalleryCache } from "@/lib/gallery-cache";
 import {
   makeObjectKey,
   putObject,

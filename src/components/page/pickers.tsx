@@ -13,6 +13,11 @@ import {
 import { Modal } from "./modal";
 import type { Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import {
+  invalidateGalleryClient,
+  loadGallery,
+  peekGallery,
+} from "@/lib/gallery-client";
 
 export const COVERS: Record<string, string> = {
   dawn: "linear-gradient(120deg,#ffd9a8 0%,#f7b7a3 48%,#e9a0b3 100%)",
@@ -206,15 +211,21 @@ export function CoverPicker({
     if (!open) return;
     setTab("gallery");
     setUrl("");
-    fetch("/api/gallery")
-      .then((response) => response.json())
+    const cached = peekGallery();
+    if (cached) {
+      setGallery(cached.items);
+      setGalleryReady(cached.ready);
+    }
+    loadGallery()
       .then((data) => {
-        setGallery(data.items ?? []);
-        setGalleryReady(Boolean(data.ready));
+        setGallery(data.items);
+        setGalleryReady(data.ready);
       })
       .catch(() => {
-        setGallery([]);
-        setGalleryReady(false);
+        if (!cached) {
+          setGallery([]);
+          setGalleryReady(false);
+        }
       });
   }, [open]);
 
@@ -226,6 +237,7 @@ export function CoverPicker({
       const response = await fetch("/api/upload", { method: "POST", body: data });
       if (!response.ok) return;
       const payload = (await response.json()) as { url: string };
+      invalidateGalleryClient();
       onChange(payload.url);
       onClose();
     } finally {
@@ -350,9 +362,16 @@ export function CoverPicker({
                     onChange(item.url);
                     onClose();
                   }}
-                  className="h-[62px] w-full rounded-md bg-cover bg-center shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
-                  style={{ backgroundImage: `url("${item.url}")` }}
-                />
+                  className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
+                >
+                  <img
+                    src={item.url}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
               ))}
             </div>
           )}
@@ -682,15 +701,21 @@ export function ImagePicker({
   useEffect(() => {
     if (!open) return;
     setTab("upload");
-    fetch("/api/gallery")
-      .then((response) => response.json())
+    const cached = peekGallery();
+    if (cached) {
+      setGallery(cached.items);
+      setGalleryReady(cached.ready);
+    }
+    loadGallery()
       .then((data) => {
-        setGallery(data.items ?? []);
-        setGalleryReady(Boolean(data.ready));
+        setGallery(data.items);
+        setGalleryReady(data.ready);
       })
       .catch(() => {
-        setGallery([]);
-        setGalleryReady(false);
+        if (!cached) {
+          setGallery([]);
+          setGalleryReady(false);
+        }
       });
   }, [open]);
 
@@ -702,6 +727,7 @@ export function ImagePicker({
       const response = await fetch("/api/upload", { method: "POST", body: data });
       if (!response.ok) return;
       const payload = (await response.json()) as { url: string };
+      invalidateGalleryClient();
       onSelect(payload.url);
       onClose();
     } finally {
@@ -769,9 +795,16 @@ export function ImagePicker({
                 onSelect(item.url);
                 onClose();
               }}
-              className="h-[62px] w-full rounded-md bg-cover bg-center shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
-              style={{ backgroundImage: `url("${item.url}")` }}
-            />
+              className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
+            >
+              <img
+                src={item.url}
+                alt={item.name}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </button>
           ))}
         </div>
       )}
