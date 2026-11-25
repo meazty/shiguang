@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Check,
   Copy,
@@ -27,6 +28,12 @@ export function GalleryPanel({
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [usageKey, setUsageKey] = useState<string | null>(null);
+  const [references, setReferences] = useState<
+    Array<{ pageId: string; title: string; kind: string }>
+  >([]);
+  const [usageTotal, setUsageTotal] = useState(0);
+  const [usageLoading, setUsageLoading] = useState(false);
 
   async function refresh(force = false) {
     setLoading(true);
@@ -51,6 +58,33 @@ export function GalleryPanel({
     if (!q) return items;
     return items.filter((item) => item.name.toLowerCase().includes(q));
   }, [items, query]);
+
+  async function showUsage(item: GalleryItem) {
+    if (!item.key) return;
+    if (usageKey === item.key) {
+      setUsageKey(null);
+      return;
+    }
+    setUsageKey(item.key);
+    setUsageLoading(true);
+    setReferences([]);
+    setUsageTotal(0);
+    try {
+      const response = await fetch(
+        `/api/gallery/usage?key=${encodeURIComponent(item.key)}`,
+      );
+      const data = (await response.json()) as {
+        references?: Array<{ pageId: string; title: string; kind: string }>;
+        total?: number;
+      };
+      setReferences(data.references ?? []);
+      setUsageTotal(data.total ?? 0);
+    } catch {
+      setError("使用位置加载失败");
+    } finally {
+      setUsageLoading(false);
+    }
+  }
 
   async function copy(item: GalleryItem) {
     try {
@@ -120,6 +154,50 @@ export function GalleryPanel({
         <p className="mt-2 text-[11.5px] leading-relaxed text-danger">{error}</p>
       )}
 
+      {usageKey && (
+        <div className="mt-2 rounded-[var(--lm-radius-control)] border border-line bg-surface p-2.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11.5px] font-medium text-ink">使用位置</p>
+            <button
+              type="button"
+              onClick={() => setUsageKey(null)}
+              className="text-[10.5px] text-faint hover:text-ink"
+            >
+              收起
+            </button>
+          </div>
+          {usageLoading ? (
+            <p className="py-1.5 text-[11px] text-faint">正在查找…</p>
+          ) : references.length === 0 ? (
+            <p className="py-1.5 text-[11px] text-faint">
+              只在图库中出现，没有页面引用。
+            </p>
+          ) : (
+            <div className="mt-1 space-y-0.5">
+              {references.map((reference) => (
+                <Link
+                  key={reference.pageId}
+                  href={`/p/${reference.pageId}`}
+                  className="flex items-center gap-2 rounded px-1 py-1 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {reference.title}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-faint">
+                    {reference.kind}
+                  </span>
+                </Link>
+              ))}
+              {usageTotal > references.length && (
+                <p className="px-1 pt-1 text-[10.5px] text-faint">
+                  另有 {usageTotal - references.length} 处非页面引用
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <p className="py-8 text-center text-[12.5px] text-faint">
           {query.trim() ? "没有匹配的图片" : "图库还是空的"}
@@ -146,9 +224,14 @@ export function GalleryPanel({
                   />
                 </button>
                 {used > 0 && (
-                  <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-black/55 px-1 py-0.5 text-[9.5px] text-white">
+                  <button
+                    type="button"
+                    title="查看使用位置"
+                    onClick={() => void showUsage(item)}
+                    className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-0.5 text-[9.5px] text-white transition-colors hover:bg-black/75"
+                  >
                     使用中
-                  </span>
+                  </button>
                 )}
                 <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                   <button

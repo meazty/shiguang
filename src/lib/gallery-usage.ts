@@ -50,3 +50,81 @@ export function galleryUsage(
   }
   return usage;
 }
+export type GalleryReference = {
+  pageId: string;
+  title: string;
+  kind: "页面" | "历史版本" | "评论";
+};
+
+export function galleryReferenceDetails(
+  url: string,
+  key: string,
+): GalleryReference[] {
+  const db = getDb();
+  const matches = (value: unknown) =>
+    typeof value === "string" &&
+    (value.includes(url) || (key.length > 3 && value.includes(key)));
+
+  const pages = db
+    .prepare(
+      `SELECT p.id, p.title, p.cover, p.icon, d.doc
+       FROM pages p LEFT JOIN page_docs d ON d.page_id = p.id
+       WHERE p.archived_at IS NULL`,
+    )
+    .all() as Array<{
+    id: string;
+    title?: string;
+    cover?: string | null;
+    icon?: string | null;
+    doc?: string | null;
+  }>;
+
+  const found = new Map<string, GalleryReference>();
+  for (const page of pages) {
+    if (
+      matches(page.cover) ||
+      matches(page.icon) ||
+      matches(page.doc)
+    ) {
+      found.set(page.id, {
+        pageId: page.id,
+        title: page.title?.trim() || "未命名",
+        kind: "页面",
+      });
+    }
+  }
+
+  const versions = db
+    .prepare(
+      `SELECT v.page_id, p.title, v.doc FROM page_versions v
+       JOIN pages p ON p.id = v.page_id WHERE p.archived_at IS NULL`,
+    )
+    .all() as Array<{ page_id: string; title?: string; doc?: string }>;
+  for (const version of versions) {
+    if (matches(version.doc) && !found.has(version.page_id)) {
+      found.set(version.page_id, {
+        pageId: version.page_id,
+        title: version.title?.trim() || "未命名",
+        kind: "历史版本",
+      });
+    }
+  }
+
+  const comments = db
+    .prepare(
+      `SELECT c.page_id, p.title, c.body FROM comments c
+       JOIN pages p ON p.id = c.page_id WHERE p.archived_at IS NULL`,
+    )
+    .all() as Array<{ page_id: string; title?: string; body?: string }>;
+  for (const comment of comments) {
+    if (matches(comment.body) && !found.has(comment.page_id)) {
+      found.set(comment.page_id, {
+        pageId: comment.page_id,
+        title: comment.title?.trim() || "未命名",
+        kind: "评论",
+      });
+    }
+  }
+
+  return [...found.values()].slice(0, 20);
+}

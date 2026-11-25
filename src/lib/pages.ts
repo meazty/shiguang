@@ -240,22 +240,34 @@ export function unarchivePage(id: string): void {
     .run(nowIso(), id);
 }
 
+function hasActiveDescendant(id: string): boolean {
+  const row = getDb()
+    .prepare(
+      `WITH RECURSIVE subtree(id) AS (
+         SELECT id FROM pages WHERE parent_id = ?
+         UNION ALL
+         SELECT pages.id FROM pages JOIN subtree ON pages.parent_id = subtree.id
+       )
+       SELECT 1 AS found FROM pages
+       JOIN subtree ON pages.id = subtree.id
+       WHERE pages.archived_at IS NULL LIMIT 1`,
+    )
+    .get(id);
+  return Boolean(row);
+}
+
 export function purgeAllArchived(): number {
   const db = getDb();
   let total = 0;
   while (true) {
     const rows = db
       .prepare(
-        `SELECT p.id FROM pages p
-         WHERE p.archived_at IS NOT NULL
-           AND NOT EXISTS (
-             SELECT 1 FROM pages child
-             WHERE child.parent_id = p.id AND child.archived_at IS NULL
-           )`,
+        "SELECT id FROM pages WHERE archived_at IS NOT NULL",
       )
       .all() as Array<{ id: string }>;
-    if (rows.length === 0) break;
-    for (const row of rows) {
+    const deletable = rows.filter((row) => !hasActiveDescendant(row.id));
+    if (deletable.length === 0) break;
+    for (const row of deletable) {
       deletePage(row.id);
       total += 1;
     }
@@ -270,17 +282,13 @@ export function purgeExpiredTrash(days = 30): number {
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT p.id FROM pages p
-       WHERE p.archived_at IS NOT NULL
-         AND p.archived_at < ?
-         AND NOT EXISTS (
-           SELECT 1 FROM pages child
-           WHERE child.parent_id = p.id AND child.archived_at IS NULL
-         )`,
+      `SELECT id FROM pages
+       WHERE archived_at IS NOT NULL AND archived_at < ?`,
     )
     .all(cutoff) as Array<{ id: string }>;
-  for (const row of rows) deletePage(row.id);
-  return rows.length;
+  const deletable = rows.filter((row) => !hasActiveDescendant(row.id));
+  for (const row of deletable) deletePage(row.id);
+  return deletable.length;
 }
 
 export function listArchivedPages(): Page[] {
@@ -897,4 +905,18 @@ export function isDescendantOf(pageId: string, candidateParentId: string): boole
     cursor = row?.parent_id ?? null;
   }
   return false;
+}
+export function purgePages(ids: string[]): number {
+  const db = getDb();
+  let total = 0;
+  for (const id of ids) {
+    const page = db
+      .prepare("SELECT archived_at FROM pages WHERE id = ?")
+      .get(id) as { archived_at?: string | null } | undefined;
+    if (!page?.archived_at) continue;
+    if (hasActiveDescendant(id)) continue;
+    deletePage(id);
+    total += 1;
+  }
+  return total;
 }
