@@ -2270,15 +2270,18 @@ html[data-show-brand="0"] .home-brand {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--lm-border-strong);
   border-radius: 50%;
-  background: var(--lm-bg);
+  background: var(--lm-bg-subtle);
   color: var(--lm-fg-muted);
   cursor: pointer;
   transform: translateY(-50%);
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06);
   transition:
     transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
-    color 140ms ease;
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
 }
 
 .sidebar-edge-tab svg {
@@ -2288,16 +2291,11 @@ html[data-show-brand="0"] .home-brand {
 .sidebar-edge-tab:hover,
 .sidebar-edge-tab:focus-visible {
   color: var(--lm-accent);
-  transform: translateY(-50%);
-}
-.sidebar-edge-tab:hover::after,
-.sidebar-edge-tab:focus-visible::after {
   border-color: var(--lm-accent);
 }
 
 .sidebar-edge-tab:active {
-  color: var(--lm-accent);
-  transform: translateY(-50%) scale(0.82);
+  transform: translateY(-50%) scale(0.86);
 }
 
 .sidebar-edge-tab:active svg {
@@ -2306,42 +2304,11 @@ html[data-show-brand="0"] .home-brand {
 
 .sidebar-edge-tab-collapse {
   right: -14px;
-  background: linear-gradient(
-    90deg,
-    var(--lm-bg-subtle) 0 50%,
-    var(--lm-bg) 50% 100%
-  );
-}
-
-.sidebar-edge-tab-collapse::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--lm-border-strong);
-  border-radius: 50%;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0 50%,
-    #000 50% 100%
-  );
-  mask-image: linear-gradient(90deg, transparent 0 50%, #000 50% 100%);
-  transition: border-color 140ms ease;
 }
 
 .sidebar-edge-tab-expand {
   left: 4px;
   background: var(--lm-bg);
-}
-
-.sidebar-edge-tab-expand::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--lm-border-strong);
-  border-radius: 50%;
-  pointer-events: none;
-  transition: border-color 140ms ease;
 }
 
 .sidebar-edge-tab-collapse:hover svg,
