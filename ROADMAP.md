@@ -567,3 +567,8 @@
 - 新增 `/api/gallery/thumb/[...key]`：用 sharp 生成 320×220 WebP，落盘缓存，immutable 响应。
 - 图库列表新增 `thumbUrl`，选择器网格加载缩略图；点击仍使用原图 URL。
 - 引入 sharp 作为缩略图依赖，首次生成约 5KB/张。
+### [x] 88. 全量 ZIP 导入
+
+- 新增 `/api/export/import`：解析本项目的 export ZIP，恢复页面树、完整文档 JSON、图标/封面与附件。
+- 自带 ZIP 读取器，支持 store/deflate；附件写入本地 uploads，并重写文档中的引用。
+- 设置 → 备份新增「导入 ZIP」；实测导入 1 个页面后正文正确，测试页已清理。

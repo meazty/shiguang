@@ -11,7 +11,7 @@
 - 代码高亮用 highlight.js 的 decoration 方案（不换编辑器内核），只注册常用语言，按需懒加载
 - 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Inter / Noto / Source Serif 由 Fontsource 自托管，霞鹜文楷为 `public/fonts/wenkai` 下的 woff2 子集）
 - Tailwind CSS v4 + 自定义设计 token（`canvas / ink / surface / line`），类名合并用 `clsx` + `tailwind-merge`（`cn`）
-- SQLite（Node 内置 `node:sqlite`），没有 ORM、没有原生依赖、没有外部服务
+- SQLite（Node 内置 `node:sqlite`），没有 ORM、没有外部服务；图库缩略图使用 `sharp`
 
 ## 快速开始
 

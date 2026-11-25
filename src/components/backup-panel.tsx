@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowCounterClockwise, Download, History } from "@/components/ui/icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowCounterClockwise, Download, History, Upload } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 
 type Backup = { name: string; size: number; createdAt: string };
@@ -17,6 +17,7 @@ export function BackupPanel() {
   const [backups, setBackups] = useState<Backup[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
