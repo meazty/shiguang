@@ -10,31 +10,32 @@ const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
 await page.goto("http://localhost:3210/", { waitUntil: "networkidle0" });
 await new Promise((r) => setTimeout(r, 800));
-await page.screenshot({ path: "shots/home-mobile-tabs.png" });
 await page.evaluate(() =>
   document.querySelector('button[aria-label="打开导航"]')?.click(),
 );
-await new Promise((r) => setTimeout(r, 400));
-await page.evaluate(() => {
-  [...document.querySelectorAll("button")]
-    .find(
-      (button) =>
-        button.getAttribute("title") === "设置" ||
-        button.getAttribute("aria-label") === "设置",
-    )
-    ?.click();
+await new Promise((r) => setTimeout(r, 500));
+const gear = await page.evaluate(() => {
+  const buttons = [...document.querySelectorAll('button[title="设置"]')];
+  const visible = buttons.find((button) => {
+    const rect = button.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.right <= window.innerWidth;
+  });
+  if (!visible) return null;
+  const rect = visible.getBoundingClientRect();
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 });
-await new Promise((r) => setTimeout(r, 600));
+console.log("gear", gear);
+if (gear) await page.mouse.click(gear.x, gear.y);
+await new Promise((r) => setTimeout(r, 800));
 console.log(
   await page.evaluate(() => {
-    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const dialogs = [...document.querySelectorAll('[role="dialog"]')];
+    const settings = dialogs.find((dialog) => dialog.textContent?.includes("偏好"));
     return {
-      open: Boolean(dialog),
-      select: Boolean(dialog?.querySelector("select")),
-      nav: dialog?.querySelector("aside")
-        ? getComputedStyle(dialog.querySelector("aside")).display
-        : null,
-      width: dialog?.getBoundingClientRect().width,
+      dialogs: dialogs.length,
+      settings: Boolean(settings),
+      select: Boolean(settings?.querySelector("select")),
+      width: settings ? Math.round(settings.getBoundingClientRect().width) : 0,
     };
   }),
 );

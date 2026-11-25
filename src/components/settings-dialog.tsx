@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Archive,
   ArrowCounterClockwise,
@@ -279,7 +280,7 @@ export function SettingsDialog({
         aria-modal="true"
         aria-label="设置"
       >
-        <aside className="flex w-[240px] shrink-0 flex-col border-r border-line bg-surface">
+        <aside className="hidden w-[240px] shrink-0 flex-col border-r border-line bg-surface md:flex">
           <div className="px-3 pt-3">
             <div className="lm-field-wrap flex h-8 items-center gap-2 rounded-md px-2.5">
               <MagnifyingGlass size={13} className="text-faint" />
@@ -353,6 +354,22 @@ export function SettingsDialog({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-12 shrink-0 items-center border-b border-line px-3 pr-12 md:hidden">
+            <select
+              value={tab}
+              onChange={(event) => setTab(event.target.value as Tab)}
+              aria-label="设置分类"
+              className="h-8 w-full rounded-[var(--lm-radius-control)] border border-line bg-canvas px-2 text-[13px] text-ink outline-none"
+            >
+              {NAV.flatMap((group) =>
+                group.items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {group.group} · {item.label}
+                  </option>
+                )),
+              )}
+            </select>
+          </div>
           <button
             onClick={onClose}
             className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink"
@@ -1157,7 +1174,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-10 border-b border-line py-3.5 last:border-0">
+    <div className="flex flex-col gap-2.5 border-b border-line py-3.5 last:border-0 md:flex-row md:items-start md:justify-between md:gap-10">
       <div className="min-w-0 pt-0.5">
         <p className="text-[14px] font-medium text-ink">{label}</p>
         {desc && (
