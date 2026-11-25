@@ -231,7 +231,7 @@ export function SettingsDialog({
       onMouseDown={onClose}
     >
       <div
-        className="surface relative flex h-[660px] w-full max-w-[940px] animate-in overflow-hidden"
+        className="surface relative flex h-[720px] max-h-[calc(100vh-48px)] w-full max-w-[940px] animate-in overflow-hidden"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -276,10 +276,10 @@ export function SettingsDialog({
             </span>
           </button>
 
-          <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
             {groups.map((group) => (
-              <div key={group.group} className="mt-1">
-                <p className="px-2 pb-1 pt-2 text-[11.5px] font-medium text-faint">
+              <div key={group.group}>
+                <p className="px-2 pb-1 pt-1.5 text-[11.5px] font-medium text-faint">
                   {group.group}
                 </p>
                 {group.items.map((item) => (
