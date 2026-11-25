@@ -332,3 +332,9 @@ export async function deleteObject(key: string): Promise<void> {
   const response = await request(config, "DELETE", key);
   if (!response.ok) throw new Error(`S3 删除失败 (${response.status})`);
 }
+export async function deleteGalleryObject(key: string): Promise<void> {
+  const config = resolveGallery();
+  if (!config) throw new Error("图库存储尚未配置");
+  const response = await request(config, "DELETE", key);
+  if (!response.ok) throw new Error(`图库删除失败 (${response.status})`);
+}

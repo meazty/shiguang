@@ -185,9 +185,14 @@ export function CommandPalette({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">
-                  {item.kind === "create"
-                    ? `新建「${item.title}」`
-                    : item.page.title.trim() || "未命名"}
+                  {item.kind === "create" ? (
+                    `新建「${item.title}」`
+                  ) : (
+                    <Highlight
+                      text={item.page.title.trim() || "未命名"}
+                      query={query}
+                    />
+                  )}
                 </span>
                 {item.kind === "page" && item.page.snippet && (
                   <span className="mt-0.5 block truncate text-[11.5px] text-faint">

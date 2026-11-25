@@ -13,6 +13,7 @@ import {
 import { Modal } from "./modal";
 import type { Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { GalleryPanel } from "@/components/page/gallery-panel";
 import {
   invalidateGalleryClient,
   loadGallery,
@@ -347,34 +348,12 @@ export function CoverPicker({
 
       {tab === "library" && (
         <div className="pt-4">
-          {gallery.length === 0 ? (
-            <p className="py-8 text-center text-[12.5px] text-faint">
-              图库为空，先在设置里配置 S3 存储，或向该桶上传图片。
-            </p>
-          ) : (
-            <div className="grid max-h-[360px] grid-cols-4 gap-2.5 overflow-y-auto">
-              {gallery.map((item) => (
-                <button
-                  key={item.url}
-                  type="button"
-                  title={item.name}
-                  onClick={() => {
-                    onChange(item.url);
-                    onClose();
-                  }}
-                  className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
-                >
-                  <img
-                    src={item.thumbUrl ?? item.url}
-                    alt={item.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
+          <GalleryPanel
+            onSelect={(url) => {
+              onChange(url);
+              onClose();
+            }}
+          />
         </div>
       )}
       {tab === "upload" && (
@@ -785,27 +764,13 @@ export function ImagePicker({
       )}
 
       {tab === "library" && (
-        <div className="grid max-h-[380px] grid-cols-4 gap-2.5 overflow-y-auto pt-4">
-          {gallery.map((item) => (
-            <button
-              key={item.url}
-              type="button"
-              title={item.name}
-              onClick={() => {
-                onSelect(item.url);
-                onClose();
-              }}
-              className="h-[62px] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgba(15,15,15,0.08)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,15,15,0.16)]"
-            >
-              <img
-                src={item.thumbUrl ?? item.url}
-                alt={item.name}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </button>
-          ))}
+        <div className="pt-4">
+          <GalleryPanel
+            onSelect={(url) => {
+              onSelect(url);
+              onClose();
+            }}
+          />
         </div>
       )}
 

@@ -1,6 +1,15 @@
-export type GalleryItem = { url: string; name: string };
+export type GalleryItem = {
+  key?: string;
+  url: string;
+  thumbUrl?: string;
+  name: string;
+};
 
-type GalleryPayload = { items: GalleryItem[]; ready: boolean };
+type GalleryPayload = {
+  items: GalleryItem[];
+  ready: boolean;
+  usage: Record<string, number>;
+};
 
 let cache: { payload: GalleryPayload; at: number } | null = null;
 let pending: Promise<GalleryPayload> | null = null;
@@ -19,21 +28,21 @@ export function loadGallery(force = false): Promise<GalleryPayload> {
   }
   if (pending) return pending;
 
-  pending = fetch("/api/gallery", {
+  const request = fetch("/api/gallery", {
     headers: { accept: "application/json" },
   })
     .then(async (response) => {
       if (!response.ok) throw new Error("图库加载失败");
       const data = (await response.json()) as GalleryPayload;
-      const payload = {
+      const payload: GalleryPayload = {
         items: data.items ?? [],
         ready: Boolean(data.ready),
+        usage: data.usage ?? {},
       };
       cache = { payload, at: Date.now() };
       return payload;
     })
     .catch((error) => {
-      const payload = { items: [], ready: false };
       if (cache) return cache.payload;
       throw error;
     })
@@ -41,7 +50,8 @@ export function loadGallery(force = false): Promise<GalleryPayload> {
       pending = null;
     });
 
-  return pending;
+  pending = request;
+  return request;
 }
 
 export function invalidateGalleryClient(): void {
