@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sidebar } from "@/components/sidebar";
-import { Menu as MenuIcon } from "@/components/ui/icons";
+import { Menu as MenuIcon, PanelLeftOpen } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
 import type { Page } from "@/lib/types";
 
@@ -17,6 +17,28 @@ export function AppShell({
 }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(258);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [ready, setReady] = useState(false);
+  const resizing = useRef(false);
+
+  useEffect(() => {
+    const storedWidth = Number(localStorage.getItem("shiguang:sidebar-width"));
+    if (storedWidth >= 220 && storedWidth <= 380) {
+      setSidebarWidth(storedWidth);
+    }
+    setSidebarHidden(localStorage.getItem("shiguang:sidebar-hidden") === "1");
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem("shiguang:sidebar-width", String(sidebarWidth));
+    localStorage.setItem(
+      "shiguang:sidebar-hidden",
+      sidebarHidden ? "1" : "0",
+    );
+  }, [ready, sidebarWidth, sidebarHidden]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -24,20 +46,65 @@ export function AppShell({
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        setSidebarHidden((value) => !value);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  function beginResize(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    resizing.current = true;
+    const startX = event.clientX;
+    const startWidth = sidebarWidth;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const onMove = (move: PointerEvent) => {
+      if (!resizing.current) return;
+      const next = Math.min(
+        380,
+        Math.max(220, startWidth + move.clientX - startX),
+      );
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      resizing.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
-      <div className="hidden md:flex">
-        <Sidebar
-          pages={pages}
-          dbPath={dbPath}
-          onOpenPalette={() => setPaletteOpen(true)}
-        />
-      </div>
+      {!sidebarHidden && (
+        <div
+          className="relative hidden shrink-0 md:flex"
+          style={{ width: sidebarWidth }}
+        >
+          <Sidebar
+            pages={pages}
+            dbPath={dbPath}
+            width={sidebarWidth}
+            onHide={() => setSidebarHidden(true)}
+            onOpenPalette={() => setPaletteOpen(true)}
+          />
+          <div
+            className="sidebar-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整侧边栏宽度"
+            onPointerDown={beginResize}
+          />
+        </div>
+      )}
 
       {mobileNav && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -60,6 +127,17 @@ export function AppShell({
       )}
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        {sidebarHidden && (
+          <button
+            type="button"
+            className="sidebar-show-btn hidden md:inline-flex"
+            onClick={() => setSidebarHidden(false)}
+            aria-label="显示侧边栏"
+            title="显示侧边栏（Ctrl+\\）"
+          >
+            <PanelLeftOpen size={18} />
+          </button>
+        )}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
           <button
             className="ghost-btn"

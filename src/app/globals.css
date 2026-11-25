@@ -2231,3 +2231,54 @@ html[data-show-brand="0"] .home-brand {
   top: calc(100% + 6px);
   bottom: auto;
 }
+/* ----------------------------- sidebar resize ---------------------------- */
+
+.sidebar-resizer {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 1px;
+  height: 100%;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.sidebar-resizer:hover::after {
+  background: var(--lm-accent);
+}
+
+.sidebar-show-btn {
+  position: absolute;
+  z-index: 30;
+  top: 10px;
+  left: 12px;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-control);
+  background: var(--lm-bg);
+  color: var(--lm-fg-muted);
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.05);
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.sidebar-show-btn:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}

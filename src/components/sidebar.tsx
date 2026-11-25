@@ -16,6 +16,7 @@ import {
   Link as LinkIcon,
   MagnifyingGlass,
   More,
+  PanelLeftClose,
   Plus,
   Star,
   Trash,
@@ -63,11 +64,15 @@ export function Sidebar({
   dbPath,
   onOpenPalette,
   onNavigate,
+  width,
+  onHide,
 }: {
   pages: Page[];
   dbPath: string;
   onOpenPalette: () => void;
   onNavigate?: () => void;
+  width?: number;
+  onHide?: () => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -530,7 +535,10 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-[258px] shrink-0 flex-col border-r border-line bg-surface">
+    <aside
+      className="flex h-full w-full shrink-0 flex-col border-r border-line bg-surface"
+      style={width ? { width } : undefined}
+    >
                   <div className="relative px-2 pb-1 pt-2">
         <div className="flex items-center gap-1">
           <button
@@ -550,6 +558,17 @@ export function Sidebar({
             </span>
             <ChevronDown size={13} className="shrink-0 text-faint" />
           </button>
+          {onHide && (
+            <button
+              type="button"
+              onClick={onHide}
+              className="ghost-btn h-8 w-8 shrink-0 justify-center p-0"
+              aria-label="隐藏侧边栏"
+              title="隐藏侧边栏（Ctrl+\\）"
+            >
+              <PanelLeftClose size={18} />
+            </button>
+          )}
           <NotificationCenter />
           <button
             onClick={() => setSettingsOpen(true)}

@@ -35,6 +35,8 @@ import {
   IconH3,
   IconH4,
   IconList,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconListNumbers,
   IconPalette,
   IconHistory,
@@ -151,6 +153,8 @@ export const Heading1 = icon(IconH1);
 export const Heading2 = icon(IconH2);
 export const Heading3 = icon(IconH3);
 export const Heading4 = icon(IconH4);
+export const PanelLeftClose = icon(IconLayoutSidebarLeftCollapse);
+export const PanelLeftOpen = icon(IconLayoutSidebarLeftExpand);
 export const ListBullet = icon(IconList);
 export const ListNumbers = icon(IconListNumbers);
 export const Palette = icon(IconPalette);
