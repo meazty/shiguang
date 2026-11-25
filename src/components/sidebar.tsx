@@ -101,6 +101,11 @@ export function Sidebar({
   } | null>(null);
   const [movePage, setMovePage] = useState<Page | null>(null);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const [app, setApp] = useState({
+    name: "拾光",
+    logo: null as string | null,
+    description: "把散落的片刻收进一页纸",
+  });
   const renameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -115,6 +120,23 @@ export function Sidebar({
     sync();
     window.addEventListener("lumen:settings", sync);
     return () => window.removeEventListener("lumen:settings", sync);
+  }, []);
+
+  useEffect(() => {
+    const loadApp = () =>
+      fetch("/api/app-identity")
+        .then((response) => response.json())
+        .then((data: { identity?: typeof app }) => {
+          if (data.identity) setApp(data.identity);
+        })
+        .catch(() => undefined);
+    void loadApp();
+    const onIdentity = (event: Event) => {
+      const detail = (event as CustomEvent<typeof app>).detail;
+      if (detail) setApp(detail);
+    };
+    window.addEventListener("shiguang:app-identity", onIdentity);
+    return () => window.removeEventListener("shiguang:app-identity", onIdentity);
   }, []);
 
   useEffect(() => {
@@ -142,9 +164,8 @@ export function Sidebar({
   }, []);
 
   useEffect(() => {
-    if (!activeWorkspace) return;
-    document.title = `${activeWorkspace.name} · 把散落的片刻收进一页纸`;
-  }, [activeWorkspace]);
+    document.title = `${app.name} · ${app.description}`;
+  }, [app]);
 
   async function chooseWorkspace(id: string) {
     setActiveId(id);
@@ -417,33 +438,38 @@ export function Sidebar({
   return (
     <aside className="flex h-full w-[258px] shrink-0 flex-col border-r border-line bg-surface">
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-1">
-        <div className={cn("relative", prefs.showBrand ? "min-w-0 flex-1" : "shrink-0")}>
+        <div className="relative min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setWorkspaceMenuOpen((value) => !value)}
-            className={cn(
-              "flex items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover",
-              prefs.showBrand ? "w-full min-w-0" : "h-7 w-7 justify-center",
-            )}
+            title={app.description}
+            className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-hover"
           >
             {prefs.showBrand && (
-              <>
-                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
-                  {activeWorkspace?.icon ? (
-                    <PageIcon icon={activeWorkspace.icon} size={22} />
-                  ) : (
-                    (activeWorkspace?.name ?? "拾光").slice(0, 1)
-                  )}
-                </span>
-                <span className="truncate text-[14px] font-medium tracking-tight">
-                  {activeWorkspace?.name ?? "拾光"}
-                </span>
-              </>
+              <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-ink text-[11px] font-semibold text-canvas shadow-sm">
+                {app.logo ? (
+                  <PageIcon icon={app.logo} size={22} />
+                ) : (
+                  app.name.slice(0, 1)
+                )}
+              </span>
             )}
-            <ChevronDown
-              size={prefs.showBrand ? 14 : 16}
-              className="shrink-0 text-faint"
-            />
+            <span className="flex min-w-0 flex-1 flex-col">
+              {prefs.showBrand && (
+                <span className="truncate text-[14px] font-medium tracking-tight">
+                  {app.name}
+                </span>
+              )}
+              <span className="flex items-center gap-1 text-[11px] text-faint">
+                {activeWorkspace?.icon ? (
+                  <PageIcon icon={activeWorkspace.icon} size={12} />
+                ) : null}
+                <span className="truncate">
+                  {activeWorkspace?.name ?? "默认空间"}
+                </span>
+                <ChevronDown size={11} className="shrink-0" />
+              </span>
+            </span>
           </button>
 
           {workspaceMenuOpen && (

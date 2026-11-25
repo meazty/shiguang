@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { PageIcon } from "@/components/page-icon";
 import { useSearchParams, useRouter } from "next/navigation";
 
 function LoginForm() {
@@ -9,6 +10,20 @@ function LoginForm() {
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [app, setApp] = useState({
+    name: "拾光",
+    logo: null as string | null,
+    description: "把散落的片刻收进一页纸",
+  });
+
+  useEffect(() => {
+    fetch("/api/app-identity")
+      .then((response) => response.json())
+      .then((data: { identity?: typeof app }) => {
+        if (data.identity) setApp(data.identity);
+      })
+      .catch(() => undefined);
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -36,12 +51,12 @@ function LoginForm() {
         onSubmit={submit}
         className="w-full max-w-[360px] rounded-[12px] border border-line bg-bg p-6 shadow-sm"
       >
-        <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-[15px] font-semibold text-canvas">
-          拾
+        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[8px] bg-ink text-[15px] font-semibold text-canvas">
+          {app.logo ? <PageIcon icon={app.logo} size={40} /> : app.name.slice(0, 1)}
         </div>
-        <h1 className="mt-4 text-[20px] font-semibold tracking-tight">拾光</h1>
+        <h1 className="mt-4 text-[20px] font-semibold tracking-tight">{app.name}</h1>
         <p className="mt-1 text-[12.5px] leading-relaxed text-faint">
-          此空间已启用访问密钥，请输入密钥继续。
+          {app.description} · 此空间已启用访问密钥，请输入密钥继续。
         </p>
         <input
           autoFocus

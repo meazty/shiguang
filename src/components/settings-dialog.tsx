@@ -11,6 +11,7 @@ import {
   Clock,
   Info,
   Paperclip,
+  Palette,
   Sparkles,
   Upload,
   Link2,
@@ -41,6 +42,7 @@ import { BackupPanel } from "@/components/backup-panel";
 import { StorageSettings } from "@/components/storage-settings";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { AccountSettings } from "@/components/account-settings";
+import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { IconPicker } from "@/components/page/pickers";
 import { PageIcon } from "@/components/page-icon";
@@ -56,6 +58,7 @@ const RADIUS_OPTIONS = [
 
 type Tab =
   | "profile"
+  | "app"
   | "prefs"
   | "notifications"
   | "workspace"
@@ -82,6 +85,7 @@ const NAV: {
     group: "账号",
     items: [
       { id: "profile", label: "账户", icon: <User size={18} />, keywords: "头像 名称 账号" },
+      { id: "app", label: "品牌", icon: <Palette size={18} />, keywords: "logo 名称 简介 应用 拾光" },
       { id: "prefs", label: "偏好", icon: <SlidersHorizontal size={18} />, keywords: "外观 主题 字体 圆角 语言 时区 侧边栏" },
       { id: "notifications", label: "通知", icon: <Bell size={18} />, badge: "即将推出" },
     ],
@@ -208,6 +212,7 @@ export function SettingsDialog({
 
   const titles: Record<Tab, { title: string; subtitle: string }> = {
     profile: { title: "账户", subtitle: "头像与显示名称" },
+    app: { title: "品牌", subtitle: "应用 Logo、名称与简介" },
     prefs: { title: "偏好", subtitle: "选择你喜欢的时光外观和行为" },
     notifications: { title: "通知", subtitle: "提醒与消息" },
     editor: { title: "编辑器", subtitle: "调整正文的排版方式" },
@@ -228,7 +233,7 @@ export function SettingsDialog({
       onMouseDown={onClose}
     >
       <div
-        className="surface relative flex h-[720px] max-h-[calc(100vh-48px)] w-full max-w-[940px] animate-in overflow-hidden"
+        className="surface relative flex h-[760px] max-h-[calc(100vh-40px)] w-full max-w-[940px] animate-in overflow-hidden"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -368,7 +373,7 @@ export function SettingsDialog({
               </Section>
               </>
             )}
-            {tab === "prefs" && (
+            {tab === "app" && <AppIdentitySettings />}\n\n            {tab === "prefs" && (
               <>
                 <Section title="外观">
                   <Row label="主题" desc="在此设备上选择时光的外观">
@@ -563,7 +568,7 @@ export function SettingsDialog({
                 <Section title="侧边栏">
                   <Row
                     label="显示 Logo 与名称"
-                    desc="在左上角显示当前空间的图标与名称"
+                    desc="在左上角显示应用 Logo 与名称"
                   >
                     <Toggle
                       label="显示 Logo 与名称"
