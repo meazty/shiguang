@@ -63,6 +63,7 @@ import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
 import { PageTags } from "@/components/page/page-tags";
 import { PageFind } from "@/components/page/page-find";
+import { AskPage } from "@/components/page/ask-page";
 import {
   AIActionDialog,
   type AIAction,
@@ -254,6 +255,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [title, setTitle] = useState(page.title);
   const [tags, setTags] = useState(page.tags ?? []);
   const [findOpen, setFindOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const [icon, setIcon] = useState(page.icon);
   const [cover, setCover] = useState(page.cover);
   const [coverY, setCoverY] = useState(page.coverY ?? 50);
@@ -951,6 +953,9 @@ export function PageView({ data }: { data: PageViewData }) {
               className={cn(pinned && "fill-[#DFAB01] text-[#DFAB01]")}
             />
           </IconButton>
+          <IconButton title="问这篇" onClick={() => setAskOpen(true)}>
+            <Sparkles size={17} />
+          </IconButton>
           <IconButton title="页内查找" onClick={() => setFindOpen(true)}>
             <MagnifyingGlass size={17} />
           </IconButton>
@@ -1518,6 +1523,12 @@ export function PageView({ data }: { data: PageViewData }) {
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
         anchor={anchor}
+      />
+      <AskPage
+        open={askOpen}
+        pageId={page.id}
+        pageTitle={title}
+        onClose={() => setAskOpen(false)}
       />
       <PageFind
         editor={editor}

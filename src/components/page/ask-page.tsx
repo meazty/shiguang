@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Modal } from "@/components/page/modal";
+import { Sparkles } from "@/components/ui/icons";
+
+type Message = { role: "user" | "assistant"; content: string };
+
+export function AskPage({
+  open,
+  pageId,
+  pageTitle,
+  onClose,
+}: {
+  open: boolean;
+  pageId: string;
+  pageTitle: string;
+  onClose: () => void;
+}) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setMessages([]);
+    setInput("");
+    setError(null);
+  }, [open]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [messages]);
+
+  async function send() {
+    const question = input.trim();
+    if (!question || busy) return;
+    const history = messages.slice(-6);
+    setMessages([...messages, { role: "user", content: question }, { role: "assistant", content: "" }]);
+    setInput("");
+    setBusy(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/ai/ask", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pageId, question, history }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(data.error ?? "AI 请求失败");
+      }
+      if (!response.body) throw new Error("AI 没有返回内容");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let answer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") continue;
+          try {
+            const data = JSON.parse(payload) as {
+              choices?: Array<{ delta?: { content?: string } }>;
+            };
+            const delta = data.choices?.[0]?.delta?.content ?? "";
+            if (delta) {
+              answer += delta;
+              setMessages((current) => {
+                const next = [...current];
+                next[next.length - 1] = {
+                  role: "assistant",
+                  content: answer,
+                };
+                return next;
+              });
+            }
+          } catch {
+            /* ignore malformed chunk */
+          }
+        }
+      }
+      if (!answer) {
+        throw new Error("模型没有返回正文，请换一个模型或重试。");
+      }
+    } catch (cause) {
+      setError((cause as Error).message);
+      setMessages((current) => current.slice(0, -1));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`问这篇 · ${pageTitle.trim() || "未命名"}`}
+      width={640}
+    >
+      <div className="flex h-[440px] flex-col">
+        <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+          {messages.length === 0 && (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                <Sparkles size={18} />
+              </span>
+              <p className="mt-3 text-[13px] text-muted">
+                基于当前页面内容提问，不会读取其他页面
+              </p>
+              <p className="mt-1 text-[11.5px] text-faint">
+                例如：这篇的核心结论是什么？还有哪些待办？
+              </p>
+            </div>
+          )}
+          {messages.map((message, index) => (
+            <div
+              key={index}
+              className={
+                message.role === "user"
+                  ? "ml-auto max-w-[85%] rounded-[var(--lm-radius-card)] bg-ink px-3 py-2 text-[12.5px] leading-relaxed text-white"
+                  : "mr-auto max-w-[92%] whitespace-pre-wrap rounded-[var(--lm-radius-card)] bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-ink"
+              }
+            >
+              {message.content || (busy && index === messages.length - 1 ? "正在思考…" : "")}
+            </div>
+          ))}
+          {error && (
+            <p className="text-[11.5px] leading-relaxed text-danger">{error}</p>
+          )}
+        </div>
+
+        <div className="mt-3 flex items-end gap-2 border-t border-line pt-3">
+          <textarea
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            rows={2}
+            placeholder="问关于这篇页面的问题…"
+            className="lm-field min-h-[54px] flex-1 resize-none px-2.5 py-2 text-[12.5px] outline-none placeholder:text-faint"
+          />
+          <button
+            type="button"
+            disabled={busy || !input.trim()}
+            onClick={() => void send()}
+            className="h-8 shrink-0 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            {busy ? "回答中…" : "发送"}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

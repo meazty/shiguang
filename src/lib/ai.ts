@@ -157,3 +157,35 @@ export async function listAIModels(overrides: {
     clearTimeout(timer);
   }
 }
+export async function streamAI(
+  messages: AIMessage[],
+  options: { maxTokens?: number; temperature?: number } = {},
+): Promise<ReadableStream<Uint8Array>> {
+  const config = readAIConfig();
+  if (!config.enabled) throw new Error("尚未启用 AI");
+  if (!config.apiKey) throw new Error("尚未配置 API Key");
+  const base = apiRoot(config.baseUrl);
+  const response = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages,
+      temperature: options.temperature ?? 0.5,
+      max_tokens: options.maxTokens ?? 2048,
+      stream: true,
+    }),
+  });
+  if (!response.ok || !response.body) {
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: { message?: string };
+    };
+    throw new Error(
+      data.error?.message ?? `AI 请求失败（${response.status}）`,
+    );
+  }
+  return response.body;
+}
