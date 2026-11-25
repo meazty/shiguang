@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { CalendarDays, Plus, Star } from "@/components/ui/icons";
+import { CalendarDays } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
-import { listPages, listRecentPages } from "@/lib/pages";
+import { listPages } from "@/lib/pages";
 import { readAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
-import { relativeTime } from "@/lib/utils";
+import { HomeTabs } from "@/components/home-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +19,7 @@ function greeting() {
 
 export default function HomePage() {
   const app = readAppIdentity();
-  const recent = listRecentPages(12);
-  const favorites = listPages().filter((page) => page.pinned).slice(0, 6);
+  const pages = listPages();
   const today = new Date().toLocaleDateString("zh-CN", {
     month: "long",
     day: "numeric",
@@ -65,76 +64,6 @@ export default function HomePage() {
         </Link>
       </div>
 
-      {favorites.length > 0 && (
-        <section className="mt-11">
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
-            收藏
-          </h2>
-          <div className="mt-2">
-            {favorites.map((page) => (
-              <Link
-                key={page.id}
-                href={`/p/${page.id}`}
-                className="group flex h-[34px] items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-hover"
-              >
-                <Star size={13} className="shrink-0 fill-current text-[#DFAB01]" />
-                <span className="min-w-0 flex-1 truncate text-[14px]">
-                  {page.title.trim() || "未命名"}
-                </span>
-                <span className="shrink-0 text-[11.5px] text-faint">
-                  {relativeTime(page.updatedAt)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-faint">
-            最近编辑
-          </h2>
-          <span className="text-[11.5px] text-faint">{recent.length} 篇</span>
-        </div>
-
-        {recent.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
-            <p className="text-[14px] text-muted">还没有笔记</p>
-            <p className="mt-1 text-[12.5px] text-faint">
-              点击「新建页面」开始，或按 ⌘K 随时搜索
-            </p>
-          </div>
-        ) : (
-          <div className="mt-2">
-            {recent.map((page) => (
-              <Link
-                key={page.id}
-                href={`/p/${page.id}`}
-                className="group flex h-[34px] items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-hover"
-              >
-                <span className="flex w-[20px] shrink-0 items-center justify-center">
-                  <PageIcon icon={page.icon} size={18} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[14px]">
-                  {page.title.trim() || "未命名"}
-                </span>
-                <span className="shrink-0 text-[11.5px] text-faint">
-                  {relativeTime(page.updatedAt)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        <button
-          disabled
-          className="mt-1 flex h-[34px] cursor-default items-center gap-2.5 rounded-md px-2 text-[13px] text-faint/70"
-        >
-          <Plus size={14} />
-          用 ⌘K 新建页面
-        </button>
-      </section>
-    </div>
+      <HomeTabs pages={pages} />    </div>
   );
 }

@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { PageIcon } from "@/components/page-icon";
+import { Star } from "@/components/ui/icons";
+import { cn, relativeTime } from "@/lib/utils";
+
+export type HomePageItem = {
+  id: string;
+  title: string;
+  icon: string | null;
+  pinned: boolean;
+  updatedAt: string;
+};
+
+type Tab = "recent" | "favorites" | "notes";
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: "recent", label: "最近更新" },
+  { key: "favorites", label: "收藏" },
+  { key: "notes", label: "笔记" },
+];
+
+export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
+  const [tab, setTab] = useState<Tab>("recent");
+
+  const groups = useMemo(() => {
+    const sorted = [...pages].sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    );
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return {
+      recent: sorted,
+      favorites: sorted.filter((page) => page.pinned),
+      notes: sorted.filter(
+        (page) => new Date(page.updatedAt).getTime() >= weekAgo,
+      ),
+    };
+  }, [pages]);
+
+  const items = groups[tab];
+  const favoritesTab = tab === "favorites";
+  const empty =
+    tab === "favorites"
+      ? "还没有收藏的页面"
+      : tab === "notes"
+        ? "最近一周还没有笔记"
+        : "还没有笔记";
+
+  return (
+    <section className="mt-11">
+      <div className="flex items-center gap-1 border-b border-line">
+        {TABS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setTab(item.key)}
+            className={cn(
+              "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
+              tab === item.key
+                ? "border-ink text-ink"
+                : "border-transparent text-faint hover:text-muted",
+            )}
+          >
+            {item.label}
+            <span className="text-[10.5px] text-faint">
+              {groups[item.key].length}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="mt-3 rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
+          <p className="text-[14px] text-muted">{empty}</p>
+          <p className="mt-1 text-[12.5px] text-faint">
+            点击「新建页面」开始，或按 ⌘K 随时搜索
+          </p>
+        </div>
+      ) : (
+        <div className="mt-2">
+          {items.map((page) => (
+            <Link
+              key={page.id}
+              href={`/p/${page.id}`}
+              className="group flex h-[34px] items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-hover"
+            >
+              <span className="flex w-[20px] shrink-0 items-center justify-center">
+                {favoritesTab ? (
+                  <Star
+                    size={13}
+                    className="fill-current text-[#DFAB01]"
+                  />
+                ) : (
+                  <PageIcon icon={page.icon} size={18} />
+                )}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[14px]">
+                {page.title.trim() || "未命名"}
+              </span>
+              <span className="shrink-0 text-[11.5px] text-faint">
+                {relativeTime(page.updatedAt)}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
