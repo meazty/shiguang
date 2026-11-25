@@ -1968,3 +1968,64 @@ html[data-show-brand="0"] .home-brand {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+/* ------------------------- editor floating surfaces ---------------------- */
+
+.lm-menu,
+.lm-block-menu,
+.lm-toolbar,
+.lm-table-tools {
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+  animation: lumen-fade 120ms ease-out both;
+}
+
+.lm-toolbar {
+  padding: 4px;
+}
+
+.lm-tb-btn {
+  border-radius: var(--lm-radius-control);
+}
+
+.lm-tb-btn.is-active,
+.lm-table-tool.is-active {
+  background: var(--lm-accent-soft);
+  color: var(--lm-accent);
+}
+
+.lm-tb-sep,
+.lm-table-sep {
+  margin: 0 4px;
+}
+
+.lm-table-tools {
+  gap: 2px;
+  padding: 4px;
+}
+
+.lm-table-tool {
+  height: 28px;
+  border-radius: var(--lm-radius-control);
+  font-size: 11.5px;
+}
+
+.lm-table-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lm-block-menu {
+  width: 210px;
+  padding: 6px;
+}
+
+.lm-block-menu-grid button {
+  height: 28px;
+}
+
+.lm-toolbar-menu-item {
+  height: 30px;
+  font-size: 12.5px;
+}
