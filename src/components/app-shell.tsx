@@ -67,6 +67,7 @@ export function AppShell({
     resizing.current = true;
     const startX = event.clientX;
     const startWidth = sidebarWidth;
+    document.documentElement.dataset.sidebarResizing = "1";
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
     const onMove = (move: PointerEvent) => {
@@ -81,6 +82,7 @@ export function AppShell({
       resizing.current = false;
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+      delete document.documentElement.dataset.sidebarResizing;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -89,13 +91,12 @@ export function AppShell({
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas">
+    <div className="relative flex h-dvh overflow-hidden bg-canvas">
       <div
-        className="relative hidden shrink-0 md:flex"
-        style={{
-          width: sidebarWidth,
-          display: sidebarHidden ? "none" : undefined,
-        }}
+        className="sidebar-shell relative hidden shrink-0 overflow-hidden md:flex"
+        aria-hidden={sidebarHidden}
+        inert={sidebarHidden ? true : undefined}
+        style={{ width: sidebarHidden ? 0 : sidebarWidth }}
       >
         <Sidebar
           pages={pages}
@@ -104,24 +105,13 @@ export function AppShell({
           onOpenPalette={openPalette}
         />
         {!sidebarHidden && (
-          <>
-            <div
-              className="sidebar-resizer"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="调整侧边栏宽度"
-              onPointerDown={beginResize}
-            />
-            <button
-              type="button"
-              className="sidebar-edge-tab sidebar-edge-tab-collapse hidden md:flex"
-              onClick={() => setSidebarHidden(true)}
-              aria-label="隐藏侧边栏"
-              title="隐藏侧边栏（Ctrl+\\）"
-            >
-              <ChevronLeft size={13} />
-            </button>
-          </>
+          <div
+            className="sidebar-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整侧边栏宽度"
+            onPointerDown={beginResize}
+          />
         )}
       </div>
 
@@ -146,17 +136,6 @@ export function AppShell({
       )}
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        {sidebarHidden && (
-          <button
-            type="button"
-            className="sidebar-edge-tab sidebar-edge-tab-expand hidden md:flex"
-            onClick={() => setSidebarHidden(false)}
-            aria-label="显示侧边栏"
-            title="显示侧边栏（Ctrl+\\）"
-          >
-            <ChevronRight size={13} />
-          </button>
-        )}
         <div className="flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
           <button
             className="ghost-btn"
@@ -169,6 +148,25 @@ export function AppShell({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </main>
+
+      <button
+        type="button"
+        className={cn(
+          "sidebar-edge-tab hidden md:flex",
+          sidebarHidden
+            ? "sidebar-edge-tab-expand"
+            : "sidebar-edge-tab-collapse",
+        )}
+        style={{ left: sidebarHidden ? 4 : sidebarWidth - 10 }}
+        onClick={() => setSidebarHidden((value) => !value)}
+        aria-label={sidebarHidden ? "显示侧边栏" : "隐藏侧边栏"}
+        aria-expanded={!sidebarHidden}
+        title={
+          sidebarHidden ? "显示侧边栏（Ctrl+\\）" : "隐藏侧边栏（Ctrl+\\）"
+        }
+      >
+        {sidebarHidden ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
+      </button>
 
       <CommandPalette
         open={paletteOpen}

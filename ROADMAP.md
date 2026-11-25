@@ -483,3 +483,9 @@
 - 改为稳定的 `useCallback` 引用后，切换时整棵 Sidebar 才真正跳过 React 协调。
 - 隐藏采用 `display:none`，Sidebar 保持挂载不重新请求数据。
 - 6× CPU 节流实测：隐藏 98ms → 33–39ms；封面页同样从约 84ms 降至 33ms。
+### [x] 72. 侧边栏显隐改为平滑收放
+
+- 定位：点击事件到状态更新仅约 1ms，没有 JS 长任务；主观“卡”来自 258px 侧栏瞬间消失、内容区瞬时右移/回中。
+- 改为单一悬浮把手 + 160ms 宽度/位置过渡，把手跟随侧栏边缘移动。
+- Sidebar 常驻、memo + 稳定回调；隐藏时宽度 0、overflow hidden、inert，不卸载不请求数据。
+- 拖拽调宽时关闭过渡（data-sidebar-resizing），避免拖拽迟滞。
