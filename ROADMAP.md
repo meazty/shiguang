@@ -471,3 +471,9 @@
 - 根因：为隐藏侧栏给外层加了 `overflow-hidden`，展开态的 20px 圆钮位于 right:-10px，右半被裁掉。
 - 修复：展开态使用 `overflow-visible`，仅隐藏态保留 `overflow-hidden`。
 - 20px 圆钮恢复完整圆形，边框/箭头居中。
+### [x] 70. 侧边栏隐藏卡顿修复
+
+- 排查：不是裁切问题，而是切换时 AppShell 重渲染整棵 Sidebar，并维持被裁切的 258px 子树布局/绘制。
+- Sidebar 改为 `memo`，`onOpenPalette` 用 `useCallback` 固定引用，切换时跳过整棵侧栏的 React 协调。
+- 隐藏方式改为 `display: none`，隐藏时不再参与布局与绘制；组件仍常驻，不重新请求 workspaces。
+- 实测未节流隐藏约 6ms、显示约 16ms；6× CPU 节流下隐藏约 55ms（原 98ms）。

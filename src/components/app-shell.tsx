@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sidebar } from "@/components/sidebar";
 import {
   ChevronLeft,
@@ -26,6 +26,7 @@ export function AppShell({
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [ready, setReady] = useState(false);
   const resizing = useRef(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
 
   useEffect(() => {
     const storedWidth = Number(localStorage.getItem("shiguang:sidebar-width"));
@@ -90,13 +91,10 @@ export function AppShell({
   return (
     <div className="flex h-dvh overflow-hidden bg-canvas">
       <div
-        className={cn(
-          "relative hidden shrink-0 md:flex",
-          sidebarHidden ? "overflow-hidden" : "overflow-visible",
-        )}
+        className="relative hidden shrink-0 md:flex"
         style={{
-          width: sidebarHidden ? 0 : sidebarWidth,
-          visibility: sidebarHidden ? "hidden" : undefined,
+          width: sidebarWidth,
+          display: sidebarHidden ? "none" : undefined,
         }}
       >
         <Sidebar

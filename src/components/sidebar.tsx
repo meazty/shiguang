@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
@@ -59,7 +59,7 @@ function buildTree(pages: Page[]): Node[] {
   return roots;
 }
 
-export function Sidebar({
+function SidebarComponent({
   pages,
   dbPath,
   onOpenPalette,
@@ -886,3 +886,4 @@ function PageMenuItem({
     </button>
   );
 }
+export const Sidebar = memo(SidebarComponent);
