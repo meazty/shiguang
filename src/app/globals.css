@@ -2065,6 +2065,23 @@ html[data-show-brand="0"] .home-brand {
   color: var(--lm-fg-muted);
   cursor: pointer;
   pointer-events: auto;
+  transition:
+    border-color 100ms ease,
+    box-shadow 100ms ease,
+    color 100ms ease;
+}
+
+.lm-code-lang:hover {
+  border-color: var(--lm-border-strong);
+  color: var(--lm-fg);
+}
+
+.lm-code-lang:focus,
+.lm-code-lang:focus-visible {
+  outline: none;
+  border-color: var(--lm-accent);
+  color: var(--lm-fg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-accent) 18%, transparent);
 }
 .lm-toolbar-menu-label {
   padding: 6px 8px 4px;
