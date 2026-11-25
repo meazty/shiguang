@@ -28,6 +28,7 @@ export async function PATCH(request: Request, { params }: Params) {
     coverY?: number;
     parentId?: string | null;
     pinned?: boolean;
+    tags?: string[];
     archived?: boolean;
   };
   if (body.parentId === pageId) {

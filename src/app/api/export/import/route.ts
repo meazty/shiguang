@@ -14,6 +14,7 @@ type ImportPage = {
   parentId: string | null;
   icon: string | null;
   cover: string | null;
+  tags?: string[];
   document: string | null;
 };
 

@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS pages (
   cover_y     INTEGER NOT NULL DEFAULT 50,
   position    TEXT NOT NULL,
   pinned      INTEGER NOT NULL DEFAULT 0,
+  tags        TEXT NOT NULL DEFAULT '[]',
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   archived_at TEXT
@@ -191,6 +192,9 @@ function migrate(db: DatabaseSync): void {
   }
   if (!columns.some((column) => column.name === "workspace_id")) {
     db.exec("ALTER TABLE pages ADD COLUMN workspace_id TEXT");
+  }
+  if (!columns.some((column) => column.name === "tags")) {
+    db.exec("ALTER TABLE pages ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
   }
   const existing = db
     .prepare("SELECT id FROM workspaces ORDER BY created_at ASC LIMIT 1")

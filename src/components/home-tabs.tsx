@@ -12,6 +12,7 @@ export type HomePageItem = {
   icon: string | null;
   pinned: boolean;
   parentId: string | null;
+  tags: string[];
   updatedAt: string;
 };
 
@@ -26,6 +27,7 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
 
 export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
   const [tab, setTab] = useState<Tab>("recent");
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
 
   const groups = useMemo(() => {
     const sorted = [...pages].sort(
@@ -64,7 +66,16 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
     };
   }, [pages]);
 
-  const items = groups[tab];
+  const tags = useMemo(
+    () =>
+      Array.from(new Set(pages.flatMap((page) => page.tags ?? []))).sort(
+        (a, b) => a.localeCompare(b, "zh-CN"),
+      ),
+    [pages],
+  );
+  const items = groups[tab].filter(
+    (page) => !tagFilter || page.tags.includes(tagFilter),
+  );
   const favoritesTab = tab === "favorites";
   const empty =
     tab === "favorites"
@@ -113,9 +124,43 @@ export function HomeTabs({ pages }: { pages: HomePageItem[] }) {
         ))}
       </div>
 
+      {tags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-3">
+          <button
+            type="button"
+            onClick={() => setTagFilter(null)}
+            className={cn(
+              "h-6 rounded-full border px-2 text-[11.5px] transition-colors",
+              !tagFilter
+                ? "border-ink bg-ink text-canvas"
+                : "border-line text-faint hover:text-muted",
+            )}
+          >
+            全部
+          </button>
+          {tags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+              className={cn(
+                "h-6 rounded-full border px-2 text-[11.5px] transition-colors",
+                tagFilter === tag
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line text-faint hover:text-muted",
+              )}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )}
+
       {items.length === 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
-          <p className="text-[14px] text-muted">{empty}</p>
+          <p className="text-[14px] text-muted">
+            {tagFilter ? "这个标签下还没有页面" : empty}
+          </p>
           <p className="mt-1 text-[12.5px] text-faint">
             点击「新建页面」开始，或按 ⌘K 随时搜索
           </p>

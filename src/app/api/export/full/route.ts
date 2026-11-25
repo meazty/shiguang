@@ -67,6 +67,7 @@ export async function GET() {
       workspaceId: page.workspaceId,
       icon: page.icon,
       cover: page.cover,
+      tags: page.tags,
       archivedAt: page.archivedAt,
       createdAt: page.createdAt,
       updatedAt: page.updatedAt,

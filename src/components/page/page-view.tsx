@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -60,6 +60,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { CommentsPanel } from "@/components/page/comments-panel";
 import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
+import { PageTags } from "@/components/page/page-tags";
 import {
   AIActionDialog,
   type AIAction,
@@ -249,6 +250,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const router = useRouter();
 
   const [title, setTitle] = useState(page.title);
+  const [tags, setTags] = useState(page.tags ?? []);
   const [icon, setIcon] = useState(page.icon);
   const [cover, setCover] = useState(page.cover);
   const [coverY, setCoverY] = useState(page.coverY ?? 50);
@@ -274,6 +276,16 @@ export function PageView({ data }: { data: PageViewData }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [navPages, setNavPages] = useState<Page[]>([]);
+  const allTags = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...navPages.flatMap((item) => item.tags ?? []),
+          ...tags,
+        ]),
+      ).sort((a, b) => a.localeCompare(b, "zh-CN")),
+    [navPages, tags],
+  );
   const [aiAction, setAIAction] = useState<AIAction | null>(null);
   const [aiBlockId, setAIBlockId] = useState<string | null>(null);
   const [aiSelectedText, setAISelectedText] = useState("");
@@ -1153,6 +1165,14 @@ export function PageView({ data }: { data: PageViewData }) {
           }}
           placeholder="未命名"
           className="page-title mt-2 w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
+        />
+        <PageTags
+          tags={tags}
+          allTags={allTags}
+          onChange={(next) => {
+            setTags(next);
+            void patchPage({ tags: next }).then(() => router.refresh());
+          }}
         />
         </div>
 

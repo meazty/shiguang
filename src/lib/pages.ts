@@ -15,6 +15,16 @@ function asPage(row: DbRow): Page {
     coverY: Number(row.cover_y ?? 50),
     position: String(row.position),
     pinned: Number(row.pinned) === 1,
+    tags: (() => {
+      try {
+        const parsed = JSON.parse(String(row.tags ?? "[]"));
+        return Array.isArray(parsed)
+          ? parsed.filter((tag): tag is string => typeof tag === "string")
+          : [];
+      } catch {
+        return [];
+      }
+    })(),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     archivedAt: row.archived_at ? String(row.archived_at) : null,
@@ -104,6 +114,7 @@ export function updatePage(
     coverY?: number;
     parentId?: string | null;
     pinned?: boolean;
+    tags?: string[];
   },
 ): Page | null {
   const db = getDb();
@@ -132,6 +143,10 @@ export function updatePage(
   if (patch.pinned !== undefined) {
     sets.push("pinned = ?");
     values.push(patch.pinned ? 1 : 0);
+  }
+  if (patch.tags !== undefined) {
+    sets.push("tags = ?");
+    values.push(JSON.stringify(patch.tags));
   }
   sets.push("updated_at = ?");
   values.push(nowIso());

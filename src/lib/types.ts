@@ -8,6 +8,7 @@ export type Page = {
   coverY: number;
   position: string;
   pinned: boolean;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
