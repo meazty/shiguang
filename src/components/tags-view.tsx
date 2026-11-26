@@ -107,6 +107,46 @@ export function TagsView() {
     });
   }
 
+  async function removeSelected() {
+    if (selected.size === 0 || busy) return;
+    const targets = Array.from(selected);
+    const ok = await confirm({
+      title: "删除选中标签",
+      description: `从页面中移除选中的 ${targets.length} 个标签？页面本身不会删除。`,
+      confirmLabel: "删除标签",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      let changed = 0;
+      for (const tag of targets) {
+        const response = await fetch(
+          `/api/tags?tag=${encodeURIComponent(tag)}`,
+          { method: "DELETE" },
+        );
+        const data = (await response.json()) as {
+          changed?: number;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(data.error ?? "删除失败");
+        changed += data.changed ?? 0;
+      }
+      const response = await fetch("/api/tags");
+      const data = (await response.json()) as { tags?: TagStat[] };
+      setTags(data.tags ?? []);
+      router.refresh();
+      setSelected(new Set());
+      setMergeTarget("");
+      setMessage(`已删除 ${targets.length} 个标签，更新 ${changed} 个页面`);
+    } catch (cause) {
+      setMessage((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function mergeSelected() {
     if (!mergeTarget || selected.size === 0 || busy) return;
     const sources = Array.from(selected).filter(
@@ -239,6 +279,14 @@ export function TagsView() {
             className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             合并
+          </button>
+          <button
+            type="button"
+            onClick={() => void removeSelected()}
+            disabled={busy}
+            className="h-7 rounded-[var(--lm-radius-control)] border border-danger/30 px-2.5 text-[11.5px] text-danger transition-colors hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            删除
           </button>
           <button
             type="button"
