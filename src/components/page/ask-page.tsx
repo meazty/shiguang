@@ -7,7 +7,7 @@ import { Sparkles } from "@/components/ui/icons";
 import { MarkdownAnswer } from "@/components/page/markdown-answer";
 
 type Message = { role: "user" | "assistant"; content: string };
-type Source = { id: string; title: string };
+type Source = { id: string; title: string; snippet?: string };
 
 function CitationText({
   text,
@@ -221,13 +221,22 @@ export function AskPage({
           {sources.length > 0 && (
             <div className="flex flex-wrap gap-1 border-t border-line pt-2">
               {sources.map((source) => (
-                <Link
-                  key={source.id}
-                  href={`/p/${source.id}`}
-                  className="max-w-[180px] truncate rounded-full border border-line px-2 py-0.5 text-[10.5px] text-faint transition-colors hover:border-accent hover:text-accent"
-                >
-                  {source.title}
-                </Link>
+                <div key={source.id} className="group relative">
+                  <Link
+                    href={`/p/${source.id}`}
+                    className="block max-w-[180px] truncate rounded-full border border-line px-2 py-0.5 text-[10.5px] text-faint transition-colors hover:border-accent hover:text-accent"
+                  >
+                    {source.title}
+                  </Link>
+                  <div className="lm-popover pointer-events-none absolute bottom-full left-0 z-20 mb-1.5 hidden w-[240px] p-2.5 group-hover:block">
+                    <p className="truncate text-[11.5px] font-medium text-ink">
+                      {source.title}
+                    </p>
+                    <p className="mt-1 line-clamp-3 text-[10.5px] leading-relaxed text-faint">
+                      {source.snippet || "暂无预览"}
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           )}

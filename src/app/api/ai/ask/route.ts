@@ -11,7 +11,7 @@ type Body = {
   scope?: "page" | "all";
 };
 
-type Source = { id: string; title: string };
+type Source = { id: string; title: string; snippet: string };
 
 function inlineText(content: unknown): string {
   if (!Array.isArray(content)) return "";
@@ -90,6 +90,7 @@ export async function POST(request: Request) {
       sources.push({
         id: page.id,
         title: page.title.trim() || "未命名",
+        snippet: text.replace(/\s+/g, " ").slice(0, 140),
       });
       if (sources.length >= 8) break;
     }
@@ -102,7 +103,11 @@ export async function POST(request: Request) {
     if (!page) {
       return NextResponse.json({ error: "缺少页面" }, { status: 400 });
     }
-    sources.push({ id: page.id, title: page.title.trim() || "未命名" });
+    sources.push({
+      id: page.id,
+      title: page.title.trim() || "未命名",
+      snippet: docText(getDoc(page.id)).replace(/\s+/g, " ").slice(0, 140),
+    });
     system = `你是这篇笔记的阅读助手。只根据下面的页面内容回答；内容没有提及的事就直说不知道，不要编造。回答用简洁的中文，必要时分点。\n\n页面标题：${page.title || "未命名"}\n页面内容：\n${docText(getDoc(page.id)).slice(0, 12000) || "（空页面）"}`;
   }
 
