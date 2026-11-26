@@ -28,6 +28,7 @@ import { TableTools } from "@/components/editor/table-tools";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
 import { PageIconGlyph } from "@/components/page-icon-glyph";
+import { PageOutline } from "@/components/page/page-outline";
 import { ChevronRight } from "@/components/ui/icons";
 import {
   Bell,
@@ -1503,6 +1504,8 @@ export function PageView({ data }: { data: PageViewData }) {
             }}
           />
         </div>
+
+        <PageOutline editor={editor} />
 
         {backlinks.length > 0 && (
           <div className="page-backlinks mt-14 border-t border-line pt-5">
