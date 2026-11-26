@@ -200,6 +200,20 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_auth_attempts_ip ON auth_attempts(ip, failed_at);
 
+CREATE TABLE IF NOT EXISTS sync_state (
+  page_id     TEXT PRIMARY KEY,
+  remote_rev  TEXT,
+  remote_hash TEXT,
+  synced_hash TEXT,
+  synced_at   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sync_tombstones (
+  page_id    TEXT PRIMARY KEY,
+  deleted_at TEXT NOT NULL,
+  pushed_at  TEXT
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id           TEXT PRIMARY KEY,
   page_id      TEXT REFERENCES pages(id) ON DELETE CASCADE,

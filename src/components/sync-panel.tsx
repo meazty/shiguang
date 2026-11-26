@@ -1,0 +1,136 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ArrowCounterClockwise, History } from "@/components/ui/icons";
+
+type Report = {
+  ok: boolean;
+  deviceId: string;
+  pushed: number;
+  pulled: number;
+  conflicts: number;
+  skipped: number;
+  deleted: number;
+  errors: string[];
+  finishedAt: string;
+};
+
+export function SyncPanel() {
+  const [configured, setConfigured] = useState(false);
+  const [deviceId, setDeviceId] = useState("");
+  const [last, setLast] = useState<Report | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch("/api/sync/status");
+      const data = (await response.json()) as {
+        configured?: boolean;
+        deviceId?: string;
+        last?: Report | null;
+      };
+      setConfigured(Boolean(data.configured));
+      setDeviceId(data.deviceId ?? "");
+      setLast(data.last ?? null);
+    } catch {
+      setConfigured(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function sync() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/sync/run", { method: "POST" });
+      const data = (await response.json()) as {
+        report?: Report;
+        error?: string;
+      };
+      if (!response.ok || !data.report) {
+        setMessage(data.error ?? "同步失败");
+        return;
+      }
+      setLast(data.report);
+      setMessage(
+        data.report.ok
+          ? `同步完成：上传 ${data.report.pushed}，拉取 ${data.report.pulled}，冲突 ${data.report.conflicts}`
+          : "同步完成，但有错误",
+      );
+    } catch {
+      setMessage("同步失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!configured) {
+    return (
+      <p className="pt-4 text-[11.5px] leading-relaxed text-faint">
+        页面同步需要先在「存储」中配置 S3 文件存储。
+      </p>
+    );
+  }
+
+  return (
+    <div className="pt-4">
+      <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[13px] font-medium text-ink">页面同步</p>
+            <p className="mt-0.5 text-[11.5px] leading-relaxed text-faint">
+              按页面增量同步；冲突会保留为「冲突副本」，不会覆盖本地内容。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sync()}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <ArrowCounterClockwise size={13} />
+            {busy ? "同步中…" : "立即同步"}
+          </button>
+        </div>
+        <p className="mt-3 truncate text-[10.5px] text-faint">
+          设备 ID：{deviceId.slice(0, 8)}
+        </p>
+        {last && (
+          <div className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-[11.5px] text-faint">
+            <History size={13} className="mt-0.5 shrink-0" />
+            <p className="min-w-0 leading-relaxed">
+              上次同步{" "}
+              {new Date(last.finishedAt).toLocaleString("zh-CN", {
+                month: "numeric",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+              ：上传 {last.pushed} · 拉取 {last.pulled} · 冲突 {last.conflicts}
+              {last.deleted > 0 ? ` · 删除 ${last.deleted}` : ""}
+              {last.skipped > 0 ? ` · 跳过 ${last.skipped}` : ""}
+              {last.errors.length > 0 && (
+                <span className="text-danger">
+                  {" "}
+                  · {last.errors[0]}
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+        {message && (
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+            {message}
+          </p>
+        )}
+      </div>
+      <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
+        锁定页面不参与同步；附件暂不同步。
+      </p>
+    </div>
+  );
+}

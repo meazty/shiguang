@@ -227,7 +227,20 @@ export function purgePage(id: string): void {
     )
     .all(id) as Array<{ id: string }>;
   const remove = db.prepare("DELETE FROM pages WHERE id = ?");
-  for (const row of rows) remove.run(row.id);
+  const hasSync = db.prepare(
+    "SELECT 1 AS found FROM sync_state WHERE page_id = ?",
+  );
+  const tombstone = db.prepare(
+    "INSERT OR REPLACE INTO sync_tombstones (page_id, deleted_at, pushed_at) VALUES (?, ?, NULL)",
+  );
+  const clearSync = db.prepare("DELETE FROM sync_state WHERE page_id = ?");
+  for (const row of rows) {
+    if (hasSync.get(row.id)) {
+      tombstone.run(row.id, nowIso());
+      clearSync.run(row.id);
+    }
+    remove.run(row.id);
+  }
 }
 
 export function archivePage(id: string): void {

@@ -43,6 +43,7 @@ import { cn, relativeTime } from "@/lib/utils";
 import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
+import { SyncPanel } from "@/components/sync-panel";
 import { StorageSettings } from "@/components/storage-settings";
 import { PageCleanup } from "@/components/page-cleanup";
 import { useConfirm } from "@/components/ui/confirm";
@@ -1124,6 +1125,9 @@ export function SettingsDialog({
                   >
                     <BackupPanel />
                   </Row>
+                </Section>
+                <Section title="同步">
+                  <SyncPanel />
                 </Section>
               <Section title="导入">
                   <Row
