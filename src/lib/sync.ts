@@ -82,6 +82,7 @@ const globalSync = globalThis as unknown as {
   __shiguangSync?: {
     running: boolean;
     cancelRequested: boolean;
+    controller?: AbortController;
     progress: SyncProgress;
   };
 };
@@ -125,6 +126,7 @@ export function requestSyncCancel(): boolean {
   if (!control.running) return false;
   control.cancelRequested = true;
   control.progress.cancelRequested = true;
+  control.controller?.abort();
   return true;
 }
 
@@ -383,6 +385,8 @@ async function uploadLocalAsset(
   if (!name) return null;
   const control = syncControl();
   if (control.cancelRequested) return null;
+  const controller = new AbortController();
+  control.controller = controller;
   try {
     const buffer = await fs.promises.readFile(path.join(getUploadsDir(), name));
     if (control.cancelRequested) return null;
@@ -393,7 +397,12 @@ async function uploadLocalAsset(
     const extension = name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
     const hash = crypto.createHash("sha256").update(buffer).digest("hex");
     const key = `sync/v1/files/${hash}.${extension}`;
-    const uploaded = await putObject(key, buffer, mimeForAsset(name));
+    const uploaded = await putObject(
+      key,
+      buffer,
+      mimeForAsset(name),
+      controller.signal,
+    );
     cache.set(url, uploaded.url);
     report.attachments += 1;
     report.attachmentFiles.push({
@@ -408,6 +417,11 @@ async function uploadLocalAsset(
     control.progress.currentFileBytes = 0;
     return uploaded.url;
   } catch (error) {
+    if (controller.signal.aborted || control.cancelRequested) {
+      control.progress.currentFile = null;
+      control.progress.currentFileBytes = 0;
+      return null;
+    }
     report.ok = false;
     report.attachmentFiles.push({
       name,
@@ -420,6 +434,8 @@ async function uploadLocalAsset(
     control.progress.currentFile = null;
     control.progress.currentFileBytes = 0;
     return null;
+  } finally {
+    if (control.controller === controller) control.controller = undefined;
   }
 }
 
@@ -472,6 +488,7 @@ export async function runSync(): Promise<SyncReport> {
   if (control.running) throw new Error("同步正在进行中");
   control.running = true;
   control.cancelRequested = false;
+  control.controller = undefined;
   control.progress = {
     running: true,
     cancelRequested: false,
@@ -653,6 +670,7 @@ export async function runSync(): Promise<SyncReport> {
     return report;
   } finally {
     control.running = false;
+    control.controller = undefined;
     control.progress.running = false;
     control.progress.finishedAt = nowIso();
     control.progress.canceled = report.canceled;

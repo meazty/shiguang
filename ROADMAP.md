@@ -1388,3 +1388,11 @@
 - 自动同步状态条实时显示「正在同步附件 1/2 · photo.jpg」，并提供「取消」。
 - 取消在当前附件上传结束后生效，报告返回 `canceled:true`，不再继续后续页面。
 - 用本地内存 S3 延迟 700ms 实测：进度采样 5 次命中 attachments 阶段；取消请求成功后 report.canceled=true。
+## 第九十阶段：附件取消真正中断上传
+
+### [x] 210. 取消时中断当前 S3 请求
+
+- `putObject` 增加 AbortSignal，取消时直接中止当前附件上传，而不是等请求结束。
+- 同步控制持有 AbortController；`/api/sync/cancel` 同时置位标记并 abort。
+- 被取消的附件不写入 failed，也不污染错误列表；报告返回 `canceled:true`。
+- 延迟 S3 实测：进度采样 5 次后取消，report.canceled=true，测试自动清理。

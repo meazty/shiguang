@@ -182,7 +182,12 @@ async function request(
   config: S3Config,
   method: string,
   key: string,
-  options: { query?: Record<string, string>; body?: Buffer; contentType?: string } = {},
+  options: {
+    query?: Record<string, string>;
+    body?: Buffer;
+    contentType?: string;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<Response> {
   const base = config.endpoint.replace(/\/+$/, "");
   const url = new URL(`${base}/${config.bucket}${key ? `/${key}` : ""}`);
@@ -196,6 +201,7 @@ async function request(
       ...(options.contentType ? { "content-type": options.contentType } : {}),
     },
     body: payload.length ? new Uint8Array(payload) : undefined,
+    signal: options.signal,
   });
 }
 
@@ -241,9 +247,14 @@ export async function putObject(
   key: string,
   body: Buffer,
   contentType: string,
+  signal?: AbortSignal,
 ): Promise<{ key: string; url: string }> {
   const config = readStorageConfig().s3;
-  const response = await request(config, "PUT", key, { body, contentType });
+  const response = await request(config, "PUT", key, {
+    body,
+    contentType,
+    signal,
+  });
   if (!response.ok) {
     throw new Error(`S3 上传失败 (${response.status})`);
   }
