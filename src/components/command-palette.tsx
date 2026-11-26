@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MagnifyingGlass, Plus, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import type { SearchHit } from "@/lib/pages";
 import { cn } from "@/lib/utils";
+import { parseSearchQuery as parseSearch } from "@/lib/search-query";
 
 type Item =
   | { kind: "page"; page: SearchHit }
@@ -24,6 +26,9 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const [semantic, setSemantic] = useState(false);
   const [semanticBusy, setSemanticBusy] = useState(false);
+  const parsed = useMemo(() => parseSearch(query), [query]);
+  const hasFilters = Object.keys(parsed.filters).length > 0;
+  const useSemantic = semantic && !hasFilters;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -41,12 +46,16 @@ export function CommandPalette({
     if (!open) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setSemanticBusy(semantic);
+      setSemanticBusy(useSemantic);
       try {
+        const params = new URLSearchParams({ q: parsed.text });
+        for (const [key, value] of Object.entries(parsed.filters)) {
+          params.set(key, value);
+        }
         const res = await fetch(
-          semantic
-            ? `/api/search/semantic?q=${encodeURIComponent(query)}`
-            : `/api/search?q=${encodeURIComponent(query)}`,
+          useSemantic
+            ? `/api/search/semantic?q=${encodeURIComponent(parsed.text)}`
+            : `/api/search?${params.toString()}`,
           { signal: controller.signal },
         );
         const data = (await res.json()) as { pages: SearchHit[] };
@@ -57,16 +66,16 @@ export function CommandPalette({
       } finally {
         setSemanticBusy(false);
       }
-    }, semantic ? 450 : 120);
+    }, useSemantic ? 450 : 120);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [query, open, semantic]);
+  }, [query, open, semantic, parsed, useSemantic]);
 
   const items: Item[] = [
-    ...(query.trim()
-      ? [{ kind: "create" as const, title: query.trim() }]
+    ...(parsed.text
+      ? [{ kind: "create" as const, title: parsed.text }]
       : [{ kind: "create" as const, title: "未命名页面" }]),
     ...results.map((page) => ({ kind: "page" as const, page })),
   ];
@@ -190,13 +199,13 @@ export function CommandPalette({
                   ) : (
                     <Highlight
                       text={item.page.title.trim() || "未命名"}
-                      query={query}
+                      query={parsed.text}
                     />
                   )}
                 </span>
                 {item.kind === "page" && item.page.snippet && (
                   <span className="mt-0.5 block truncate text-[11.5px] text-faint">
-                    <Highlight text={item.page.snippet} query={query} />
+                    <Highlight text={item.page.snippet} query={parsed.text} />
                   </span>
                 )}
               </span>
@@ -212,6 +221,17 @@ export function CommandPalette({
             <p className="px-3 py-2 text-[12.5px] text-faint">没有匹配的页面</p>
           )}
         </div>
+        {query.trim() && (
+          <div className="border-t border-line px-3 py-2">
+            <Link
+              href={`/search?q=${encodeURIComponent(query)}`}
+              onClick={onClose}
+              className="text-[11.5px] text-faint transition-colors hover:text-ink"
+            >
+              在搜索结果页查看全部 →
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
