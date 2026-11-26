@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Clock,
   Copy,
+  Download,
   FileText,
   GearSix,
   House,
@@ -491,6 +492,31 @@ function SidebarComponent({
     }
   }
 
+  async function exportSelected() {
+    if (selected.size === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const response = await fetch("/api/export/selected", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selected] }),
+      });
+      if (!response.ok) return;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `shiguang-selected-${new Date()
+        .toISOString()
+        .slice(0, 10)}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+      exitSelectMode();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   async function archiveSelected() {
     if (selected.size === 0) return;
     const ok = await confirm({
@@ -613,7 +639,11 @@ function SidebarComponent({
               </span>
               <span className="truncate">{node.title.trim() || "未命名"}</span>
               {node.locked && (
-                <Lock size={12} className="shrink-0 text-faint" />
+                <Lock
+                  size={15}
+                  className="shrink-0 text-muted"
+                  aria-label="已锁定"
+                />
               )}
             </div>
           ) : (
@@ -628,7 +658,11 @@ function SidebarComponent({
               </span>
               <span className="truncate">{node.title.trim() || "未命名"}</span>
               {node.locked && (
-                <Lock size={12} className="shrink-0 text-faint" />
+                <Lock
+                  size={15}
+                  className="shrink-0 text-muted"
+                  aria-label="已锁定"
+                />
               )}
             </Link>
           )}
@@ -920,7 +954,7 @@ function SidebarComponent({
               </button>
             </div>
           </div>
-          <div className="mt-1.5 grid grid-cols-3 gap-1">
+          <div className="mt-1.5 grid grid-cols-4 gap-1">
             <button
               type="button"
               disabled={selected.size === 0}
@@ -938,6 +972,15 @@ function SidebarComponent({
             >
               <Type size={13} />
               标签
+            </button>
+            <button
+              type="button"
+              disabled={selected.size === 0 || bulkBusy}
+              onClick={() => void exportSelected()}
+              className="flex h-7 items-center justify-center gap-1 rounded-[var(--lm-radius-control)] border border-line text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+            >
+              <Download size={13} />
+              导出
             </button>
             <button
               type="button"
