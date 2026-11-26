@@ -97,8 +97,11 @@ import {
   canQueueOffline,
   fileToDataUrl,
   flushOfflineAssets,
+  INLINE_OFFLINE_LIMIT,
   notifyOfflineAssetQueued,
+  prepareDocForSave,
   queueOfflineAsset,
+  resolveOfflinePlaceholder,
 } from "@/lib/offline-assets";
 
 
@@ -118,9 +121,15 @@ async function uploadImage(file: File): Promise<string> {
   } catch (error) {
     if (!canQueueOffline(file)) throw error;
     const dataUrl = await fileToDataUrl(file);
-    await queueOfflineAsset(dataUrl, file.name, file.type);
-    notifyOfflineAssetQueued();
-    return dataUrl;
+    const queued = await queueOfflineAsset(dataUrl, file.name, file.type);
+    notifyOfflineAssetQueued({
+      dataUrl,
+      placeholder: queued.placeholder,
+      fileName: file.name,
+    });
+    return file.size <= INLINE_OFFLINE_LIMIT
+      ? dataUrl
+      : queued.placeholder;
   }
 }
 
@@ -639,7 +648,8 @@ export function PageView({ data }: { data: PageViewData }) {
 
   /* ------------------------------ saving ----------------------------- */
   const saveDoc = useCallback(async () => {
-    const json = JSON.stringify(editor.document);
+    const saveValue = prepareDocForSave(editor.document);
+    const json = JSON.stringify(saveValue);
     if (json === lastSaved.current) {
       setStatus("saved");
       clearOfflineDraft(page.id);
@@ -651,7 +661,7 @@ export function PageView({ data }: { data: PageViewData }) {
       const res = await fetch(`/api/pages/${page.id}/doc`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ doc: editor.document }),
+        body: JSON.stringify({ doc: saveValue }),
       });
       if (!res.ok) throw new Error("save failed");
       lastSaved.current = json;
@@ -705,18 +715,44 @@ export function PageView({ data }: { data: PageViewData }) {
   }, [focusMode]);
 
   useEffect(() => {
-    const queued = () => {
+    const queued = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          dataUrl?: string;
+          placeholder?: string;
+        }>
+      ).detail;
       setOfflineAssetNotice("已离线保存，联网后自动上传");
       window.setTimeout(() => setOfflineAssetNotice(null), 2600);
+      if (detail?.placeholder && detail.dataUrl) {
+        window.setTimeout(() => {
+          editor.forEachBlock((block) => {
+            const props = block.props as { url?: string };
+            if (props.url === detail.placeholder) {
+              editor.updateBlock(block.id, {
+                props: { ...props, url: detail.dataUrl } as never,
+              });
+            }
+            return true;
+          });
+        }, 80);
+      }
     };
     const replaced = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ from?: string; to?: string }>
+        event as CustomEvent<{
+          from?: string;
+          placeholder?: string;
+          to?: string;
+        }>
       ).detail;
-      if (!detail?.from || !detail.to) return;
+      if (!detail?.to) return;
+      const sources = [detail.from, detail.placeholder].filter(
+        (value): value is string => Boolean(value),
+      );
       editor.forEachBlock((block) => {
         const props = block.props as { url?: string };
-        if (props.url === detail.from) {
+        if (props.url && sources.includes(props.url)) {
           editor.updateBlock(block.id, {
             props: { ...props, url: detail.to } as never,
           });
@@ -739,13 +775,28 @@ export function PageView({ data }: { data: PageViewData }) {
     };
   }, [editor, saveDoc]);
 
+  useEffect(() => {
+    editor.forEachBlock((block) => {
+      const props = block.props as { url?: string };
+      if (props.url?.startsWith("offline-asset://")) {
+        void resolveOfflinePlaceholder(props.url).then((dataUrl) => {
+          if (!dataUrl) return;
+          editor.updateBlock(block.id, {
+            props: { ...props, url: dataUrl } as never,
+          });
+        });
+      }
+      return true;
+    });
+  }, [editor]);
+
   useEditorChange(() => {
     setStats(documentStats(editor.document));
     if (!mounted.current) return;
     dirtyRef.current = true;
     saveOfflineDraft(
       page.id,
-      JSON.stringify(editor.document),
+      JSON.stringify(prepareDocForSave(editor.document)),
       page.updatedAt,
     );
     setStatus("dirty");
@@ -790,12 +841,13 @@ export function PageView({ data }: { data: PageViewData }) {
       mounted.current = false;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (dirtyRef.current) {
-        const json = JSON.stringify(editor.document);
+        const saveValue = prepareDocForSave(editor.document);
+        const json = JSON.stringify(saveValue);
         saveOfflineDraft(page.id, json, page.updatedAt);
         void fetch(`/api/pages/${page.id}/doc`, {
           method: "PUT",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ doc: editor.document }),
+          body: JSON.stringify({ doc: saveValue }),
           keepalive: true,
         });
       }

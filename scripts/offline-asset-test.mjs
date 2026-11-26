@@ -44,7 +44,7 @@ const imageInput = await page.$(
   'input[accept="image/png,image/jpeg,image/webp,image/gif,image/avif"]',
 );
 await imageInput.uploadFile(
-  path.join(process.cwd(), "public", "icons", "icon-192.png"),
+  path.join(process.env.LOCALAPPDATA, "Shiguang", "uploads", "283f4145-217a-41da-9b97-59c545f8db72.jpg"),
 );
 await new Promise((r) => setTimeout(r, 1200));
 console.log(

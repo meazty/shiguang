@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const from = typeof body.from === "string" ? body.from : "";
   const to = typeof body.to === "string" ? body.to : "";
   if (
-    !from.startsWith("data:") ||
+    !(from.startsWith("data:") || from.startsWith("offline-asset://")) ||
     from.length > 8_000_000 ||
     !to.startsWith("/api/files/")
   ) {

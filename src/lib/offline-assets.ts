@@ -4,12 +4,19 @@ type PendingAsset = {
   name: string;
   type: string;
   createdAt: number;
+  placeholder?: string;
 };
 
 const DB_NAME = "shiguang-offline-assets";
 const STORE = "pending";
-const MAX_OFFLINE_ASSET_BYTES = 1_500_000;
+const MAX_OFFLINE_ASSET_BYTES = 20_000_000;
+export const INLINE_OFFLINE_LIMIT = 1_500_000;
+const urlToPlaceholder = new Map<string, string>();
 let flushing = false;
+
+function placeholderFor(id: string): string {
+  return `offline-asset://${id}`;
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -42,15 +49,59 @@ export function canQueueOffline(file: File): boolean {
   return file.size <= MAX_OFFLINE_ASSET_BYTES;
 }
 
+/**
+ * Convert transient data URLs back to stable placeholders before persisting.
+ * Large files resolve to a data URL for rendering, but the document keeps the
+ * small placeholder so it stays below the doc size limit.
+ */
+export function prepareDocForSave<T>(doc: T): T {
+  try {
+    return JSON.parse(
+      JSON.stringify(doc, (key, value) => {
+        if (
+          (key === "url" || key === "src") &&
+          typeof value === "string" &&
+          urlToPlaceholder.has(value)
+        ) {
+          return urlToPlaceholder.get(value);
+        }
+        return value;
+      }),
+    ) as T;
+  } catch {
+    return doc;
+  }
+}
+
+export async function resolveOfflinePlaceholder(
+  value: string,
+): Promise<string | null> {
+  if (!value.startsWith("offline-asset://")) return null;
+  const id = value.slice("offline-asset://".length);
+  const db = await openDb();
+  const tx = db.transaction(STORE, "readonly");
+  const item = (await requestResult(
+    tx.objectStore(STORE).get(id),
+  )) as PendingAsset | undefined;
+  db.close();
+  if (!item) return null;
+  urlToPlaceholder.set(item.dataUrl, placeholderFor(id));
+  return item.dataUrl;
+}
+
 export async function queueOfflineAsset(
   dataUrl: string,
   name: string,
   type: string,
-): Promise<void> {
+): Promise<{ id: string; placeholder: string; dataUrl: string }> {
+  const id = crypto.randomUUID();
+  const placeholder = placeholderFor(id);
+  urlToPlaceholder.set(dataUrl, placeholder);
   const db = await openDb();
   const tx = db.transaction(STORE, "readwrite");
   tx.objectStore(STORE).put({
-    id: crypto.randomUUID(),
+    id,
+    placeholder,
     dataUrl,
     name,
     type,
@@ -61,6 +112,7 @@ export async function queueOfflineAsset(
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+  return { id, placeholder, dataUrl };
 }
 
 async function listPending(): Promise<PendingAsset[]> {
@@ -107,16 +159,27 @@ export async function flushOfflineAssets(): Promise<number> {
         if (!upload.ok) continue;
         const payload = (await upload.json()) as { url?: string };
         if (!payload.url) continue;
-        const finalize = await fetch("/api/offline-assets/finalize", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ from: item.dataUrl, to: payload.url }),
-        });
-        if (!finalize.ok) continue;
+        const sources = [item.dataUrl, item.placeholder].filter(
+          (value): value is string => Boolean(value),
+        );
+        let replaced = false;
+        for (const from of sources) {
+          const finalize = await fetch("/api/offline-assets/finalize", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ from, to: payload.url }),
+          });
+          if (finalize.ok) replaced = true;
+        }
+        if (!replaced) continue;
         await removePending(item.id);
         window.dispatchEvent(
           new CustomEvent("shiguang:offline-asset-replaced", {
-            detail: { from: item.dataUrl, to: payload.url },
+            detail: {
+              from: item.dataUrl,
+              placeholder: item.placeholder,
+              to: payload.url,
+            },
           }),
         );
         synced += 1;
@@ -130,6 +193,12 @@ export async function flushOfflineAssets(): Promise<number> {
   return synced;
 }
 
-export function notifyOfflineAssetQueued(): void {
-  window.dispatchEvent(new Event("shiguang:offline-asset-queued"));
+export function notifyOfflineAssetQueued(detail: {
+  dataUrl: string;
+  placeholder: string;
+  fileName: string;
+}): void {
+  window.dispatchEvent(
+    new CustomEvent("shiguang:offline-asset-queued", { detail }),
+  );
 }
