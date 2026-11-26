@@ -308,7 +308,7 @@ export function SettingsDialog({
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]"
       onMouseDown={onClose}
@@ -1383,7 +1383,8 @@ export function SettingsDialog({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
