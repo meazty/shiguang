@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { UsageLocations } from "@/components/usage-locations";
 import { Copy, FileText, Link2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ui/confirm";

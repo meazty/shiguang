@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { UsageLocations } from "@/components/usage-locations";
 import {
   Check,
   Copy,
@@ -155,47 +155,17 @@ export function GalleryPanel({
       )}
 
       {usageKey && (
-        <div className="mt-2 rounded-[var(--lm-radius-control)] border border-line bg-surface p-2.5">
-          <div className="flex items-center justify-between">
-            <p className="text-[11.5px] font-medium text-ink">使用位置</p>
-            <button
-              type="button"
-              onClick={() => setUsageKey(null)}
-              className="text-[10.5px] text-faint hover:text-ink"
-            >
-              收起
-            </button>
-          </div>
-          {usageLoading ? (
-            <p className="py-1.5 text-[11px] text-faint">正在查找…</p>
-          ) : references.length === 0 ? (
-            <p className="py-1.5 text-[11px] text-faint">
-              只在图库中出现，没有页面引用。
-            </p>
-          ) : (
-            <div className="mt-1 space-y-0.5">
-              {references.map((reference) => (
-                <Link
-                  key={reference.pageId}
-                  href={`/p/${reference.pageId}`}
-                  className="flex items-center gap-2 rounded px-1 py-1 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
-                >
-                  <span className="min-w-0 flex-1 truncate">
-                    {reference.title}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-faint">
-                    {reference.kind}
-                  </span>
-                </Link>
-              ))}
-              {usageTotal > references.length && (
-                <p className="px-1 pt-1 text-[10.5px] text-faint">
-                  另有 {usageTotal - references.length} 处非页面引用
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        <UsageLocations
+          loading={usageLoading}
+          references={references}
+          onClose={() => setUsageKey(null)}
+          emptyText="只在图库中出现，没有页面引用。"
+        />
+      )}
+      {usageKey && usageTotal > references.length && (
+        <p className="mt-1 text-right text-[10.5px] text-faint">
+          另有 {usageTotal - references.length} 处非页面引用
+        </p>
       )}
 
       {filtered.length === 0 ? (
