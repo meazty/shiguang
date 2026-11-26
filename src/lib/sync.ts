@@ -37,7 +37,24 @@ export type SyncReport = {
   skipped: number;
   deleted: number;
   errors: string[];
+  canceled: boolean;
   finishedAt: string;
+};
+
+export type SyncProgress = {
+  running: boolean;
+  cancelRequested: boolean;
+  phase: "idle" | "pages" | "attachments";
+  currentPage: number;
+  totalPages: number;
+  currentFile: string | null;
+  currentFileBytes: number;
+  completedFiles: number;
+  totalFiles: number;
+  uploadedBytes: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  canceled: boolean;
 };
 
 type SyncState = {
@@ -60,7 +77,56 @@ type RemotePage = {
 
 const PAGE_PREFIX = "sync/v1/pages/";
 const TOMB_PREFIX = "sync/v1/tombstones/";
-let running = false;
+
+const globalSync = globalThis as unknown as {
+  __shiguangSync?: {
+    running: boolean;
+    cancelRequested: boolean;
+    progress: SyncProgress;
+  };
+};
+
+function syncControl() {
+  if (!globalSync.__shiguangSync) {
+    globalSync.__shiguangSync = {
+      running: false,
+      cancelRequested: false,
+      progress: {
+        running: false,
+        cancelRequested: false,
+        phase: "idle",
+        currentPage: 0,
+        totalPages: 0,
+        currentFile: null,
+        currentFileBytes: 0,
+        completedFiles: 0,
+        totalFiles: 0,
+        uploadedBytes: 0,
+        startedAt: null,
+        finishedAt: null,
+        canceled: false,
+      },
+    };
+  }
+  return globalSync.__shiguangSync;
+}
+
+export function readSyncProgress(): SyncProgress {
+  const control = syncControl();
+  return {
+    ...control.progress,
+    running: control.running,
+    cancelRequested: control.cancelRequested,
+  };
+}
+
+export function requestSyncCancel(): boolean {
+  const control = syncControl();
+  if (!control.running) return false;
+  control.cancelRequested = true;
+  control.progress.cancelRequested = true;
+  return true;
+}
 
 function deviceId(): string {
   const db = getDb();
@@ -315,8 +381,15 @@ async function uploadLocalAsset(
   if (cached) return cached;
   const name = localAssetName(url);
   if (!name) return null;
+  const control = syncControl();
+  if (control.cancelRequested) return null;
   try {
     const buffer = await fs.promises.readFile(path.join(getUploadsDir(), name));
+    if (control.cancelRequested) return null;
+    control.progress.phase = "attachments";
+    control.progress.totalFiles += 1;
+    control.progress.currentFile = name;
+    control.progress.currentFileBytes = buffer.length;
     const extension = name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
     const hash = crypto.createHash("sha256").update(buffer).digest("hex");
     const key = `sync/v1/files/${hash}.${extension}`;
@@ -329,6 +402,10 @@ async function uploadLocalAsset(
       url: uploaded.url,
       status: "uploaded",
     });
+    control.progress.completedFiles += 1;
+    control.progress.uploadedBytes += buffer.length;
+    control.progress.currentFile = null;
+    control.progress.currentFileBytes = 0;
     return uploaded.url;
   } catch (error) {
     report.ok = false;
@@ -339,6 +416,9 @@ async function uploadLocalAsset(
       status: "failed",
     });
     report.errors.push(`附件 ${name}: ${(error as Error).message}`);
+    control.progress.completedFiles += 1;
+    control.progress.currentFile = null;
+    control.progress.currentFileBytes = 0;
     return null;
   }
 }
@@ -388,8 +468,25 @@ async function rewriteLocalAssets(
 export async function runSync(): Promise<SyncReport> {
   const config = readStorageConfig();
   if (!s3Ready(config)) throw new Error("尚未配置 S3 文件存储");
-  if (running) throw new Error("同步正在进行中");
-  running = true;
+  const control = syncControl();
+  if (control.running) throw new Error("同步正在进行中");
+  control.running = true;
+  control.cancelRequested = false;
+  control.progress = {
+    running: true,
+    cancelRequested: false,
+    phase: "pages",
+    currentPage: 0,
+    totalPages: 0,
+    currentFile: null,
+    currentFileBytes: 0,
+    completedFiles: 0,
+    totalFiles: 0,
+    uploadedBytes: 0,
+    startedAt: nowIso(),
+    finishedAt: null,
+    canceled: false,
+  };
   const currentDeviceId = deviceId();
   const report: SyncReport = {
     ok: true,
@@ -403,6 +500,7 @@ export async function runSync(): Promise<SyncReport> {
     skipped: 0,
     deleted: 0,
     errors: [],
+    canceled: false,
     finishedAt: nowIso(),
   };
 
@@ -427,6 +525,12 @@ export async function runSync(): Promise<SyncReport> {
     }
 
     for (const localPage of localPages) {
+      if (control.cancelRequested) {
+        report.canceled = true;
+        break;
+      }
+      control.progress.currentPage += 1;
+      control.progress.totalPages = localPages.length;
       let page = localPage;
       if (page.locked) {
         report.skipped += 1;
@@ -460,6 +564,10 @@ export async function runSync(): Promise<SyncReport> {
           if (remoteCover) {
             page = updatePage(page.id, { cover: remoteCover }) ?? page;
           }
+        }
+        if (control.cancelRequested) {
+          report.canceled = true;
+          break;
         }
         const hash = hashPage(page, doc);
         const state = states.get(page.id);
@@ -544,7 +652,12 @@ export async function runSync(): Promise<SyncReport> {
       .run(JSON.stringify(report));
     return report;
   } finally {
-    running = false;
+    control.running = false;
+    control.progress.running = false;
+    control.progress.finishedAt = nowIso();
+    control.progress.canceled = report.canceled;
+    control.progress.currentFile = null;
+    control.progress.phase = "idle";
   }
 }
 

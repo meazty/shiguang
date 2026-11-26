@@ -84,6 +84,9 @@ function startS3() {
       if (req.method === "PUT") {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
+        if (key.includes("sync/v1/files/")) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+        }
         objects.set(key, Buffer.concat(chunks));
         res.writeHead(200);
         res.end();
@@ -193,10 +196,14 @@ try {
     }),
   });
 
-  const docA = await call(3215, cookie, `/api/pages/${page.id}/doc`);
-  console.log("docA", docA.data.doc);
-  const syncA = await call(3215, cookie, "/api/sync/run", { method: "POST" });
-  console.log("reportA", syncA.data.report);
+  const syncPromise = call(3215, cookie, "/api/sync/run", { method: "POST" });
+  const progress = [];
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const current = await call(3215, cookie, "/api/sync/progress");
+    if (current.data.progress?.running) progress.push(current.data.progress);
+  }
+  const syncA = await syncPromise;
   const syncB = await call(3216, cookie, "/api/sync/run", { method: "POST" });
   const docB = await call(3216, cookie, `/api/pages/${page.id}/doc`);
   const block = JSON.parse(docB.data.doc ?? "[]")[0];
@@ -205,6 +212,8 @@ try {
   );
   console.log({
     attachments: syncA.data.report?.attachments,
+    progressSamples: progress.length,
+    progressPhase: progress.find((item) => item.phase === "attachments")?.phase,
     pushed: syncA.data.report?.pushed,
     pulled: syncB.data.report?.pulled,
     url: block?.props?.url,
@@ -213,11 +222,61 @@ try {
   });
   if (
     syncA.data.report?.attachments !== 1 ||
+    progress.length === 0 ||
     !block?.props?.url?.includes("/api/files/s3/") ||
     !assetKey ||
     objects.get(assetKey).length !== sample.length
   ) {
     throw new Error("attachment sync assertion failed");
+  }
+
+  fs.writeFileSync(
+    path.join(uploadsA, "photo2.jpg"),
+    crypto.randomBytes(2 * 1024 * 1024),
+  );
+  const created2 = await call(3215, cookie, "/api/pages", {
+    method: "POST",
+    body: JSON.stringify({ title: "P4 附件取消页" }),
+  });
+  await call(3215, cookie, `/api/pages/${created2.data.page.id}/doc`, {
+    method: "PUT",
+    body: JSON.stringify({
+      doc: [
+        {
+          id: crypto.randomUUID(),
+          type: "image",
+          props: {
+            url: "/api/files/photo2.jpg",
+            caption: "取消测试",
+            backgroundColor: "default",
+            textAlignment: "left",
+            previewWidth: 512,
+          },
+          children: [],
+        },
+      ],
+    }),
+  });
+  const cancelRun = call(3215, cookie, "/api/sync/run", { method: "POST" });
+  let cancelRequested = false;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const current = await call(3215, cookie, "/api/sync/progress");
+    if (current.data.progress?.phase === "attachments") {
+      const cancel = await call(3215, cookie, "/api/sync/cancel", {
+        method: "POST",
+      });
+      cancelRequested = Boolean(cancel.data.ok);
+      break;
+    }
+  }
+  const canceled = await cancelRun;
+  console.log("cancel", {
+    requested: cancelRequested,
+    canceled: canceled.data.report?.canceled,
+  });
+  if (!cancelRequested || !canceled.data.report?.canceled) {
+    throw new Error("sync cancel assertion failed");
   }
   console.log("P4-4 attachment sync ok");
   s3.close();

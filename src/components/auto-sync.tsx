@@ -12,6 +12,7 @@ type Report = {
   attachments?: number;
   skipped: number;
   deleted: number;
+  canceled?: boolean;
   errors: string[];
 };
 
@@ -24,6 +25,14 @@ export function AutoSync() {
   const [conflict, setConflict] = useState<{ id: string; title: string } | null>(
     null,
   );
+  const [progress, setProgress] = useState<{
+    phase: string;
+    currentPage: number;
+    totalPages: number;
+    currentFile: string | null;
+    completedFiles: number;
+    totalFiles: number;
+  } | null>(null);
   const busy = useRef(false);
   const lastRun = useRef(0);
   const saveTimer = useRef<number | null>(null);
@@ -51,11 +60,40 @@ export function AutoSync() {
           setState("idle");
           return;
         }
-        const response = await fetch("/api/sync/run", { method: "POST" });
+        const poll = window.setInterval(async () => {
+          try {
+            const data = await fetch("/api/sync/progress").then((response) =>
+              response.json(),
+            );
+            const next = data.progress;
+            if (!next) return;
+            setProgress(next);
+            if (next.phase === "attachments" && next.totalFiles > 0) {
+              setMessage(
+                `正在同步附件 ${next.completedFiles}/${next.totalFiles}${
+                  next.currentFile ? ` · ${next.currentFile}` : ""
+                }`,
+              );
+            } else if (next.totalPages > 0) {
+              setMessage(
+                `正在同步页面 ${next.currentPage}/${next.totalPages}`,
+              );
+            }
+          } catch {
+            /* progress polling is best-effort */
+          }
+        }, 500);
+        let response: Response;
+        try {
+          response = await fetch("/api/sync/run", { method: "POST" });
+        } finally {
+          window.clearInterval(poll);
+        }
         const data = (await response.json()) as {
           report?: Report;
           error?: string;
         };
+        setProgress(null);
         if (!response.ok || !data.report) {
           if (data.error?.includes("正在进行")) {
             setState("idle");
@@ -67,6 +105,13 @@ export function AutoSync() {
         }
         lastRun.current = Date.now();
         const report = data.report;
+        if (report.canceled) {
+          setState("ok");
+          setMessage("已取消同步");
+          if (hideTimer.current) window.clearTimeout(hideTimer.current);
+          hideTimer.current = window.setTimeout(() => setState("idle"), 2200);
+          return;
+        }
         if (report.conflicts > 0 && report.conflictPages?.length) {
           setConflict(report.conflictPages[0]);
           setState("conflict");
@@ -143,6 +188,18 @@ export function AutoSync() {
         }
       />
       <span>{message}</span>
+      {state === "syncing" && (
+        <button
+          type="button"
+          onClick={() => {
+            void fetch("/api/sync/cancel", { method: "POST" });
+            setMessage("正在取消…");
+          }}
+          className="ml-1 font-medium text-faint hover:text-ink"
+        >
+          取消
+        </button>
+      )}
       {state === "conflict" && conflict && (
         <button
           type="button"
