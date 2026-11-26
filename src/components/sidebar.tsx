@@ -710,7 +710,7 @@ function SidebarComponent({
             {sidebarTags.slice(0, 8).map((tag) => (
               <Link
                 key={tag}
-                href={`/?tag=${encodeURIComponent(tag)}`}
+                href={`/tags/${encodeURIComponent(tag)}`}
                 onClick={onNavigate}
                 className={cn(
                   "tag-chip rounded-full border px-2 py-0.5 text-[11.5px] transition-colors",

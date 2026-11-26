@@ -192,14 +192,15 @@ export function TagsView() {
                   </span>
                 ) : (
                   <span className="flex items-baseline gap-2">
-                    <span className="flex items-center gap-1.5">
+                    <Link
+                      href={`/tags/${encodeURIComponent(tag.tag)}`}
+                      className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink transition-colors hover:text-accent"
+                    >
                       <span
                         className={`tag-dot h-1.5 w-1.5 shrink-0 rounded-full ${tagColorClass(tag.tag)}`}
                       />
-                      <span className="text-[13.5px] font-medium text-ink">
-                        #{tag.tag}
-                      </span>
-                    </span>
+                      #{tag.tag}
+                    </Link>
                     <span className="text-[11px] text-faint">
                       {tag.count} 个页面
                     </span>
