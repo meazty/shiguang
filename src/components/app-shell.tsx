@@ -97,7 +97,7 @@ export function AppShell({
 
   return (
     <ConfirmProvider>
-      <div className="relative flex h-dvh overflow-hidden bg-canvas">
+      <div className="app-root relative flex h-dvh overflow-hidden bg-canvas">
       <div
         className="sidebar-shell relative hidden shrink-0 overflow-hidden md:flex"
         aria-hidden={sidebarHidden}

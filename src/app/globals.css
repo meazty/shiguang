@@ -2715,6 +2715,112 @@ html.dark[data-paper="olive"] {
   --lm-border-strong: #47513c;
 }
 
+html[data-paper="dawn"] {
+  --lm-bg: #f5f7fb;
+  --lm-bg-subtle: #eef2f8;
+  --lm-bg-hover: #e5ebf4;
+  --lm-bg-active: #dbe4f0;
+  --lm-border: #e2e9f2;
+  --lm-border-strong: #ced9e8;
+  --lm-paper-glow: rgba(151, 178, 222, 0.26);
+  --lm-paper-glow-2: rgba(239, 207, 197, 0.2);
+}
+
+html[data-paper="rice"] {
+  --lm-bg: #faf6ec;
+  --lm-bg-subtle: #f4eee1;
+  --lm-bg-hover: #ece4d5;
+  --lm-bg-active: #e2d8c5;
+  --lm-border: #e8dfce;
+  --lm-border-strong: #d6c9b2;
+  --lm-paper-glow: rgba(218, 186, 132, 0.22);
+  --lm-paper-glow-2: rgba(255, 255, 255, 0.3);
+}
+
+html[data-paper="cedar"] {
+  --lm-bg: #f2f5f2;
+  --lm-bg-subtle: #eaf0eb;
+  --lm-bg-hover: #e1e9e2;
+  --lm-bg-active: #d6e1d8;
+  --lm-border: #dde7df;
+  --lm-border-strong: #c8d7cb;
+  --lm-paper-glow: rgba(126, 163, 142, 0.22);
+  --lm-paper-glow-2: rgba(174, 197, 213, 0.16);
+}
+
+html[data-paper="dusk"] {
+  --lm-bg: #f7f3f7;
+  --lm-bg-subtle: #f0eaf2;
+  --lm-bg-hover: #e8e0ec;
+  --lm-bg-active: #ddd2e4;
+  --lm-border: #e5dce9;
+  --lm-border-strong: #d3c6db;
+  --lm-paper-glow: rgba(177, 151, 198, 0.22);
+  --lm-paper-glow-2: rgba(224, 184, 164, 0.16);
+}
+
+html.dark[data-paper="dawn"] {
+  --lm-bg: #151820;
+  --lm-bg-subtle: #1d222c;
+  --lm-bg-hover: #262d38;
+  --lm-bg-active: #2f3845;
+  --lm-border: #303845;
+  --lm-border-strong: #414c5c;
+  --lm-paper-glow: rgba(95, 125, 175, 0.18);
+  --lm-paper-glow-2: rgba(150, 100, 95, 0.1);
+}
+
+html.dark[data-paper="rice"] {
+  --lm-bg: #1c1914;
+  --lm-bg-subtle: #252119;
+  --lm-bg-hover: #2f2a20;
+  --lm-bg-active: #393326;
+  --lm-border: #393327;
+  --lm-border-strong: #4d4535;
+  --lm-paper-glow: rgba(180, 140, 90, 0.1);
+  --lm-paper-glow-2: rgba(255, 255, 255, 0.03);
+}
+
+html.dark[data-paper="cedar"] {
+  --lm-bg: #161b18;
+  --lm-bg-subtle: #1e2520;
+  --lm-bg-hover: #273029;
+  --lm-bg-active: #303b32;
+  --lm-border: #303a32;
+  --lm-border-strong: #404f43;
+  --lm-paper-glow: rgba(95, 140, 115, 0.14);
+  --lm-paper-glow-2: rgba(150, 175, 190, 0.08);
+}
+
+html.dark[data-paper="dusk"] {
+  --lm-bg: #1b171d;
+  --lm-bg-subtle: #241e27;
+  --lm-bg-hover: #2d2531;
+  --lm-bg-active: #37303d;
+  --lm-border: #393040;
+  --lm-border-strong: #4b3f54;
+  --lm-paper-glow: rgba(140, 110, 170, 0.14);
+  --lm-paper-glow-2: rgba(190, 140, 120, 0.07);
+}
+
+/* A soft, fixed atmosphere for the four signature papers. Other presets
+   resolve the glow variables to transparent via the fallback. */
+html[data-paper] .app-root {
+  background-color: var(--lm-bg);
+  background-image:
+    radial-gradient(
+      1100px 700px at 8% -8%,
+      var(--lm-paper-glow, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      900px 600px at 104% 108%,
+      var(--lm-paper-glow-2, transparent),
+      transparent 58%
+    );
+  background-attachment: fixed;
+}
+
 @media (max-width: 767px) {
   .lm-toolbar {
     max-width: calc(100vw - 8px);

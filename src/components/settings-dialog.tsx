@@ -505,6 +505,10 @@ export function SettingsDialog({
                       value={settings.paper}
                       width={132}
                       options={[
+                        { value: "rice", label: "宣纸 · 主打" },
+                        { value: "dawn", label: "晨雾 · 主打" },
+                        { value: "cedar", label: "雪松 · 主打" },
+                        { value: "dusk", label: "暮山 · 主打" },
                         { value: "default", label: "纸白" },
                         { value: "warm", label: "米白" },
                         { value: "cool", label: "雾灰" },

@@ -25,7 +25,11 @@ export type PaperTone =
   | "lavender"
   | "sky"
   | "peach"
-  | "olive";
+  | "olive"
+  | "dawn"
+  | "rice"
+  | "cedar"
+  | "dusk";
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
@@ -74,7 +78,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "signature",
-  paper: "default",
+  paper: "rice",
   contrast: false,
   fontSize: "medium",
   pageWidth: "standard",
