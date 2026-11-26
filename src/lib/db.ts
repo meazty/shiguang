@@ -381,3 +381,58 @@ export function nextPosition(parentId: string | null): string {
   const last = row ? Number.parseInt(row.position, 10) : 0;
   return String(last + 1000).padStart(8, "0");
 }
+export function checkDatabaseHealth(): {
+  ok: boolean;
+  integrity: string;
+  pages: number;
+  latestBackup: { name: string; createdAt: string; size: number } | null;
+  backupIntegrity: string | null;
+} {
+  const db = getDb();
+  let integrity = "unknown";
+  let pages = 0;
+  try {
+    const rows = db.prepare("PRAGMA integrity_check").all() as Array<{
+      integrity_check?: string;
+    }>;
+    integrity = rows[0]?.integrity_check ?? "unknown";
+    pages = Number(
+      (db.prepare("SELECT COUNT(*) AS count FROM pages").get() as {
+        count?: number;
+      }).count ?? 0,
+    );
+  } catch (error) {
+    return {
+      ok: false,
+      integrity: (error as Error).message,
+      pages: 0,
+      latestBackup: null,
+      backupIntegrity: null,
+    };
+  }
+
+  const latest = listBackups()[0] ?? null;
+  let backupIntegrity: string | null = null;
+  if (latest) {
+    try {
+      const backup = new DatabaseSync(path.join(getBackupsDir(), latest.name), {
+        readOnly: true,
+      });
+      const rows = backup
+        .prepare("PRAGMA integrity_check")
+        .all() as Array<{ integrity_check?: string }>;
+      backupIntegrity = rows[0]?.integrity_check ?? "unknown";
+      backup.close();
+    } catch (error) {
+      backupIntegrity = (error as Error).message;
+    }
+  }
+
+  return {
+    ok: integrity === "ok" && (backupIntegrity === null || backupIntegrity === "ok"),
+    integrity,
+    pages,
+    latestBackup: latest,
+    backupIntegrity,
+  };
+}

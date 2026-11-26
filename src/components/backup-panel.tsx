@@ -1,10 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowCounterClockwise, Download, History, Upload } from "@/components/ui/icons";
+import {
+  ArrowCounterClockwise,
+  Download,
+  History,
+  Upload,
+} from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
+import { relativeTime } from "@/lib/utils";
 
 type Backup = { name: string; size: number; createdAt: string };
+type Health = {
+  ok: boolean;
+  integrity: string;
+  pages: number;
+  latestBackup: Backup | null;
+  backupIntegrity: string | null;
+};
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -17,6 +30,8 @@ export function BackupPanel() {
   const [backups, setBackups] = useState<Backup[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [checking, setChecking] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -29,9 +44,23 @@ export function BackupPanel() {
     }
   }, []);
 
+  const checkHealth = useCallback(async () => {
+    setChecking(true);
+    try {
+      const response = await fetch("/api/backups/health");
+      const data = (await response.json()) as Health;
+      setHealth(data);
+    } catch {
+      setHealth(null);
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
   useEffect(() => {
     void load();
-  }, [load]);
+    void checkHealth();
+  }, [load, checkHealth]);
 
   async function backupNow() {
     setBusy(true);
@@ -43,6 +72,7 @@ export function BackupPanel() {
         body: JSON.stringify({ force: true }),
       });
       await load();
+      await checkHealth();
       setMessage("已生成今天的快照");
     } finally {
       setBusy(false);
@@ -55,6 +85,7 @@ export function BackupPanel() {
       title: "恢复备份",
       description: `用 ${label} 的快照覆盖当前数据？当前状态会先另存一份。`,
       confirmLabel: "恢复",
+      danger: true,
     });
     if (!ok) return;
     setBusy(true);
@@ -80,19 +111,31 @@ export function BackupPanel() {
 
   return (
     <div className="flex flex-col items-end gap-2">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void backupNow()}
-        className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover disabled:opacity-50"
-      >
-        <History size={16} />
-        {busy ? "处理中…" : "立即备份"}
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void backupNow()}
+          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover disabled:opacity-50"
+        >
+          <History size={16} />
+          {busy ? "处理中…" : "立即备份"}
+        </button>
+        <button
+          type="button"
+          disabled={checking}
+          onClick={() => void checkHealth()}
+          className="flex h-8 items-center rounded-md border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+        >
+          {checking ? "检查中…" : "检查数据"}
+        </button>
+      </div>
 
       <div className="flex w-[260px] flex-col gap-1">
         {backups.length === 0 && (
-          <span className="text-right text-[12px] text-faint">还没有快照</span>
+          <span className="text-right text-[12px] text-faint">
+            还没有快照
+          </span>
         )}
         {backups.slice(0, 7).map((backup) => (
           <div
@@ -116,6 +159,27 @@ export function BackupPanel() {
           </div>
         ))}
       </div>
+
+      {health && (
+        <p
+          className={`w-[260px] text-right text-[11.5px] leading-relaxed ${
+            health.ok ? "text-faint" : "text-danger"
+          }`}
+        >
+          {health.ok
+            ? `数据正常 · ${health.pages} 个页面`
+            : `完整性检查未通过：${health.integrity}`}
+          {health.latestBackup && (
+            <>
+              <br />
+              最近备份 {relativeTime(health.latestBackup.createdAt)}
+              {health.backupIntegrity && health.backupIntegrity !== "ok"
+                ? "（备份异常）"
+                : " · 备份可读"}
+            </>
+          )}
+        </p>
+      )}
 
       {message && <span className="text-[12px] text-faint">{message}</span>}
     </div>
