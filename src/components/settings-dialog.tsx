@@ -50,7 +50,7 @@ import { AccountSettings } from "@/components/account-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AISettings } from "@/components/ai-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
-import { IconPicker } from "@/components/page/pickers";
+import { CoverPicker, IconPicker } from "@/components/page/pickers";
 import { PageIcon } from "@/components/page-icon";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Radius } from "@/lib/settings";
@@ -158,6 +158,7 @@ export function SettingsDialog({
   const [trash, setTrash] = useState<Page[] | null>(null);
   const [bgUploading, setBgUploading] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
+  const [bgPickerOpen, setBgPickerOpen] = useState(false);
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
@@ -506,58 +507,87 @@ export function SettingsDialog({
                       }
                     />
                   </Row>
-                  {settings.backgroundType !== "none" &&
-                    (settings.backgroundType === "image" ||
-                      settings.backgroundType === "video") && (
-                      <Row
-                        label="背景文件"
-                        desc="上传图片或视频，也可以填写已有文件地址"
-                      >
-                        <div className="flex w-[320px] flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5">
+                  {settings.backgroundType === "image" && (
+                    <Row
+                      label="背景图片"
+                      desc="使用与封面相同的图片选择器：图库、上传或链接"
+                    >
+                      <div className="flex items-center gap-2">
+                        {settings.backgroundUrl && (
+                          <img
+                            src={settings.backgroundUrl}
+                            alt=""
+                            className="h-9 w-16 rounded-[var(--lm-radius-control)] border border-line object-cover"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setBgPickerOpen(true)}
+                          className="h-8 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                        >
+                          选择图片
+                        </button>
+                        {settings.backgroundUrl && (
+                          <button
+                            type="button"
+                            onClick={() => update({ backgroundUrl: "" })}
+                            aria-label="清除背景图片"
+                            className="flex h-8 w-8 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                    </Row>
+                  )}
+                  {settings.backgroundType === "video" && (
+                    <Row
+                      label="背景视频"
+                      desc="上传视频，或填写已有视频地址"
+                    >
+                      <div className="flex w-[320px] flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            value={settings.backgroundUrl}
+                            onChange={(event) =>
+                              update({ backgroundUrl: event.target.value })
+                            }
+                            placeholder="https://… 或 /api/files/…"
+                            className="lm-field h-8 min-w-0 flex-1 px-2 text-[12px] outline-none placeholder:text-faint"
+                          />
+                          <label className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink">
+                            <Upload size={12} />
+                            {bgUploading ? "上传中…" : "上传"}
                             <input
-                              value={settings.backgroundUrl}
-                              onChange={(event) =>
-                                update({ backgroundUrl: event.target.value })
-                              }
-                              placeholder="https://… 或 /api/files/…"
-                              className="lm-field h-8 min-w-0 flex-1 px-2 text-[12px] outline-none placeholder:text-faint"
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = "";
+                                if (file) void uploadBackground(file);
+                              }}
                             />
-                            <label className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink">
-                              <Upload size={12} />
-                              {bgUploading ? "上传中…" : "上传"}
-                              <input
-                                type="file"
-                                accept="image/*,video/*"
-                                className="hidden"
-                                onChange={(event) => {
-                                  const file = event.target.files?.[0];
-                                  event.target.value = "";
-                                  if (file) void uploadBackground(file);
-                                }}
-                              />
-                            </label>
-                            {settings.backgroundUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  update({ backgroundUrl: "" })
-                                }
-                                aria-label="清除背景文件"
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink"
-                              >
-                                <X size={13} />
-                              </button>
-                            )}
-                          </div>
-                          {bgError && (
-                            <span className="text-[11px] text-danger">
-                              {bgError}
-                            </span>
+                          </label>
+                          {settings.backgroundUrl && (
+                            <button
+                              type="button"
+                              onClick={() => update({ backgroundUrl: "" })}
+                              aria-label="清除背景视频"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink"
+                            >
+                              <X size={13} />
+                            </button>
                           )}
                         </div>
-                      </Row>
-                    )}
+                        {bgError && (
+                          <span className="text-[11px] text-danger">
+                            {bgError}
+                          </span>
+                        )}
+                      </div>
+                    </Row>
+                  )}
                   {settings.backgroundType === "gradient" && (
                     <Row label="渐变" desc="起止颜色与方向">
                       <div className="flex items-center gap-1.5">
@@ -1376,6 +1406,20 @@ export function SettingsDialog({
               </>
             )}
           </div>
+          <CoverPicker
+            open={bgPickerOpen}
+            onClose={() => setBgPickerOpen(false)}
+            imageOnly
+            title="背景图片"
+            value={settings.backgroundUrl || null}
+            onChange={(value) => {
+              if (!value) {
+                update({ backgroundType: "none", backgroundUrl: "" });
+              } else {
+                update({ backgroundType: "image", backgroundUrl: value });
+              }
+            }}
+          />
           <IconPicker
             open={avatarOpen}
             onClose={() => setAvatarOpen(false)}

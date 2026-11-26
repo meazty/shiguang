@@ -192,11 +192,15 @@ export function CoverPicker({
   onClose,
   value,
   onChange,
+  imageOnly = false,
+  title = "封面",
 }: {
   open: boolean;
   onClose: () => void;
   value: string | null;
   onChange: (cover: string | null) => void;
+  imageOnly?: boolean;
+  title?: string;
 }) {
   const [tab, setTab] = useState<"gallery" | "library" | "upload" | "link">("gallery");
   const [gallery, setGallery] = useState<Array<{ url: string; name: string; thumbUrl?: string }>>([]);
@@ -210,7 +214,7 @@ export function CoverPicker({
 
   useEffect(() => {
     if (!open) return;
-    setTab("gallery");
+    setTab(imageOnly ? "upload" : "gallery");
     setUrl("");
     const cached = peekGallery();
     if (cached) {
@@ -246,17 +250,20 @@ export function CoverPicker({
     }
   }
 
+  const tabs: Array<{
+    key: "gallery" | "library" | "upload" | "link";
+    label: string;
+  }> = [
+    ...(imageOnly ? [] : [{ key: "gallery" as const, label: "画廊" }]),
+    ...(galleryReady ? [{ key: "library" as const, label: "图库" }] : []),
+    { key: "upload" as const, label: "上传" },
+    { key: "link" as const, label: "链接" },
+  ];
+
   return (
-    <Modal open={open} onClose={onClose} title="封面" width={560} bordered={false} hideHeader>
+    <Modal open={open} onClose={onClose} title={title} width={560} bordered={false} hideHeader>
       <div className="flex items-center gap-1 border-b border-line">
-        {(
-          [
-            ["gallery", "画廊"],
-            ...(galleryReady ? ([["library", "图库"]] as const) : []),
-            ["upload", "上传"],
-            ["link", "链接"],
-          ] as const
-        ).map(([key, label]) => (
+        {tabs.map(({ key, label }) => (
           <button
             key={key}
             type="button"
@@ -283,7 +290,7 @@ export function CoverPicker({
         </button>
       </div>
 
-      {tab === "gallery" && (
+      {!imageOnly && tab === "gallery" && (
         <div className="pt-4">
           <div className="grid grid-cols-4 gap-2.5">
             {Object.entries(COVERS).map(([key, background]) => (
@@ -368,7 +375,9 @@ export function CoverPicker({
             {busy ? "上传中…" : "上传图片"}
           </button>
           <p className="mt-3 text-center text-[12px] text-faint">
-            或将图片拖入 / 粘贴到页面后设置为封面
+            {imageOnly
+              ? "上传后会作为整个应用的背景"
+              : "或将图片拖入 / 粘贴到页面后设置为封面"}
           </p>
         </div>
       )}
