@@ -100,7 +100,10 @@ export function CommandPalette({
       void create(item.title);
     } else {
       onClose();
-      router.push(`/p/${item.page.id}`);
+      const suffix = item.page.blockId
+        ? `?highlight=${encodeURIComponent(item.page.blockId)}`
+        : "";
+      router.push(`/p/${item.page.id}${suffix}`);
     }
   }
 

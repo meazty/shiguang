@@ -712,7 +712,25 @@ export function listBacklinks(pageId: string): Backlink[] {
 
 /* -------------------------------- search -------------------------------- */
 
-export type SearchHit = Page & { snippet: string | null };
+export type SearchHit = Page & {
+  snippet: string | null;
+  blockId?: string | null;
+};
+
+function findMatchBlockId(blocks: unknown, query: string): string | null {
+  if (!Array.isArray(blocks)) return null;
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== "object") continue;
+    const block = raw as { id?: string; content?: unknown; children?: unknown };
+    const text = docText(block.content);
+    if (block.id && text.toLowerCase().includes(query.toLowerCase())) {
+      return block.id;
+    }
+    const child = findMatchBlockId(block.children, query);
+    if (child) return child;
+  }
+  return null;
+}
 
 /** Plain text of a document, used to build search snippets. */
 function docText(value: unknown): string {
@@ -876,14 +894,17 @@ export function searchPages(query: string, limit = 30): SearchHit[] {
     const page = asPage(row);
     const raw = row.doc_json;
     let snippet: string | null = null;
+    let blockId: string | null = null;
     if (typeof raw === "string" && raw) {
       try {
-        snippet = buildSnippet(docText(JSON.parse(raw)), q);
+        const parsed = JSON.parse(raw);
+        snippet = buildSnippet(docText(parsed), q);
+        blockId = findMatchBlockId(parsed, q);
       } catch {
         snippet = null;
       }
     }
-    return { ...page, snippet };
+    return { ...page, snippet, blockId };
   });
 }
 

@@ -112,7 +112,7 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
               {results.map((page) => (
                 <Link
                   key={page.id}
-                  href={`/p/${page.id}`}
+                  href={`/p/${page.id}${page.blockId ? `?highlight=${encodeURIComponent(page.blockId)}` : ""}`}
                   className="block border-b border-line px-3 py-2.5 transition-colors last:border-0 hover:bg-hover"
                 >
                   <div className="flex items-center gap-2">

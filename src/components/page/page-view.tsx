@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   defaultBlockSpecs,
   type Block as DefaultBlock,
@@ -252,6 +252,8 @@ function documentStats(blocks: unknown): { chars: number; words: number } {
 export function PageView({ data }: { data: PageViewData }) {
   const { page, ancestors, backlinks } = data;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const highlightBlockId = searchParams.get("highlight");
 
   const [title, setTitle] = useState(page.title);
   const [tags, setTags] = useState(page.tags ?? []);
@@ -412,6 +414,38 @@ export function PageView({ data }: { data: PageViewData }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (!highlightBlockId) return;
+    const selector = `.bn-block[data-id="${CSS.escape(highlightBlockId)}"]`;
+    let interval: ReturnType<typeof setInterval> | null = null;
+    let stop: ReturnType<typeof setTimeout> | null = null;
+    const start = setTimeout(() => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element) return;
+      element.scrollIntoView({ block: "center", behavior: "smooth" });
+      const ensure = () =>
+        document.querySelector<HTMLElement>(selector)?.classList.add(
+          "search-target",
+        );
+      ensure();
+      interval = setInterval(ensure, 160);
+      stop = setTimeout(() => {
+        if (interval) clearInterval(interval);
+        document
+          .querySelector<HTMLElement>(selector)
+          ?.classList.remove("search-target");
+      }, 3200);
+    }, 450);
+    return () => {
+      clearTimeout(start);
+      if (interval) clearInterval(interval);
+      if (stop) clearTimeout(stop);
+      document
+        .querySelector<HTMLElement>(selector)
+        ?.classList.remove("search-target");
+    };
+  }, [highlightBlockId]);
 
   useEffect(() => {
     const onComment = () => openComments();

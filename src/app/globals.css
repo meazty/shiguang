@@ -2665,3 +2665,19 @@ html.dark[data-paper="cool"] {
     max-width: calc(100vw - 20px);
   }
 }
+/* Search result landing highlight. */
+.bn-block.search-target > .bn-block-content {
+  border-radius: var(--lm-radius-control);
+  background: var(--lm-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lm-accent) 28%, transparent);
+  animation: search-target-pulse 900ms ease-out 2;
+}
+
+@keyframes search-target-pulse {
+  0% {
+    background: color-mix(in srgb, var(--lm-accent) 18%, transparent);
+  }
+  100% {
+    background: var(--lm-accent-soft);
+  }
+}
