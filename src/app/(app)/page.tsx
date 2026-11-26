@@ -1,12 +1,47 @@
 import Link from "next/link";
 import { CalendarDays, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
-import { listPages } from "@/lib/pages";
+import { getDoc, listPages } from "@/lib/pages";
 import { readAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
 import { HomeTabs } from "@/components/home-tabs";
 
 export const dynamic = "force-dynamic";
+
+function countWords(json: string | null): number {
+  if (!json) return 0;
+  try {
+    const blocks = JSON.parse(json);
+    let total = 0;
+    const visit = (value: unknown) => {
+      if (Array.isArray(value)) {
+        value.forEach(visit);
+        return;
+      }
+      if (!value || typeof value !== "object") return;
+      const node = value as {
+        text?: unknown;
+        content?: unknown;
+        children?: unknown;
+      };
+      if (typeof node.text === "string") {
+        const cjk = node.text.match(/[\u3400-\u9fff]/g)?.length ?? 0;
+        const latin = node.text
+          .replace(/[\u3400-\u9fff]/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
+        total += cjk + latin;
+      }
+      if (Array.isArray(node.content)) visit(node.content);
+      if (Array.isArray(node.children)) visit(node.children);
+    };
+    visit(blocks);
+    return total;
+  } catch {
+    return 0;
+  }
+}
 
 function greeting() {
   const hour = new Date().getHours();
@@ -25,6 +60,14 @@ export default async function HomePage({
   const params = await searchParams;
   const app = readAppIdentity();
   const pages = listPages();
+  const totalWords = pages.reduce(
+    (total, page) => total + countWords(getDoc(page.id)),
+    0,
+  );
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const weekPages = pages.filter(
+    (page) => new Date(page.updatedAt).getTime() >= weekAgo,
+  ).length;
   const today = new Date().toLocaleDateString("zh-CN", {
     month: "long",
     day: "numeric",
@@ -74,6 +117,26 @@ export default async function HomePage({
           <Sparkles size={14} />
           每日回顾
         </Link>
+      </div>
+
+      <div className="mt-7 grid grid-cols-3 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-surface/40">
+        {[
+          { value: pages.length, label: "页面" },
+          { value: totalWords, label: "总字数" },
+          { value: weekPages, label: "本周更新" },
+        ].map((item, index) => (
+          <div
+            key={item.label}
+            className={`px-4 py-3 ${index > 0 ? "border-l border-line" : ""}`}
+          >
+            <p className="text-[17px] font-semibold tabular-nums tracking-[-0.02em] text-ink">
+              {item.value.toLocaleString("zh-CN")}
+            </p>
+            <p className="mt-0.5 text-[10.5px] tracking-wide text-faint">
+              {item.label}
+            </p>
+          </div>
+        ))}
       </div>
 
       <HomeTabs pages={pages} initialTag={params.tag ?? null} />    </div>
