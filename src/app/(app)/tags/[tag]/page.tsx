@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileText, MagnifyingGlass } from "@/components/ui/icons";
+import { TagDetailList } from "@/components/tag-detail-list";
 import { listPages } from "@/lib/pages";
 import { tagColorClass } from "@/lib/tag-color";
-import { relativeTime } from "@/lib/utils";
+
 
 export const dynamic = "force-dynamic";
 
 type Params = {
   params: Promise<{ tag: string }>;
-  searchParams: Promise<{ sort?: string; q?: string }>;
+  searchParams: Promise<{ sort?: string; q?: string; removed?: string }>;
 };
 
 function tagName(value: string): string {
@@ -30,7 +31,7 @@ export default async function TagDetailPage({
   searchParams,
 }: Params) {
   const { tag: raw } = await params;
-  const { sort: sortParam, q: qParam } = await searchParams;
+  const { sort: sortParam, q: qParam, removed } = await searchParams;
   const sort = sortParam === "title" ? "title" : "updated";
   const query = (qParam ?? "").trim();
   const tag = tagName(raw);
@@ -39,7 +40,9 @@ export default async function TagDetailPage({
   );
   const pages = (query
     ? tagged.filter((page) =>
-        (page.title.trim() || "未命名").toLowerCase().includes(query.toLowerCase()),
+        (page.title.trim() || "未命名")
+          .toLowerCase()
+          .includes(query.toLowerCase()),
       )
     : tagged
   ).sort((a, b) =>
@@ -92,6 +95,12 @@ export default async function TagDetailPage({
           <FileText size={18} />
         </span>
       </div>
+
+      {removed && (
+        <p className="mt-4 text-[11.5px] text-accent">
+          已从 {removed} 个页面移除 #{tag}
+        </p>
+      )}
 
       <div className="mt-6 flex items-center gap-1.5">
         <Link
@@ -162,34 +171,7 @@ export default async function TagDetailPage({
           </p>
         </div>
       ) : (
-        <div className="mt-8 overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
-          {pages.map((page) => (
-            <Link
-              key={page.id}
-              href={`/p/${page.id}`}
-              className="flex items-center gap-3 border-b border-line px-4 py-3.5 transition-colors last:border-0 hover:bg-hover"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
-                {page.icon ? (
-                  <span className="text-[16px] leading-none">{page.icon}</span>
-                ) : (
-                  <FileText size={15} />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-medium text-ink">
-                  {page.title.trim() || "未命名"}
-                </span>
-                <span className="mt-0.5 block text-[11px] text-faint">
-                  更新于 {relativeTime(page.updatedAt)}
-                </span>
-              </span>
-              <span className="shrink-0 text-[11px] text-faint">
-                {page.pinned ? "已收藏" : ""}
-              </span>
-            </Link>
-          ))}
-        </div>
+        <TagDetailList tag={tag} pages={pages} />
       )}
     </div>
   );
