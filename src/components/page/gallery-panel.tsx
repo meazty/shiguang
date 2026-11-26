@@ -33,6 +33,9 @@ export function GalleryPanel({
     Array<{ pageId: string; title: string; kind: string }>
   >([]);
   const [usageTotal, setUsageTotal] = useState(0);
+  const [breakdown, setBreakdown] = useState<
+    Array<{ label: string; count: number }>
+  >([]);
   const [usageLoading, setUsageLoading] = useState(false);
 
   async function refresh(force = false) {
@@ -69,6 +72,7 @@ export function GalleryPanel({
     setUsageLoading(true);
     setReferences([]);
     setUsageTotal(0);
+    setBreakdown([]);
     try {
       const response = await fetch(
         `/api/gallery/usage?key=${encodeURIComponent(item.key)}`,
@@ -160,6 +164,7 @@ export function GalleryPanel({
           references={references}
           onClose={() => setUsageKey(null)}
           emptyText="只在图库中出现，没有页面引用。"
+          details={breakdown}
         />
       )}
       {usageKey && usageTotal > references.length && (

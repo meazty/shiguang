@@ -3,6 +3,7 @@ import { listGallery } from "@/lib/s3";
 import {
   galleryReferenceDetails,
   galleryUsage,
+  galleryUsageBreakdown,
 } from "@/lib/gallery-usage";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +20,9 @@ export async function GET(request: Request) {
   }
   const references = galleryReferenceDetails(item.url, item.key);
   const usage = galleryUsage(items)[item.key] ?? references.length;
-  return NextResponse.json({ references, total: usage });
+  return NextResponse.json({
+    references,
+    total: usage,
+    breakdown: galleryUsageBreakdown(item.url, item.key),
+  });
 }

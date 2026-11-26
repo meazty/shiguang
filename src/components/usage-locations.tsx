@@ -13,11 +13,13 @@ export function UsageLocations({
   references,
   onClose,
   emptyText = "还没有页面引用这个文件。",
+  details = [],
 }: {
   loading: boolean;
   references: UsageReference[];
   onClose: () => void;
   emptyText?: string;
+  details?: Array<{ label: string; count: number }>;
 }) {
   return (
     <div className="mt-2 rounded-[var(--lm-radius-control)] border border-line bg-surface p-2.5">
@@ -52,6 +54,12 @@ export function UsageLocations({
             </Link>
           ))}
         </div>
+      )}
+      {details.length > 0 && (
+        <p className="mt-1.5 border-t border-line pt-1.5 text-[10.5px] leading-relaxed text-faint">
+          其他引用：
+          {details.map((item) => `${item.label} ${item.count}`).join(" · ")}
+        </p>
       )}
     </div>
   );

@@ -128,3 +128,55 @@ export function galleryReferenceDetails(
 
   return [...found.values()].slice(0, 20);
 }
+export type UsageDetail = { label: string; count: number };
+
+export function galleryUsageBreakdown(
+  url: string,
+  key: string,
+): UsageDetail[] {
+  const db = getDb();
+  const count = (value: unknown) => {
+    if (typeof value !== "string") return 0;
+    return (
+      countOccurrences(value, url) +
+      (key.length > 3 ? countOccurrences(value, key) : 0)
+    );
+  };
+
+  const docs = db
+    .prepare("SELECT doc AS value FROM page_versions")
+    .all() as Array<{ value?: string }>;
+  const versions = docs.reduce((sum, row) => sum + count(row.value), 0);
+
+  const comments = (
+    db.prepare("SELECT body AS value FROM comments").all() as Array<{
+      value?: string;
+    }>
+  ).reduce((sum, row) => sum + count(row.value), 0);
+
+  const covers = (
+    db
+      .prepare(
+        "SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages",
+      )
+      .all() as Array<{ value?: string }>
+  ).reduce((sum, row) => sum + count(row.value), 0);
+
+  const workspaceIcons = (
+    db.prepare("SELECT icon AS value FROM workspaces").all() as Array<{
+      value?: string;
+    }>
+  ).reduce((sum, row) => sum + count(row.value), 0);
+
+  const meta = (
+    db.prepare("SELECT value FROM meta").all() as Array<{ value?: string }>
+  ).reduce((sum, row) => sum + count(row.value), 0);
+
+  return [
+    { label: "历史版本", count: versions },
+    { label: "评论", count: comments },
+    { label: "封面 / 图标", count: covers },
+    { label: "工作区图标", count: workspaceIcons },
+    { label: "其他设置", count: meta },
+  ].filter((item) => item.count > 0);
+}
