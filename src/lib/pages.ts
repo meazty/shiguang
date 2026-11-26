@@ -25,6 +25,8 @@ function asPage(row: DbRow): Page {
         return [];
       }
     })(),
+    locked: Number(row.locked) === 1,
+    lockHint: row.lock_hint ? String(row.lock_hint) : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     archivedAt: row.archived_at ? String(row.archived_at) : null,
@@ -232,6 +234,27 @@ export function archivePage(id: string): void {
   getDb()
     .prepare("UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?")
     .run(nowIso(), nowIso(), id);
+}
+
+/** Archive a page and every descendant, so no orphan rows stay in the tree. */
+export function archivePageTree(id: string): number {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `WITH RECURSIVE subtree(id) AS (
+         SELECT id FROM pages WHERE id = ?
+         UNION ALL
+         SELECT p.id FROM pages p JOIN subtree s ON p.parent_id = s.id
+       )
+       SELECT id FROM subtree`,
+    )
+    .all(id) as Array<{ id: string }>;
+  const archive = db.prepare(
+    "UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?",
+  );
+  const now = nowIso();
+  for (const row of rows) archive.run(now, now, row.id);
+  return rows.length;
 }
 
 export function unarchivePage(id: string): void {
@@ -868,7 +891,7 @@ export function searchPages(query: string, limit = 30): SearchHit[] {
            FROM page_fts
            JOIN pages p ON p.id = page_fts.page_id
            LEFT JOIN page_docs d ON d.page_id = p.id
-           WHERE page_fts MATCH ? AND p.archived_at IS NULL
+           WHERE page_fts MATCH ? AND p.archived_at IS NULL AND p.locked = 0
            ORDER BY rank ASC, p.updated_at DESC LIMIT ?`,
         )
         .all(phrase, limit) as DbRow[];
@@ -884,6 +907,7 @@ export function searchPages(query: string, limit = 30): SearchHit[] {
         `SELECT p.*, d.doc AS doc_json FROM pages p
          LEFT JOIN page_docs d ON d.page_id = p.id
          WHERE p.archived_at IS NULL
+           AND p.locked = 0
            AND (p.title LIKE ? OR d.doc LIKE ? OR p.tags LIKE ?)
          ORDER BY p.updated_at DESC LIMIT ?`,
       )

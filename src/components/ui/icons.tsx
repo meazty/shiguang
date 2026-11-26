@@ -36,6 +36,7 @@ import {
   IconH3,
   IconH4,
   IconList,
+  IconLock,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconListNumbers,
@@ -177,6 +178,7 @@ export const Code2 = icon(IconCode);
 export const Code = Code2;
 export const Moon = icon(IconMoon);
 export const Shield = icon(IconShield);
+export const Lock = icon(IconLock);
 export const Bell = icon(IconBell);
 export const Paperclip = icon(IconPaperclip);
 export const Sparkles = icon(IconSparkles);

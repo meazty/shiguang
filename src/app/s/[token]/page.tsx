@@ -19,7 +19,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { token } = await params;
   const shared = getSharedPage(token);
   return {
-    title: shared?.page.title.trim() || "分享页面",
+    title: shared?.page.locked
+      ? "已锁定 · 分享页面"
+      : shared?.page.title.trim() || "分享页面",
     robots: { index: false, follow: false },
   };
 }
@@ -50,6 +52,17 @@ export default async function SharedPage({ params }: Params) {
 
   const shared = getSharedPage(token);
   if (!shared) notFound();
+
+  if (shared.page.locked) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-[520px] flex-col items-center justify-center px-6 text-center">
+        <h1 className="text-[22px] font-semibold">页面已锁定</h1>
+        <p className="mt-2 text-[13px] text-faint">
+          分享者锁定了这个页面，暂时无法查看其内容。
+        </p>
+      </main>
+    );
+  }
 
   return (
     <>

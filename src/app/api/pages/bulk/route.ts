@@ -1,0 +1,75 @@
+import { NextResponse } from "next/server";
+import {
+  archivePageTree,
+  getPage,
+  isDescendantOf,
+  purgePage,
+  updatePage,
+} from "@/lib/pages";
+
+export const dynamic = "force-dynamic";
+
+type Action = "archive" | "delete" | "tag" | "move";
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as {
+    ids?: unknown;
+    action?: Action;
+    tag?: unknown;
+    parentId?: unknown;
+  };
+  const ids = Array.isArray(body.ids)
+    ? body.ids.filter((id): id is string => typeof id === "string").slice(0, 200)
+    : [];
+  if (ids.length === 0) {
+    return NextResponse.json({ error: "没有选择页面" }, { status: 400 });
+  }
+  const action = body.action;
+
+  if (action === "archive") {
+    let count = 0;
+    for (const id of new Set(ids)) count += archivePageTree(id);
+    return NextResponse.json({ ok: true, count });
+  }
+
+  if (action === "delete") {
+    for (const id of new Set(ids)) purgePage(id);
+    return NextResponse.json({ ok: true, count: ids.length });
+  }
+
+  if (action === "tag") {
+    const tag = typeof body.tag === "string" ? body.tag.trim() : "";
+    if (!tag) {
+      return NextResponse.json({ error: "标签名为空" }, { status: 400 });
+    }
+    let count = 0;
+    for (const id of new Set(ids)) {
+      const page = getPage(id);
+      if (!page) continue;
+      const tags = page.tags.includes(tag)
+        ? page.tags
+        : [...page.tags, tag].slice(0, 12);
+      updatePage(id, { tags });
+      count += 1;
+    }
+    return NextResponse.json({ ok: true, count });
+  }
+
+  if (action === "move") {
+    const parentId =
+      typeof body.parentId === "string" && body.parentId ? body.parentId : null;
+    if (parentId && !getPage(parentId)) {
+      return NextResponse.json({ error: "目标页面不存在" }, { status: 404 });
+    }
+    let count = 0;
+    for (const id of new Set(ids)) {
+      if (id === parentId) continue;
+      if (parentId && isDescendantOf(id, parentId)) continue;
+      const page = updatePage(id, { parentId });
+      if (page) count += 1;
+    }
+    return NextResponse.json({ ok: true, count });
+  }
+
+  return NextResponse.json({ error: "未知操作" }, { status: 400 });
+}

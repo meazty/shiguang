@@ -1,0 +1,116 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import { getDb } from "@/lib/db";
+
+const COOKIE_TTL_SECONDS = 60 * 60;
+const META_KEY = "page_lock_secret";
+
+type LockRow = {
+  locked?: number;
+  lock_hash?: string | null;
+  lock_salt?: string | null;
+};
+
+function lockSecret(): string {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT value FROM meta WHERE key = ?")
+    .get(META_KEY) as { value?: string } | undefined;
+  if (row?.value) return row.value;
+  const secret = crypto.randomBytes(32).toString("hex");
+  db.prepare(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+  ).run(META_KEY, secret);
+  return secret;
+}
+
+function lockRow(pageId: string): LockRow | undefined {
+  return getDb()
+    .prepare("SELECT locked, lock_hash, lock_salt FROM pages WHERE id = ?")
+    .get(pageId) as LockRow | undefined;
+}
+
+export function hashPagePassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 32).toString("hex");
+}
+
+export function isPageLocked(pageId: string): boolean {
+  return Number(lockRow(pageId)?.locked) === 1;
+}
+
+export function setPageLock(
+  pageId: string,
+  password: string,
+  hint: string | null,
+): void {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = hashPagePassword(password, salt);
+  getDb()
+    .prepare(
+      "UPDATE pages SET locked = 1, lock_hash = ?, lock_salt = ?, lock_hint = ? WHERE id = ?",
+    )
+    .run(hash, salt, hint?.trim().slice(0, 80) || null, pageId);
+}
+
+export function verifyPagePassword(pageId: string, password: string): boolean {
+  const row = lockRow(pageId);
+  if (!row || Number(row.locked) !== 1 || !row.lock_hash || !row.lock_salt) {
+    return false;
+  }
+  const expected = Buffer.from(row.lock_hash, "hex");
+  const actual = Buffer.from(
+    hashPagePassword(password, row.lock_salt),
+    "hex",
+  );
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(expected, actual)
+  );
+}
+
+export function clearPageLock(pageId: string): void {
+  getDb()
+    .prepare(
+      "UPDATE pages SET locked = 0, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL WHERE id = ?",
+    )
+    .run(pageId);
+}
+
+export function pageUnlockCookieName(pageId: string): string {
+  return `sg_page_${pageId}`;
+}
+
+export function issuePageUnlock(pageId: string): string {
+  const expires = Date.now() + COOKIE_TTL_SECONDS * 1000;
+  const signature = crypto
+    .createHmac("sha256", lockSecret())
+    .update(`page:${pageId}:${expires}`)
+    .digest("hex");
+  return `${expires}.${signature}`;
+}
+
+export function verifyPageUnlock(
+  pageId: string,
+  value: string | undefined,
+): boolean {
+  if (!value) return false;
+  const [expiresRaw, signature] = value.split(".");
+  const expires = Number(expiresRaw);
+  if (!Number.isFinite(expires) || expires < Date.now()) return false;
+  const expected = crypto
+    .createHmac("sha256", lockSecret())
+    .update(`page:${pageId}:${expires}`)
+    .digest("hex");
+  if (signature.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+}
+
+export async function hasPageUnlock(pageId: string): Promise<boolean> {
+  const store = await cookies();
+  return verifyPageUnlock(
+    pageId,
+    store.get(pageUnlockCookieName(pageId))?.value,
+  );
+}
+
+export const pageUnlockMaxAge = COOKIE_TTL_SECONDS;

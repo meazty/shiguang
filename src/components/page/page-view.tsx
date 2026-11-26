@@ -45,6 +45,7 @@ import {
   FileText,
   Image as ImageIcon,
   Lightbulb,
+  Lock,
   LinkSimple,
   MagnifyingGlass,
   MessageSquare,
@@ -64,6 +65,7 @@ import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
 import { PageTags } from "@/components/page/page-tags";
 import { PageFind } from "@/components/page/page-find";
+import { PageLockDialog } from "@/components/page/page-lock-dialog";
 import { AskPage } from "@/components/page/ask-page";
 import {
   AIActionDialog,
@@ -276,6 +278,7 @@ export function PageView({ data }: { data: PageViewData }) {
 
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [lockOpen, setLockOpen] = useState(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -899,6 +902,14 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: () => {
         setMoreOpen(false);
         setShareOpen(true);
+      },
+    },
+    {
+      icon: <Lock size={20} />,
+      label: page.locked ? "页面锁" : "锁定页面",
+      onClick: () => {
+        setMoreOpen(false);
+        setLockOpen(true);
       },
     },
     {
@@ -1665,6 +1676,13 @@ export function PageView({ data }: { data: PageViewData }) {
         open={versionsOpen}
         onClose={() => setVersionsOpen(false)}
         onRestored={onRestored}
+      />
+      <PageLockDialog
+        open={lockOpen}
+        onClose={() => setLockOpen(false)}
+        pageId={page.id}
+        locked={page.locked}
+        onChanged={() => router.refresh()}
       />
       <SaveTemplateDialog
         open={templateOpen}

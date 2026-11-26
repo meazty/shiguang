@@ -1,17 +1,28 @@
 import { NextResponse } from "next/server";
 import { createVersion, getDoc, listVersions } from "@/lib/pages";
+import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ pageId: string }> };
 
+async function locked(pageId: string): Promise<boolean> {
+  return isPageLocked(pageId) && !(await hasPageUnlock(pageId));
+}
+
 export async function GET(_request: Request, { params }: Params) {
   const { pageId } = await params;
+  if (await locked(pageId)) {
+    return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
+  }
   return NextResponse.json({ versions: listVersions(pageId) });
 }
 
 export async function POST(_request: Request, { params }: Params) {
   const { pageId } = await params;
+  if (await locked(pageId)) {
+    return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
+  }
   const doc = getDoc(pageId);
   if (!doc) return NextResponse.json({ error: "文档为空" }, { status: 400 });
   const version = createVersion(pageId, doc);

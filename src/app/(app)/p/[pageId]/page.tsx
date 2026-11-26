@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { PageClient } from "@/components/page/page-client";
+import { PageLockScreen } from "@/components/page/page-lock-screen";
 import {
   getAncestors,
   getDoc,
@@ -8,6 +10,10 @@ import {
   listBacklinks,
   listComments,
 } from "@/lib/pages";
+import {
+  pageUnlockCookieName,
+  verifyPageUnlock,
+} from "@/lib/page-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +22,35 @@ type Params = { params: Promise<{ pageId: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { pageId } = await params;
   const page = getPage(pageId);
-  return { title: page?.title.trim() || "未命名" };
+  return {
+    title: page?.locked
+      ? `已锁定 · ${page.title.trim() || "未命名"}`
+      : page?.title.trim() || "未命名",
+  };
 }
 
 export default async function PageRoute({ params }: Params) {
   const { pageId } = await params;
   const page = getPage(pageId);
   if (!page) notFound();
+
+  if (page.locked) {
+    const store = await cookies();
+    const unlocked = verifyPageUnlock(
+      pageId,
+      store.get(pageUnlockCookieName(pageId))?.value,
+    );
+    if (!unlocked) {
+      return (
+        <PageLockScreen
+          pageId={page.id}
+          title={page.title}
+          icon={page.icon}
+          hint={page.lockHint}
+        />
+      );
+    }
+  }
 
   const data = {
     page,

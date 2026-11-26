@@ -9,6 +9,8 @@ export type Page = {
   position: string;
   pinned: boolean;
   tags: string[];
+  locked: boolean;
+  lockHint: string | null;
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;

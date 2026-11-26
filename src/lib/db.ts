@@ -107,6 +107,10 @@ CREATE TABLE IF NOT EXISTS pages (
   position    TEXT NOT NULL,
   pinned      INTEGER NOT NULL DEFAULT 0,
   tags        TEXT NOT NULL DEFAULT '[]',
+  locked      INTEGER NOT NULL DEFAULT 0,
+  lock_hash   TEXT,
+  lock_salt   TEXT,
+  lock_hint   TEXT,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   archived_at TEXT
@@ -218,6 +222,18 @@ function migrate(db: DatabaseSync): void {
   }
   if (!columns.some((column) => column.name === "tags")) {
     db.exec("ALTER TABLE pages ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!columns.some((column) => column.name === "locked")) {
+    db.exec("ALTER TABLE pages ADD COLUMN locked INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!columns.some((column) => column.name === "lock_hash")) {
+    db.exec("ALTER TABLE pages ADD COLUMN lock_hash TEXT");
+  }
+  if (!columns.some((column) => column.name === "lock_salt")) {
+    db.exec("ALTER TABLE pages ADD COLUMN lock_salt TEXT");
+  }
+  if (!columns.some((column) => column.name === "lock_hint")) {
+    db.exec("ALTER TABLE pages ADD COLUMN lock_hint TEXT");
   }
   const existing = db
     .prepare("SELECT id FROM workspaces ORDER BY created_at ASC LIMIT 1")

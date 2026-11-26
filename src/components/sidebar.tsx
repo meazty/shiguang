@@ -16,6 +16,7 @@ import {
   GearSix,
   House,
   Link as LinkIcon,
+  Lock,
   MagnifyingGlass,
   More,
   PanelLeftClose,
@@ -28,6 +29,9 @@ import { SettingsDialog } from "@/components/settings-dialog";
 import { NotificationCenter } from "@/components/notifications";
 import { PageIcon } from "@/components/page-icon";
 import { PagePicker } from "@/components/page/pickers";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Modal } from "@/components/page/modal";
+import { useConfirm } from "@/components/ui/confirm";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NewPageButton } from "@/components/new-page-button";
 import type { Page } from "@/lib/types";
@@ -84,6 +88,7 @@ function SidebarComponent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeId) ?? workspaces[0] ?? null;
@@ -135,6 +140,12 @@ function SidebarComponent({
     value: string;
   } | null>(null);
   const [movePage, setMovePage] = useState<Page | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
+  const [bulkTagOpen, setBulkTagOpen] = useState(false);
+  const [bulkTag, setBulkTag] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     id: string;
@@ -439,6 +450,58 @@ function SidebarComponent({
     router.refresh();
   }
 
+  function toggleSelected(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelected(new Set());
+  }
+
+  async function bulkAction(
+    action: "archive" | "delete" | "tag" | "move",
+    extra: Record<string, unknown> = {},
+  ) {
+    if (selected.size === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const response = await fetch("/api/pages/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ids: [...selected],
+          action,
+          ...extra,
+        }),
+      });
+      if (!response.ok) return;
+      exitSelectMode();
+      setBulkTagOpen(false);
+      setBulkMoveOpen(false);
+      setBulkTag("");
+      router.refresh();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function archiveSelected() {
+    if (selected.size === 0) return;
+    const ok = await confirm({
+      title: "移入回收站",
+      description: `将选中的 ${selected.size} 个页面及其子页面移入回收站，可在设置中恢复。`,
+      confirmLabel: "移入回收站",
+      danger: true,
+    });
+    if (ok) await bulkAction("archive");
+  }
+
   function renderNode(node: Node, depth: number) {
     const active = pathname === `/p/${node.id}`;
     const isCollapsed = collapsed.has(node.id);
@@ -525,6 +588,34 @@ function SidebarComponent({
               }}
               className="lm-field is-open h-6 min-w-0 flex-1 truncate rounded-none px-1 text-[14px]"
             />
+          ) : selectMode ? (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => toggleSelected(node.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  toggleSelected(node.id);
+                }
+              }}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-[3px]"
+            >
+              <span onClick={(event) => event.stopPropagation()}>
+                <Checkbox
+                  checked={selected.has(node.id)}
+                  onChange={() => toggleSelected(node.id)}
+                  label={`选择 ${node.title.trim() || "未命名"}`}
+                />
+              </span>
+              <span className="flex w-[20px] shrink-0 items-center justify-center">
+                <PageIcon icon={node.icon} size={18} />
+              </span>
+              <span className="truncate">{node.title.trim() || "未命名"}</span>
+              {node.locked && (
+                <Lock size={12} className="shrink-0 text-faint" />
+              )}
+            </div>
           ) : (
             <Link
               href={`/p/${node.id}`}
@@ -536,25 +627,32 @@ function SidebarComponent({
                 <PageIcon icon={node.icon} size={18} />
               </span>
               <span className="truncate">{node.title.trim() || "未命名"}</span>
+              {node.locked && (
+                <Lock size={12} className="shrink-0 text-faint" />
+              )}
             </Link>
           )}
-          <button
-            onClick={() => createPage(node.id)}
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
-            aria-label="新建子页面"
-            title="新建子页面"
-          >
-            <Plus size={17} />
-          </button>
-          <button
-            data-page-menu-trigger="true"
-            onClick={(event) => openMenu(node, event.currentTarget)}
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
-            aria-label="页面更多"
-            title="页面更多"
-          >
-            <More size={17} />
-          </button>
+          {!selectMode && (
+            <>
+              <button
+                onClick={() => createPage(node.id)}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
+                aria-label="新建子页面"
+                title="新建子页面"
+              >
+                <Plus size={17} />
+              </button>
+              <button
+                data-page-menu-trigger="true"
+                onClick={(event) => openMenu(node, event.currentTarget)}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
+                aria-label="页面更多"
+                title="页面更多"
+              >
+                <More size={17} />
+              </button>
+            </>
+          )}
         </div>
         {hasChildren && !isCollapsed && (
           <div>{node.children.map((child) => renderNode(child, depth + 1))}</div>
@@ -757,6 +855,21 @@ function SidebarComponent({
         <span className="text-[11px] font-medium text-faint">页面</span>
         <div className="flex items-center gap-0.5">
           <button
+            onClick={() => {
+              setSelectMode((value) => !value);
+              setSelected(new Set());
+            }}
+            aria-pressed={selectMode}
+            className={cn(
+              "flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink",
+              selectMode && "bg-accent-soft text-accent",
+            )}
+            aria-label="多选页面"
+            title="多选页面"
+          >
+            <CheckSquare size={15} />
+          </button>
+          <button
             onClick={() => createPage(null)}
             className="flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink"
             aria-label="新建页面"
@@ -777,6 +890,67 @@ function SidebarComponent({
           tree.map((node) => renderNode(node, 0))
         )}
       </nav>
+
+      {selectMode && (
+        <div className="mx-2 mb-2 rounded-[var(--lm-radius-control)] border border-line bg-surface p-2 shadow-[0_1px_2px_rgba(15,15,15,0.03)]">
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="text-[11.5px] text-muted">
+              已选 {selected.size} 项
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setSelected(
+                    selected.size === scopedPages.length
+                      ? new Set()
+                      : new Set(scopedPages.map((page) => page.id)),
+                  )
+                }
+                className="rounded px-1.5 py-0.5 text-[11px] text-faint transition-colors hover:bg-hover hover:text-ink"
+              >
+                {selected.size === scopedPages.length ? "清除" : "全选"}
+              </button>
+              <button
+                type="button"
+                onClick={exitSelectMode}
+                className="rounded px-1.5 py-0.5 text-[11px] text-faint transition-colors hover:bg-hover hover:text-ink"
+              >
+                完成
+              </button>
+            </div>
+          </div>
+          <div className="mt-1.5 grid grid-cols-3 gap-1">
+            <button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => setBulkMoveOpen(true)}
+              className="flex h-7 items-center justify-center gap-1 rounded-[var(--lm-radius-control)] border border-line text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+            >
+              <ArrowUp size={13} />
+              移动
+            </button>
+            <button
+              type="button"
+              disabled={selected.size === 0}
+              onClick={() => setBulkTagOpen(true)}
+              className="flex h-7 items-center justify-center gap-1 rounded-[var(--lm-radius-control)] border border-line text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+            >
+              <Type size={13} />
+              标签
+            </button>
+            <button
+              type="button"
+              disabled={selected.size === 0 || bulkBusy}
+              onClick={() => void archiveSelected()}
+              className="flex h-7 items-center justify-center gap-1 rounded-[var(--lm-radius-control)] border border-danger/30 text-[11.5px] text-danger transition-colors hover:bg-danger/10 disabled:opacity-40"
+            >
+              <Trash size={13} />
+              移除
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between border-t border-line px-2.5 py-2">
         <NewPageButton
@@ -901,6 +1075,73 @@ function SidebarComponent({
           setMovePage(null);
         }}
       />
+
+      <PagePicker
+        open={bulkMoveOpen}
+        title="批量移动到"
+        onClose={() => setBulkMoveOpen(false)}
+        onSelect={(target) => {
+          void bulkAction("move", { parentId: target.id });
+        }}
+        onRoot={() => {
+          void bulkAction("move", { parentId: null });
+        }}
+      />
+
+      <Modal
+        open={bulkTagOpen}
+        onClose={() => setBulkTagOpen(false)}
+        title="批量添加标签"
+        width={380}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (bulkTag.trim()) void bulkAction("tag", { tag: bulkTag });
+          }}
+        >
+          <p className="mb-2 text-[12px] text-faint">
+            将给选中的 {selected.size} 个页面添加同一个标签。
+          </p>
+          <input
+            autoFocus
+            value={bulkTag}
+            onChange={(event) => setBulkTag(event.target.value)}
+            placeholder="输入标签名"
+            className="lm-field h-9 w-full px-3 text-[13px] outline-none"
+          />
+          {sidebarTags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {sidebarTags.slice(0, 8).map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setBulkTag(tag)}
+                  className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent"
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 flex justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBulkTagOpen(false)}
+              className="h-8 rounded-[var(--lm-radius-control)] px-3 text-[12px] text-faint transition-colors hover:bg-hover hover:text-ink"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              disabled={!bulkTag.trim() || bulkBusy}
+              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {bulkBusy ? "添加中…" : "添加标签"}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <SettingsDialog
         open={settingsOpen}
