@@ -7,7 +7,10 @@ import { relativeTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ tag: string }> };
+type Params = {
+  params: Promise<{ tag: string }>;
+  searchParams: Promise<{ sort?: string }>;
+};
 
 function tagName(value: string): string {
   try {
@@ -22,12 +25,24 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: `#${tagName(tag)}` };
 }
 
-export default async function TagDetailPage({ params }: Params) {
+export default async function TagDetailPage({
+  params,
+  searchParams,
+}: Params) {
   const { tag: raw } = await params;
+  const { sort: sortParam } = await searchParams;
+  const sort = sortParam === "title" ? "title" : "updated";
   const tag = tagName(raw);
   const pages = listPages()
     .filter((page) => (page.tags ?? []).includes(tag))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) =>
+      sort === "title"
+        ? (a.title.trim() || "未命名").localeCompare(
+            b.title.trim() || "未命名",
+            "zh-CN",
+          )
+        : b.updatedAt.localeCompare(a.updatedAt),
+    );
 
   return (
     <div className="page-shell mx-auto w-full px-6 py-10 md:px-10">
@@ -57,6 +72,29 @@ export default async function TagDetailPage({ params }: Params) {
         >
           <FileText size={18} />
         </span>
+      </div>
+
+      <div className="mt-6 flex items-center gap-1.5">
+        <Link
+          href={`/tags/${encodeURIComponent(tag)}`}
+          className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+            sort === "updated"
+              ? "border-ink/25 bg-hover text-ink"
+              : "border-line text-faint hover:bg-hover hover:text-muted"
+          }`}
+        >
+          最近更新
+        </Link>
+        <Link
+          href={`/tags/${encodeURIComponent(tag)}?sort=title`}
+          className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+            sort === "title"
+              ? "border-ink/25 bg-hover text-ink"
+              : "border-line text-faint hover:bg-hover hover:text-muted"
+          }`}
+        >
+          标题
+        </Link>
       </div>
 
       {pages.length === 0 ? (
