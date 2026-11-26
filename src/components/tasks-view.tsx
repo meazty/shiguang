@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, CheckSquare, Clock } from "@/components/ui/icons";
+import { ArrowLeft, CheckSquare, Clock } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn, relativeTime } from "@/lib/utils";
 import type { TaskItem } from "@/lib/tasks";
 
@@ -191,20 +192,13 @@ export function TasksView() {
                     key={task.blockId}
                     className="flex items-start gap-2.5 border-b border-line px-3 py-2.5 last:border-0"
                   >
-                    <button
-                      type="button"
-                      onClick={() => void toggle(task)}
+                    <Checkbox
+                      checked={task.checked}
+                      onChange={() => void toggle(task)}
                       disabled={busy === task.blockId}
-                      aria-label={task.checked ? "标记为未完成" : "标记为完成"}
-                      className={cn(
-                        "mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors",
-                        task.checked
-                          ? "border-accent bg-accent text-white"
-                          : "border-line-strong text-transparent hover:border-accent",
-                      )}
-                    >
-                      <Check size={11} />
-                    </button>
+                      label={task.checked ? "标记为未完成" : "标记为完成"}
+                      className="mt-[1px]"
+                    />
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
