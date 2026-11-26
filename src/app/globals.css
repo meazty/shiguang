@@ -3062,6 +3062,7 @@ html[data-focus-mode="1"] .focus-exit {
 
 html[data-focus-mode="1"] .sidebar-shell,
 html[data-focus-mode="1"] .sidebar-edge-tab,
+html[data-focus-mode="1"] .app-sidebar-toggle,
 html[data-focus-mode="1"] .page-topbar,
 html[data-focus-mode="1"] .page-outline,
 html[data-focus-mode="1"] .page-backlinks {

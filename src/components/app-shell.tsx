@@ -16,6 +16,7 @@ import { flushOfflineAssets } from "@/lib/offline-assets";
 import { flushOfflineOutbox } from "@/lib/offline-outbox";
 import { AppBackground } from "@/components/app-background";
 import { SidebarVisibilityContext } from "@/components/sidebar-visibility";
+import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -170,6 +171,7 @@ export function AppShell({
       )}
 
       <main className="app-main relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <SidebarToggleButton className="app-sidebar-toggle absolute left-2.5 top-2 z-30 hidden md:flex" />
         <div className="app-mobile-bar flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
           <button
             className="ghost-btn"

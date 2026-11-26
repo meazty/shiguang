@@ -30,7 +30,6 @@ import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
 import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { PageOutline } from "@/components/page/page-outline";
-import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import {
   Bell,
@@ -1292,9 +1291,8 @@ export function PageView({ data }: { data: PageViewData }) {
           {offlineAssetNotice}
         </div>
       )}
-      <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
+      <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 pl-2 pr-2 backdrop-blur-md md:pl-11 md:pr-3">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
-          <SidebarToggleButton className="hidden md:flex" />
           <Link
             href={
               ancestors.length > 0

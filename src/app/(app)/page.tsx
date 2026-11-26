@@ -4,7 +4,6 @@ import { PageIcon } from "@/components/page-icon";
 import { getDoc, listPages } from "@/lib/pages";
 import { readAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
-import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { HomeTabs } from "@/components/home-tabs";
 
 export const dynamic = "force-dynamic";
@@ -77,9 +76,6 @@ export default async function HomePage({
 
   return (
     <div className="page-shell mx-auto w-full px-6 py-12 md:px-12">
-      <div className="mb-2 hidden md:flex">
-        <SidebarToggleButton />
-      </div>
       <div className="home-brand mb-9 flex items-center gap-3.5">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-card)] bg-ink text-[18px] font-semibold text-canvas">
           {app.logo ? (
