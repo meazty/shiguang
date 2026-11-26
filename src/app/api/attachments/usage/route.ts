@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { galleryReferenceDetails } from "@/lib/gallery-usage";
+import {
+  galleryReferenceDetails,
+  galleryUsageBreakdown,
+  galleryUsageDetailRefs,
+} from "@/lib/gallery-usage";
 
 export const dynamic = "force-dynamic";
 
@@ -11,5 +15,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "缺少文件标识" }, { status: 400 });
   }
   const references = galleryReferenceDetails(url, key);
-  return NextResponse.json({ references, total: references.length });
+  return NextResponse.json({
+    references,
+    total: references.length,
+    breakdown: galleryUsageBreakdown(url, key),
+    details: galleryUsageDetailRefs(url, key),
+  });
 }

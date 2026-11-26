@@ -65,6 +65,12 @@ export function AttachmentsPanel() {
   const [references, setReferences] = useState<
     Array<{ pageId: string; title: string; kind: string }>
   >([]);
+  const [breakdown, setBreakdown] = useState<
+    Array<{ label: string; count: number }>
+  >([]);
+  const [detailRefs, setDetailRefs] = useState<
+    Array<{ label: string; pageId: string | null; title: string }>
+  >([]);
 
   async function load() {
     setLoading(true);
@@ -99,6 +105,8 @@ export function AttachmentsPanel() {
     setUsageKey(item.key);
     setUsageLoading(true);
     setReferences([]);
+    setBreakdown([]);
+    setDetailRefs([]);
     try {
       const params = new URLSearchParams({ key: item.key, url: item.url });
       const response = await fetch(
@@ -106,10 +114,20 @@ export function AttachmentsPanel() {
       );
       const data = (await response.json()) as {
         references?: Array<{ pageId: string; title: string; kind: string }>;
+        breakdown?: Array<{ label: string; count: number }>;
+        details?: Array<{
+          label: string;
+          pageId: string | null;
+          title: string;
+        }>;
       };
       setReferences(data.references ?? []);
+      setBreakdown(data.breakdown ?? []);
+      setDetailRefs(data.details ?? []);
     } catch {
       setReferences([]);
+      setBreakdown([]);
+      setDetailRefs([]);
     } finally {
       setUsageLoading(false);
     }
@@ -250,6 +268,16 @@ export function AttachmentsPanel() {
             </button>
           )}
         </div>
+      )}
+
+      {usageKey && (
+        <UsageLocations
+          loading={usageLoading}
+          references={references}
+          onClose={() => setUsageKey(null)}
+          details={breakdown}
+          detailRefs={detailRefs}
+        />
       )}
 
       {error && (
