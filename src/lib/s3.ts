@@ -288,31 +288,7 @@ export type StoredObject = {
   url: string;
 };
 
-export async function listStoredObjects(limit = 500): Promise<StoredObject[]> {
-  const config = readStorageConfig().s3;
-  let response: Response | null = null;
-  let lastError: unknown = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      response = await request(config, "GET", "", {
-        query: {
-          "list-type": "2",
-          "max-keys": String(limit),
-          prefix: config.prefix || "",
-        },
-      });
-      if (response.ok) break;
-    } catch (error) {
-      lastError = error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  if (!response || !response.ok) {
-    throw new Error(
-      lastError ? (lastError as Error).message : `S3 ${response?.status ?? 0}`,
-    );
-  }
-  const xml = await response.text();
+function parseStoredObjects(xml: string): StoredObject[] {
   const items: StoredObject[] = [];
   for (const block of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
     const body = block[1];
@@ -326,6 +302,42 @@ export async function listStoredObjects(limit = 500): Promise<StoredObject[]> {
     });
   }
   return items;
+}
+
+/** List any key prefix in the configured files bucket. */
+export async function listObjects(
+  prefix: string,
+  limit = 100,
+): Promise<StoredObject[]> {
+  const config = readStorageConfig().s3;
+  let response: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      response = await request(config, "GET", "", {
+        query: {
+          "list-type": "2",
+          "max-keys": String(limit),
+          prefix,
+        },
+      });
+      if (response.ok) break;
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (!response || !response.ok) {
+    throw new Error(
+      lastError ? (lastError as Error).message : `S3 ${response?.status ?? 0}`,
+    );
+  }
+  return parseStoredObjects(await response.text());
+}
+
+export async function listStoredObjects(limit = 500): Promise<StoredObject[]> {
+  const config = readStorageConfig().s3;
+  return listObjects(config.prefix || "", limit);
 }
 export async function deleteObject(key: string): Promise<void> {
   const config = readStorageConfig().s3;
