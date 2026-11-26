@@ -194,6 +194,16 @@ CREATE TABLE IF NOT EXISTS inbox_items (
   content    TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS page_templates (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  icon        TEXT,
+  title       TEXT NOT NULL DEFAULT '',
+  doc         TEXT NOT NULL,
+  created_at  TEXT NOT NULL
+);
 `;
 
 function migrate(db: DatabaseSync): void {

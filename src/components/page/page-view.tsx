@@ -71,6 +71,7 @@ import {
 } from "@/components/editor/ai-action-dialog";
 import { ShareDialog } from "@/components/page/share-dialog";
 import { VersionsDialog } from "@/components/page/versions-dialog";
+import { SaveTemplateDialog } from "@/components/page/save-template-dialog";
 import {
   COVERS,
   CoverPicker,
@@ -277,6 +278,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
@@ -882,6 +884,14 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: () => {
         setMoreOpen(false);
         setVersionsOpen(true);
+      },
+    },
+    {
+      icon: <FileText size={20} />,
+      label: "存为模板",
+      onClick: () => {
+        setMoreOpen(false);
+        setTemplateOpen(true);
       },
     },
     {
@@ -1561,6 +1571,13 @@ export function PageView({ data }: { data: PageViewData }) {
         open={versionsOpen}
         onClose={() => setVersionsOpen(false)}
         onRestored={onRestored}
+      />
+      <SaveTemplateDialog
+        open={templateOpen}
+        defaultName={title}
+        icon={icon}
+        doc={JSON.stringify(editor.document)}
+        onClose={() => setTemplateOpen(false)}
       />
       <CommentsPanel
         pageId={page.id}
