@@ -931,3 +931,10 @@
 - 共享 `Checkbox` 改为与编辑器清单一致的 16px、1.5px 边框、同圆角与 CSS 勾选形状。
 - 待办页改用共享 `Checkbox`；标签管理的复用组件同步获得一致视觉。
 - 实测待办页复选框边框、圆角与编辑器清单一致。
+## 第三十九阶段：滚动条修复
+
+### [x] 152. 首页滚动条原生箭头修复
+
+- 问题根因：同时设置 `scrollbar-width` / `scrollbar-color` 后，Chromium 使用原生滚动条并忽略 `::-webkit-scrollbar` 样式，出现右侧箭头。
+- 清理重复滚动条规则，仅在 Firefox 的 `@supports not selector(::-webkit-scrollbar)` 中保留标准属性；Chromium 统一使用 6px 悬浮滑块。
+- 移除弹窗菜单单独的 8px 滚动条覆盖；实测首页不再出现原生箭头滚动条。
