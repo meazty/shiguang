@@ -505,11 +505,11 @@ export function SettingsDialog({
                         { value: "cool", label: "雾灰" },
                         { value: "sage", label: "浅苔" },
                         { value: "blush", label: "淡粉" },
-                        { value: "sand", label: "沙色" },
-                        { value: "linen", label: "亚麻" },
                         { value: "mist", label: "青雾" },
                         { value: "lavender", label: "薰衣草" },
-                        { value: "butter", label: "奶油" },
+                        { value: "sky", label: "晴空" },
+                        { value: "peach", label: "蜜桃" },
+                        { value: "olive", label: "橄榄" },
                       ]}
                       onChange={(value) =>
                         update({ paper: value as Settings["paper"] })

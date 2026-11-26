@@ -20,7 +20,11 @@ export type PaperTone =
   | "cool"
   | "sage"
   | "blush"
-  | "sand";
+  | "mist"
+  | "lavender"
+  | "sky"
+  | "peach"
+  | "olive";
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
@@ -119,6 +123,9 @@ export function loadSettings(): Settings {
     }
     const parsed = JSON.parse(raw) as Partial<Settings> & { radius?: Radius };
     const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    if (["sand", "linen", "butter"].includes(merged.paper)) {
+      merged.paper = "warm";
+    }
     if (!parsed.radiusControl) {
       merged.radiusControl = parsed.radius ?? merged.radiusControl;
       merged.radiusCard = parsed.radius ?? merged.radiusCard;

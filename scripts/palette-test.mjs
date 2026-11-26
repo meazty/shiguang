@@ -60,7 +60,7 @@ await page.evaluate(() => {
 await new Promise((r) => setTimeout(r, 200));
 await page.evaluate(() => {
   [...document.querySelectorAll("button")]
-    .find((button) => button.textContent?.trim() === "奶油")
+    .find((button) => button.textContent?.trim() === "蜜桃")
     ?.click();
 });
 await new Promise((r) => setTimeout(r, 300));

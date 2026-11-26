@@ -2479,24 +2479,6 @@ html[data-paper="blush"] {
   --lm-border-strong: #dbc4c9;
 }
 
-html[data-paper="sand"] {
-  --lm-bg: #f7f0e4;
-  --lm-bg-subtle: #f0e7d7;
-  --lm-bg-hover: #e9ddca;
-  --lm-bg-active: #dfd0b9;
-  --lm-border: #e5d8c4;
-  --lm-border-strong: #d3c1a8;
-}
-
-html[data-paper="linen"] {
-  --lm-bg: #f6f4ef;
-  --lm-bg-subtle: #efebe3;
-  --lm-bg-hover: #e7e2d8;
-  --lm-bg-active: #ddd6c9;
-  --lm-border: #e5dfd4;
-  --lm-border-strong: #d2c9ba;
-}
-
 html[data-paper="mist"] {
   --lm-bg: #eef6f6;
   --lm-bg-subtle: #e5f0ef;
@@ -2513,15 +2495,6 @@ html[data-paper="lavender"] {
   --lm-bg-active: #d8d0e8;
   --lm-border: #e3dcef;
   --lm-border-strong: #d0c6e2;
-}
-
-html[data-paper="butter"] {
-  --lm-bg: #fbf7e8;
-  --lm-bg-subtle: #f5efd9;
-  --lm-bg-hover: #ede5ca;
-  --lm-bg-active: #e2d8b8;
-  --lm-border: #ece3cb;
-  --lm-border-strong: #dccfae;
 }
 
 html.dark[data-paper="warm"] {
@@ -2560,24 +2533,6 @@ html.dark[data-paper="blush"] {
   --lm-border-strong: #503c42;
 }
 
-html.dark[data-paper="sand"] {
-  --lm-bg: #1d1914;
-  --lm-bg-subtle: #262119;
-  --lm-bg-hover: #302920;
-  --lm-bg-active: #3a3227;
-  --lm-border: #393126;
-  --lm-border-strong: #4c4131;
-}
-
-html.dark[data-paper="linen"] {
-  --lm-bg: #1b1a17;
-  --lm-bg-subtle: #24221e;
-  --lm-bg-hover: #2e2b25;
-  --lm-bg-active: #38342d;
-  --lm-border: #37332c;
-  --lm-border-strong: #4a443a;
-}
-
 html.dark[data-paper="mist"] {
   --lm-bg: #141b1c;
   --lm-bg-subtle: #1c2526;
@@ -2594,29 +2549,6 @@ html.dark[data-paper="lavender"] {
   --lm-bg-active: #342e3f;
   --lm-border: #352f40;
   --lm-border-strong: #463f54;
-}
-
-html.dark[data-paper="butter"] {
-  --lm-bg: #1d1c14;
-  --lm-bg-subtle: #27251a;
-  --lm-bg-hover: #312e21;
-  --lm-bg-active: #3b3728;
-  --lm-border: #3a3627;
-  --lm-border-strong: #4e4833;
-}
-@media (max-width: 767px) {
-  .sidebar-edge-tab {
-    display: none;
-  }
-}
-/* --------------------------- overlay scrollbars --------------------------- */
-
-/* Custom scrollbars: a slim thumb that appears only while the area is hovered.
-   Avoid the standard scrollbar-color/width properties here: in Chromium they
-   take precedence and fall back to the native arrow scrollbar. */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
 }
 
 ::-webkit-scrollbar-track,
@@ -2721,6 +2653,60 @@ html.dark[data-paper="butter"] {
     break-after: avoid;
   }
 }
+html[data-paper="sky"] {
+  --lm-bg: #eef5fd;
+  --lm-bg-subtle: #e6effa;
+  --lm-bg-hover: #dbe8f7;
+  --lm-bg-active: #cddcf0;
+  --lm-border: #d8e6f5;
+  --lm-border-strong: #bfd3ea;
+}
+
+html[data-paper="peach"] {
+  --lm-bg: #fdf1e9;
+  --lm-bg-subtle: #f8e7dc;
+  --lm-bg-hover: #f1dbcc;
+  --lm-bg-active: #e8cdbb;
+  --lm-border: #f0dfd3;
+  --lm-border-strong: #e2c7b6;
+}
+
+html[data-paper="olive"] {
+  --lm-bg: #f2f4e7;
+  --lm-bg-subtle: #e9edda;
+  --lm-bg-hover: #dfe5ce;
+  --lm-bg-active: #d3dcc0;
+  --lm-border: #e1e6d3;
+  --lm-border-strong: #ccd5b8;
+}
+
+html.dark[data-paper="sky"] {
+  --lm-bg: #141a21;
+  --lm-bg-subtle: #1b232c;
+  --lm-bg-hover: #232d38;
+  --lm-bg-active: #2a3642;
+  --lm-border: #2d3944;
+  --lm-border-strong: #3e4f5f;
+}
+
+html.dark[data-paper="peach"] {
+  --lm-bg: #1f1814;
+  --lm-bg-subtle: #281f1a;
+  --lm-bg-hover: #332821;
+  --lm-bg-active: #3d3027;
+  --lm-border: #3c2f27;
+  --lm-border-strong: #513f33;
+}
+
+html.dark[data-paper="olive"] {
+  --lm-bg: #191c15;
+  --lm-bg-subtle: #21251c;
+  --lm-bg-hover: #2a3024;
+  --lm-bg-active: #333a2b;
+  --lm-border: #343b2c;
+  --lm-border-strong: #47513c;
+}
+
 @media (max-width: 767px) {
   .lm-toolbar {
     max-width: calc(100vw - 8px);
