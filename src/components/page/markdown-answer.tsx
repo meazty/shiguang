@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-type Source = { id: string; title: string };
+type Source = { id: string; title: string; snippet?: string };
 
 function inline(
   text: string,
@@ -11,7 +11,7 @@ function inline(
   keyPrefix: string,
 ): ReactNode[] {
   const byTitle = new Map(
-    sources.map((source) => [source.title.trim(), source.id]),
+    sources.map((source) => [source.title.trim(), source]),
   );
   const pattern =
     /(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\[\]\n]{1,80}\])/g;
@@ -41,17 +41,26 @@ function inline(
       );
     } else {
       const title = token.slice(1, -1).trim();
-      const pageId = byTitle.get(title);
-      if (pageId) {
+      const source = byTitle.get(title);
+      if (source) {
         parts.push(
-          <Link
-            key={key}
-            href={`/p/${pageId}`}
-            title={`打开「${title}」`}
-            className="rounded-[2px] font-medium text-accent underline decoration-accent/35 decoration-dotted underline-offset-2 transition-colors hover:bg-accent-soft hover:decoration-accent"
-          >
-            {title}
-          </Link>,
+          <span key={key} className="group relative inline-block">
+            <Link
+              href={`/p/${source.id}`}
+              title={`打开「${title}」`}
+              className="rounded-[2px] font-medium text-accent underline decoration-accent/35 decoration-dotted underline-offset-2 transition-colors hover:bg-accent-soft hover:decoration-accent"
+            >
+              {title}
+            </Link>
+            <span className="lm-popover pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 hidden w-[240px] -translate-x-1/2 p-2.5 text-left group-hover:block">
+              <span className="block truncate text-[11.5px] font-medium text-ink">
+                {source.title}
+              </span>
+              <span className="mt-1 line-clamp-3 block text-[10.5px] leading-relaxed text-faint">
+                {source.snippet || "暂无预览"}
+              </span>
+            </span>
+          </span>,
         );
       } else {
         parts.push(token);
