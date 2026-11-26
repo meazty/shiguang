@@ -23,6 +23,7 @@ export type SyncReport = {
   pushed: number;
   pulled: number;
   conflicts: number;
+  conflictPages: Array<{ id: string; title: string }>;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -277,6 +278,7 @@ export async function runSync(): Promise<SyncReport> {
     pushed: 0,
     pulled: 0,
     conflicts: 0,
+    conflictPages: [],
     skipped: 0,
     deleted: 0,
     errors: [],
@@ -337,6 +339,10 @@ export async function runSync(): Promise<SyncReport> {
           const copyHash = hashPage(copyPage, doc);
           await pushPage(copyPage, doc, copyHash, currentDeviceId);
           report.conflicts += 1;
+          report.conflictPages.push({
+            id: copy.id,
+            title: copyPage.title,
+          });
           report.pushed += 1;
           applyRemotePage(remote);
           saveState(page.id, remote.rev ?? "", remote.hash ?? "", remote.hash ?? "");

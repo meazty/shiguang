@@ -711,6 +711,7 @@ export function PageView({ data }: { data: PageViewData }) {
       clearOfflineDraft(page.id);
       cachePageForOfflineSearch(page, documentPlainText(saveValue));
       setStatus("saved");
+      window.dispatchEvent(new Event("shiguang:page-saved"));
     } catch {
       setStatus("offline");
     }
