@@ -27,7 +27,7 @@ export function ThemeToggle() {
     <button
       onClick={toggle}
       className={cn(
-        "flex h-7 w-7 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink",
+        "flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink",
       )}
       aria-label="切换主题"
       title={mounted && dark ? "切换到浅色" : "切换到深色"}

@@ -396,7 +396,7 @@ html[data-radius-control] button:not(.rounded-full):not([role="checkbox"]) {
     gap: 6px;
     height: 26px;
     padding: 0 7px;
-    border-radius: 5px;
+    border-radius: var(--lm-radius-control);
     color: var(--lm-fg-muted);
     font-size: 12.5px;
     transition:
@@ -737,7 +737,7 @@ html[data-page-icons="emoji"] .page-icon:not(.has-emoji) .page-icon-mono {
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--lm-radius-control);
   color: var(--lm-fg-faint);
   transition:
     background 120ms ease,

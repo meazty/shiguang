@@ -173,7 +173,7 @@ export function AskPage({
                 setScope(item.key);
                 setSources([]);
               }}
-              className={`flex-1 rounded-[calc(var(--lm-radius-control)-2px)] px-2 py-1 text-[11.5px] transition-colors ${
+              className={`flex-1 rounded-[var(--lm-radius-control)] px-2 py-1 text-[11.5px] transition-colors ${
                 scope === item.key
                   ? "bg-canvas font-medium text-ink shadow-sm"
                   : "text-faint hover:text-muted"

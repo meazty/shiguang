@@ -1015,7 +1015,7 @@ export function PageView({ data }: { data: PageViewData }) {
                 ? `/p/${ancestors[ancestors.length - 1].id}`
                 : "/"
             }
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink md:hidden"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink md:hidden"
             aria-label="返回上一页"
           >
             <ChevronLeft size={16} />
@@ -1028,7 +1028,7 @@ export function PageView({ data }: { data: PageViewData }) {
               >
                 <Link
                   href={`/p/${ancestor.id}`}
-                  className="max-w-[150px] truncate rounded-[4px] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+                  className="max-w-[150px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
                 >
                   {ancestor.title.trim() || "未命名"}
                 </Link>
@@ -1044,7 +1044,7 @@ export function PageView({ data }: { data: PageViewData }) {
               </span>
             ))}
           </div>
-          <span className="max-w-[160px] truncate rounded-[4px] px-1.5 py-1 text-muted md:max-w-[220px]">
+          <span className="max-w-[160px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 text-muted md:max-w-[220px]">
             {title.trim() || "未命名"}
           </span>
         </div>
@@ -1281,7 +1281,7 @@ export function PageView({ data }: { data: PageViewData }) {
             <button
               type="button"
               onClick={() => setIconPickerOpen(true)}
-              className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+              className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
             >
               <Smiley size={16} />
               添加图标
@@ -1291,7 +1291,7 @@ export function PageView({ data }: { data: PageViewData }) {
             <button
               type="button"
               onClick={() => setCoverPickerOpen(true)}
-              className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+              className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
             >
               <ImageIcon size={16} />
               添加封面
@@ -1300,7 +1300,7 @@ export function PageView({ data }: { data: PageViewData }) {
           <button
             type="button"
             onClick={() => setCommentsOpen(true)}
-            className="flex h-6 items-center gap-1 rounded-[4px] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
           >
             <MessageSquare size={16} />
             添加评论
@@ -1728,7 +1728,7 @@ function IconButton({
       title={title}
       aria-label={title}
       className={cn(
-        "relative flex h-7 w-7 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink",
+        "relative flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink",
         className,
       )}
     >

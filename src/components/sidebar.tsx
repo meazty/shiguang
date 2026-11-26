@@ -613,7 +613,7 @@ function SidebarComponent({
                   onClick={() => void chooseWorkspace(workspace.id)}
                   className="lm-popover-item"
                 >
-                  <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] text-[13px]">
+                  <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] text-[13px]">
                     {workspace.icon ? (
                       <PageIcon icon={workspace.icon} size={18} />
                     ) : (

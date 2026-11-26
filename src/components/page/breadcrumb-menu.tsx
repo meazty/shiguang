@@ -55,7 +55,7 @@ export function BreadcrumbMenu({
       <button
         type="button"
         className={cn(
-          "flex h-5 w-5 items-center justify-center rounded-[4px] text-faint transition-colors hover:bg-hover hover:text-ink",
+          "flex h-5 w-5 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink",
           open && "bg-hover text-ink",
         )}
         aria-haspopup="menu"

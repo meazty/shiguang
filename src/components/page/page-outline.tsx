@@ -144,7 +144,7 @@ export function PageOutline({
                 type="button"
                 onClick={() => jump(item.id)}
                 className={cn(
-                  "flex w-full items-center rounded-[6px] py-1.5 pr-2 text-left text-[11.5px] leading-snug transition-colors",
+                  "flex w-full items-center rounded-[var(--lm-radius-control)] py-1.5 pr-2 text-left text-[11.5px] leading-snug transition-colors",
                   activeId === item.id
                     ? "bg-hover font-medium text-ink"
                     : "text-faint hover:bg-hover hover:text-ink",

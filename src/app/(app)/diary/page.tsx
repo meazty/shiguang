@@ -89,21 +89,21 @@ export default async function DiaryPage({
         <div className="flex items-center rounded-[var(--lm-radius-control)] border border-line bg-surface/60 p-0.5 shadow-[0_1px_2px_rgba(15,15,15,0.025)]">
           <Link
             href={`/diary?month=${monthKey(previous.getFullYear(), previous.getMonth())}`}
-            className="flex h-7 w-7 items-center justify-center rounded-[calc(var(--lm-radius-control)-1px)] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-muted transition-colors hover:bg-hover hover:text-ink"
             aria-label="上个月"
           >
             <ArrowLeft size={15} />
           </Link>
           <Link
             href="/daily"
-            className="flex h-7 items-center gap-1.5 rounded-[calc(var(--lm-radius-control)-1px)] px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 items-center gap-1.5 rounded-[var(--lm-radius-control)] px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             <CalendarDays size={14} />
             今天
           </Link>
           <Link
             href={`/diary?month=${monthKey(next.getFullYear(), next.getMonth())}`}
-            className="flex h-7 w-7 items-center justify-center rounded-[calc(var(--lm-radius-control)-1px)] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-muted transition-colors hover:bg-hover hover:text-ink"
             aria-label="下个月"
           >
             <ArrowRight size={15} />
@@ -134,7 +134,7 @@ export default async function DiaryPage({
               key={key}
               href={page ? `/p/${page.id}` : `/daily?date=${key}`}
               aria-label={`${month + 1} 月 ${day} 日${page ? "，已写日记" : ""}`}
-              className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[calc(var(--lm-radius-control)+2px)] border transition-all duration-150 ${
+              className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[var(--lm-radius-control)] border transition-all duration-150 ${
                 page
                   ? "border-accent/15 bg-accent/5 shadow-[0_1px_2px_rgba(15,15,15,0.03)] hover:border-accent/35 hover:bg-accent/10"
                   : "border-transparent bg-surface/25 hover:bg-surface/60"
