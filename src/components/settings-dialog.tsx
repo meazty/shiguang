@@ -55,6 +55,18 @@ import { PageIcon } from "@/components/page-icon";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Radius } from "@/lib/settings";
 
+const ACCENT_LABELS: Record<string, string> = {
+  blue: "海蓝",
+  moss: "苔绿",
+  amber: "琥珀",
+  rose: "玫瑰",
+  violet: "紫罗兰",
+  coral: "珊瑚",
+  teal: "青碧",
+  fuchsia: "洋红",
+  orange: "橘橙",
+};
+
 const RADIUS_OPTIONS = [
   { value: "none", label: "无" },
   { value: "small", label: "小" },
@@ -450,13 +462,17 @@ export function SettingsDialog({
                     />
                   </Row>
                   <Row label="强调色" desc="按钮、链接与选中态使用的颜色">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {[
                         ["blue", "#2383e2"],
                         ["moss", "#4f7a5a"],
                         ["amber", "#b26a2a"],
                         ["rose", "#b45a6a"],
                         ["violet", "#6b5baf"],
+                        ["coral", "#ef5b42"],
+                        ["teal", "#0d9b8e"],
+                        ["fuchsia", "#cf3fa8"],
+                        ["orange", "#e7821b"],
                       ].map(([value, color]) => (
                         <button
                           key={value}
@@ -474,7 +490,7 @@ export function SettingsDialog({
                               : "border-transparent",
                           )}
                           style={{ background: color }}
-                          aria-label={`强调色 ${value}`}
+                          aria-label={`强调色 ${ACCENT_LABELS[value] ?? value}`}
                         />
                       ))}
                     </div>
@@ -487,6 +503,9 @@ export function SettingsDialog({
                         { value: "default", label: "纸白" },
                         { value: "warm", label: "米白" },
                         { value: "cool", label: "雾灰" },
+                        { value: "sage", label: "浅苔" },
+                        { value: "blush", label: "淡粉" },
+                        { value: "sand", label: "沙色" },
                       ]}
                       onChange={(value) =>
                         update({ paper: value as Settings["paper"] })

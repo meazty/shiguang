@@ -4,8 +4,23 @@ export type ThemeMode = "light" | "dark" | "system";
 export type FontSize = "small" | "medium" | "large";
 export type PageWidth = "narrow" | "standard" | "wide";
 export type FontFamily = "sans" | "wenkai" | "serif";
-export type Accent = "blue" | "moss" | "amber" | "rose" | "violet";
-export type PaperTone = "default" | "warm" | "cool";
+export type Accent =
+  | "blue"
+  | "moss"
+  | "amber"
+  | "rose"
+  | "violet"
+  | "coral"
+  | "teal"
+  | "fuchsia"
+  | "orange";
+export type PaperTone =
+  | "default"
+  | "warm"
+  | "cool"
+  | "sage"
+  | "blush"
+  | "sand";
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
