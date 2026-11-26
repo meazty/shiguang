@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, MagnifyingGlass, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -44,6 +45,9 @@ export function TagsView() {
       }
       return b.updatedAt.localeCompare(a.updatedAt);
     });
+  const allSelected =
+    visible.length > 0 && visible.every((tag) => selected.has(tag.tag));
+  const someSelected = visible.some((tag) => selected.has(tag.tag));
 
   async function load() {
     const response = await fetch("/api/tags");
@@ -115,6 +119,29 @@ export function TagsView() {
       const next = new Set(current);
       if (next.has(tag)) next.delete(tag);
       else next.add(tag);
+      return next;
+    });
+  }
+
+  function toggleAllVisible() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allSelected) {
+        for (const tag of visible) next.delete(tag.tag);
+      } else {
+        for (const tag of visible) next.add(tag.tag);
+      }
+      return next;
+    });
+  }
+
+  function invertVisible() {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const tag of visible) {
+        if (next.has(tag.tag)) next.delete(tag.tag);
+        else next.add(tag.tag);
+      }
       return next;
     });
   }
@@ -317,6 +344,27 @@ export function TagsView() {
         </div>
       )}
 
+      {visible.length > 0 && (
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <Checkbox
+              checked={allSelected}
+              indeterminate={!allSelected && someSelected}
+              onChange={toggleAllVisible}
+              label="全选当前列表"
+            />
+            <span className="text-[11px] text-muted">全选</span>
+          </div>
+          <button
+            type="button"
+            onClick={invertVisible}
+            className="text-[10.5px] text-faint transition-colors hover:text-ink"
+          >
+            反选
+          </button>
+        </div>
+      )}
+
       {selected.size > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-2.5 py-2">
           <span className="text-[11.5px] text-muted">
@@ -380,12 +428,10 @@ export function TagsView() {
               key={tag.tag}
               className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selected.has(tag.tag)}
                 onChange={() => toggleSelected(tag.tag)}
-                aria-label={`选择标签 ${tag.tag}`}
-                className="h-3.5 w-3.5 shrink-0 accent-[var(--lm-accent)]"
+                label={`选择标签 ${tag.tag}`}
               />
               <span className="min-w-0 flex-1">
                 {editing === tag.tag ? (
