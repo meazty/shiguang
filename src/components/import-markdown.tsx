@@ -7,6 +7,205 @@ import { schema } from "@/components/editor/schema";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { Upload } from "@/components/ui/icons";
 
+type Inline = {
+  type: "text" | "link";
+  text?: string;
+  href?: string;
+  content?: Inline[];
+  styles: Record<string, boolean>;
+};
+
+type ImportedBlock = {
+  id: string;
+  type: string;
+  props?: Record<string, unknown>;
+  content?: Inline[] | string;
+  children?: ImportedBlock[];
+};
+
+function inlineContent(node: globalThis.Node, styles: Record<string, boolean> = {}): Inline[] {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent?.replace(/\s+/g, " ") ?? "";
+    return text ? [{ type: "text", text, styles }] : [];
+  }
+  if (!(node instanceof HTMLElement)) return [];
+  if (node.tagName === "BR") {
+    return [{ type: "text", text: "\n", styles }];
+  }
+  const nextStyles = { ...styles };
+  if (node.tagName === "STRONG" || node.tagName === "B") nextStyles.bold = true;
+  if (node.tagName === "EM" || node.tagName === "I") nextStyles.italic = true;
+  if (node.tagName === "U") nextStyles.underline = true;
+  if (node.tagName === "S" || node.tagName === "DEL") nextStyles.strike = true;
+  if (node.tagName === "CODE") nextStyles.code = true;
+  const children = [...node.childNodes].flatMap((child) =>
+    inlineContent(child, nextStyles),
+  );
+  if (node.tagName === "A") {
+    const href = node.getAttribute("href") ?? "";
+    if (href) {
+      return [
+        {
+          type: "link",
+          href,
+          content: children.length
+            ? children
+            : [{ type: "text", text: href, styles }],
+          styles,
+        },
+      ];
+    }
+  }
+  return children;
+}
+
+function textOf(node: Element): string {
+  return (node.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+function block(
+  type: string,
+  props: Record<string, unknown>,
+  content: Inline[],
+  children: ImportedBlock[] = [],
+): ImportedBlock {
+  return { id: crypto.randomUUID(), type, props, content, children };
+}
+
+const DEFAULT_PROPS = {
+  textColor: "default",
+  backgroundColor: "default",
+  textAlignment: "left",
+};
+
+function parseList(
+  list: HTMLElement,
+  type: "bulletListItem" | "numberedListItem",
+): ImportedBlock[] {
+  return [...list.children]
+    .filter((child): child is HTMLElement => child.tagName === "LI")
+    .map((li) => {
+      const nested: ImportedBlock[] = [];
+      for (const child of [...li.children]) {
+        if (child.tagName === "UL") {
+          nested.push(...parseList(child as HTMLElement, "bulletListItem"));
+        } else if (child.tagName === "OL") {
+          nested.push(...parseList(child as HTMLElement, "numberedListItem"));
+        }
+      }
+      return block(type, { ...DEFAULT_PROPS }, inlineContent(li), nested);
+    });
+}
+
+function htmlToBlocks(html: string): {
+  title: string;
+  blocks: ImportedBlock[];
+} {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const blocks: ImportedBlock[] = [];
+  let title = doc.title.replace(/\s*[|·-]\s*Notion\s*$/i, "").trim();
+  let firstHeading = true;
+
+  function walk(parent: Element): void {
+    for (const child of [...parent.children]) {
+      const tag = child.tagName;
+      try {
+        if (tag === "H1") {
+          const text = textOf(child);
+          if (firstHeading) {
+            firstHeading = false;
+            if (text) {
+              title = text;
+              continue;
+            }
+          }
+          if (text) {
+            blocks.push(
+              block(
+                "heading",
+                { ...DEFAULT_PROPS, level: 1 },
+                inlineContent(child),
+              ),
+            );
+          }
+        } else if (tag === "H2") {
+          blocks.push(block("heading", { ...DEFAULT_PROPS, level: 2 }, inlineContent(child)));
+        } else if (tag === "H3" || tag === "H4") {
+          blocks.push(block("heading", { ...DEFAULT_PROPS, level: 3 }, inlineContent(child)));
+        } else if (tag === "P") {
+          const content = inlineContent(child);
+          if (content.length) blocks.push(block("paragraph", { ...DEFAULT_PROPS }, content));
+        } else if (tag === "UL") {
+          blocks.push(...parseList(child as HTMLElement, "bulletListItem"));
+        } else if (tag === "OL") {
+          blocks.push(...parseList(child as HTMLElement, "numberedListItem"));
+        } else if (tag === "BLOCKQUOTE") {
+          const content = inlineContent(child);
+          if (content.length) blocks.push(block("quote", { ...DEFAULT_PROPS }, content));
+        } else if (tag === "PRE") {
+          const code = child.textContent ?? "";
+          if (code.trim()) {
+            blocks.push(
+              block("codeBlock", { ...DEFAULT_PROPS, language: "text" }, [
+                { type: "text", text: code, styles: {} },
+              ]),
+            );
+          }
+        } else if (tag === "IMG") {
+          const src = (child as HTMLImageElement).src;
+          if (src.startsWith("http") || src.startsWith("data:")) {
+            blocks.push({
+              id: crypto.randomUUID(),
+              type: "image",
+              props: {
+                url: src,
+                caption: (child as HTMLImageElement).alt ?? "",
+                backgroundColor: "default",
+                textAlignment: "left",
+                previewWidth: 512,
+              },
+              children: [],
+            });
+          }
+        } else if (tag === "TABLE") {
+          for (const row of [...(child as HTMLTableElement).rows]) {
+            const text = [...row.cells]
+              .map((cell) => textOf(cell))
+              .filter(Boolean)
+              .join(" · ");
+            if (text) {
+              blocks.push(
+                block("paragraph", { ...DEFAULT_PROPS }, [
+                  { type: "text", text, styles: {} },
+                ]),
+              );
+            }
+          }
+        } else if (
+          tag === "DIV" ||
+          tag === "SECTION" ||
+          tag === "ARTICLE" ||
+          tag === "MAIN" ||
+          tag === "BODY" ||
+          tag === "FIGURE"
+        ) {
+          walk(child);
+        }
+      } catch {
+        /* skip one malformed node */
+      }
+    }
+  }
+
+  walk(doc.body);
+  return {
+    title: title || "导入的笔记",
+    blocks: blocks.length
+      ? blocks
+      : [block("paragraph", { ...DEFAULT_PROPS }, [])],
+  };
+}
+
 /**
  * Reads a Markdown file, converts it to blocks with the same schema the editor
  * uses, then creates a page and stores the blocks.
@@ -22,23 +221,32 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
     setMessage(null);
     try {
       const text = await file.text();
-      const editor = BlockNoteEditor.create({ schema });
-      const parsed = repairMarkdownBlocks(editor.tryParseMarkdownToBlocks(text));
-
-      // Use a leading H1 as the page title (Notion-style) and drop the block,
-      // otherwise the title would repeat the first heading.
-      let blocks = parsed;
-      let title =
-        file.name.replace(/\.(md|markdown|txt)$/i, "").trim() || "导入的笔记";
-      const first = parsed[0];
-      if (first && first.type === "heading" && first.props.level === 1) {
-        const text = (first.content as Array<{ text?: string }>)
-          .map((node) => node.text ?? "")
-          .join("")
-          .trim();
-        if (text) {
-          title = text;
-          blocks = parsed.slice(1);
+      const isHtml = /\.(html?|htm)$/i.test(file.name);
+      let blocks: unknown[];
+      let title: string;
+      if (isHtml) {
+        const parsed = htmlToBlocks(text);
+        blocks = parsed.blocks;
+        title = parsed.title;
+      } else {
+        const editor = BlockNoteEditor.create({ schema });
+        const parsed = repairMarkdownBlocks(
+          editor.tryParseMarkdownToBlocks(text),
+        );
+        blocks = parsed;
+        title =
+          file.name.replace(/\.(md|markdown|txt)$/i, "").trim() ||
+          "导入的笔记";
+        const first = parsed[0];
+        if (first && first.type === "heading" && first.props.level === 1) {
+          const heading = (first.content as Array<{ text?: string }>)
+            .map((node) => node.text ?? "")
+            .join("")
+            .trim();
+          if (heading) {
+            title = heading;
+            blocks = parsed.slice(1);
+          }
         }
       }
 
@@ -74,7 +282,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
       <input
         ref={inputRef}
         type="file"
-        accept=".md,.markdown,.txt,text/markdown,text/plain"
+        accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -89,7 +297,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
         className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover disabled:opacity-50"
       >
         <Upload size={16} />
-        {busy ? "导入中…" : "选择 .md 文件"}
+        {busy ? "导入中…" : "选择 .md / .html 文件"}
       </button>
       {message && <span className="text-[12px] text-faint">{message}</span>}
     </div>

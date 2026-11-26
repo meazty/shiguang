@@ -148,6 +148,7 @@ function SidebarComponent({
   const [bulkTag, setBulkTag] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [dragIds, setDragIds] = useState<string[]>([]);
   const [dropTarget, setDropTarget] = useState<{
     id: string;
     mode: "before" | "after" | "inside";
@@ -423,7 +424,9 @@ function SidebarComponent({
     event.preventDefault();
     event.stopPropagation();
     const id = dragId;
+    const ids = dragIds.length > 0 ? dragIds : id ? [id] : [];
     setDragId(null);
+    setDragIds([]);
     setDropTarget(null);
     if (!id || id === node.id) return;
     if (isWithin(node.id, id)) return;
@@ -433,6 +436,26 @@ function SidebarComponent({
         next.delete(node.id);
         return next;
       });
+    }
+    if (ids.length > 1) {
+      const valid = ids.filter(
+        (candidate) =>
+          candidate !== node.id && !isWithin(node.id, candidate),
+      );
+      if (valid.length === 0) return;
+      await fetch("/api/pages/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ids: valid,
+          action: "move",
+          parentId: mode === "inside" ? node.id : node.parentId,
+        }),
+      });
+      setSelectMode(false);
+      setSelected(new Set());
+      router.refresh();
+      return;
     }
     await fetch(`/api/pages/${id}/move`, {
       method: "POST",
@@ -543,10 +566,14 @@ function SidebarComponent({
             event.dataTransfer.effectAllowed = "move";
             event.dataTransfer.setData("text/plain", node.id);
             setDragId(node.id);
+            setDragIds(
+              selectMode && selected.has(node.id) ? [...selected] : [node.id],
+            );
             setDropTarget(null);
           }}
           onDragEnd={() => {
             setDragId(null);
+            setDragIds([]);
             setDropTarget(null);
           }}
           onDragOver={(event) => {
@@ -577,7 +604,7 @@ function SidebarComponent({
             active
               ? "bg-active font-medium text-ink"
               : "text-muted hover:bg-hover hover:text-ink",
-            dragId === node.id && "is-dragging",
+            dragIds.includes(node.id) && "is-dragging",
             dropMode === "before" && "drop-before",
             dropMode === "after" && "drop-after",
             dropMode === "inside" && "drop-inside",

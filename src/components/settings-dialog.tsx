@@ -1131,8 +1131,8 @@ export function SettingsDialog({
                 </Section>
               <Section title="导入">
                   <Row
-                    label="Markdown 文件"
-                    desc="支持 .md / .markdown / .txt，标题取文件名"
+                    label="Markdown / HTML 文件"
+                    desc="支持 .md / .markdown / .txt / .html，Notion 导出单文件可直接导入"
                   >
                     <ImportMarkdown onDone={onClose} />
                   </Row>
