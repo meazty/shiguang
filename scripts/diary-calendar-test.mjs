@@ -48,7 +48,16 @@ console.log(
         const r = el.getBoundingClientRect();
         return Math.round(r.left + r.width / 2);
       });
-    return { headerCenters, cellCenters };
+    const empty = [...(cells?.children ?? [])].find(
+      (el) => el.textContent?.trim() === "2",
+    );
+    return {
+      headerCenters,
+      cellCenters,
+      emptyClass: empty?.className,
+      emptyBg: empty ? getComputedStyle(empty).backgroundColor : null,
+      emptyBorder: empty ? getComputedStyle(empty).borderColor : null,
+    };
   }),
 );
 await page.screenshot({ path: "shots/diary-calendar.png" });

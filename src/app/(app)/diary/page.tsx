@@ -133,8 +133,8 @@ export default async function DiaryPage({
               aria-label={`${month + 1} 月 ${day} 日${page ? "，已写日记" : ""}`}
               className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[var(--lm-radius-control)] border transition-colors ${
                 page
-                  ? "border-line bg-surface hover:border-line-strong hover:bg-hover"
-                  : "border-transparent hover:border-line hover:bg-hover"
+                  ? "border-line bg-surface shadow-[0_1px_2px_rgba(15,15,15,0.035)] hover:border-line-strong hover:bg-hover"
+                  : "border-line/50 bg-surface/35 text-faint hover:border-line-strong hover:bg-surface/70"
               }`}
             >
               <span
