@@ -14,8 +14,21 @@ import {
 import { useConfirm } from "@/components/ui/confirm";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
 import { relativeTime } from "@/lib/utils";
+import {
+  listOfflineInbox,
+  queueOfflineInbox,
+  removeOfflineInbox,
+} from "@/lib/offline-outbox";
 
 type Item = { id: string; content: string; createdAt: string };
+
+function offlineItemsAsItems(): Item[] {
+  return listOfflineInbox().map((item) => ({
+    id: item.id,
+    content: item.content,
+    createdAt: new Date(item.createdAt).toISOString(),
+  }));
+}
 
 function paragraph(text: string) {
   return {
@@ -38,11 +51,13 @@ export function InboxView() {
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [offlineItems, setOfflineItems] = useState<Item[]>([]);
 
   async function load() {
     const response = await fetch("/api/inbox");
     const data = (await response.json()) as { items?: Item[] };
     setItems(data.items ?? []);
+    setOfflineItems(offlineItemsAsItems());
   }
 
   useEffect(() => {
@@ -53,14 +68,20 @@ export function InboxView() {
     if (!content.trim() || busy) return;
     setBusy(true);
     try {
-      await fetch("/api/inbox", {
+      const response = await fetch("/api/inbox", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ content }),
       });
+      if (!response.ok) throw new Error("保存失败");
       setContent("");
       await load();
       setMessage("已收集");
+    } catch {
+      queueOfflineInbox(content.trim());
+      setContent("");
+      setOfflineItems(offlineItemsAsItems());
+      setMessage("已离线收集，联网后自动同步");
     } finally {
       setBusy(false);
     }
@@ -154,7 +175,9 @@ export function InboxView() {
             收集箱
           </h1>
           <p className="mt-1.5 text-[12.5px] text-faint">
-            {items.length > 0 ? `${items.length} 条待整理` : "还没有收集内容"}
+            {items.length + offlineItems.length > 0
+              ? `${items.length + offlineItems.length} 条待整理`
+              : "还没有收集内容"}
           </p>
         </div>
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -193,6 +216,37 @@ export function InboxView() {
       </div>
 
       <div className="mt-5 space-y-2">
+        {offlineItems.map((item) => (
+          <article
+            key={item.id}
+            className="rounded-[var(--lm-radius-card)] border border-dashed border-line-strong bg-surface/40 p-3.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink">
+                {item.content}
+              </p>
+              <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] text-faint">
+                待同步
+              </span>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="mr-auto text-[10.5px] text-faint">
+                {relativeTime(item.createdAt)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  removeOfflineInbox(item.id);
+                  setOfflineItems(offlineItemsAsItems());
+                }}
+                className="inline-flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 text-[11.5px] text-danger transition-colors hover:bg-danger/10"
+              >
+                <Trash size={12} />
+                删除
+              </button>
+            </div>
+          </article>
+        ))}
         {items.map((item) => (
           <article
             key={item.id}

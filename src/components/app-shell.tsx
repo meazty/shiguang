@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/sidebar";
 import {
   Archive,
@@ -12,6 +13,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { QuickCapture } from "@/components/quick-capture";
 import { flushOfflineDrafts } from "@/lib/offline-drafts";
 import { flushOfflineAssets } from "@/lib/offline-assets";
+import { flushOfflineOutbox } from "@/lib/offline-outbox";
 import { AppBackground } from "@/components/app-background";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
@@ -31,16 +33,20 @@ export function AppShell({
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(258);
   const [sidebarHidden, setSidebarHidden] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const sync = () => {
       void flushOfflineDrafts();
       void flushOfflineAssets();
+      void flushOfflineOutbox().then((result) => {
+        if (result.inbox + result.pages > 0) router.refresh();
+      });
     };
     sync();
     window.addEventListener("online", sync);
     return () => window.removeEventListener("online", sync);
-  }, []);
+  }, [router]);
   const [ready, setReady] = useState(false);
   const resizing = useRef(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/page/modal";
 import { Archive } from "@/components/ui/icons";
+import { queueOfflineInbox } from "@/lib/offline-outbox";
 
 export function QuickCapture({
   open,
@@ -37,8 +38,10 @@ export function QuickCapture({
       setMessage("已放入收集箱");
       setTimeout(onClose, 420);
     } catch {
-      setMessage("保存失败，再试一次");
+      queueOfflineInbox(content.trim());
+      setMessage("已离线收集，联网后自动同步");
       setBusy(false);
+      setTimeout(onClose, 500);
     }
   }
 

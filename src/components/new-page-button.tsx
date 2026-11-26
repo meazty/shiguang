@@ -9,6 +9,7 @@ import { PAGE_TEMPLATES, templateBlocks, type PageTemplate } from "@/lib/templat
 import type { CustomTemplate } from "@/lib/page-templates";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
 import { cn } from "@/lib/utils";
+import { queueOfflinePage } from "@/lib/offline-outbox";
 
 export function NewPageButton({
   parentId = null,
@@ -24,6 +25,7 @@ export function NewPageButton({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [templates, setTemplates] = useState<CustomTemplate[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +46,23 @@ export function NewPageButton({
   ) {
     if (busy) return;
     setBusy(true);
+    setNotice(null);
+    if (!navigator.onLine) {
+      queueOfflinePage({
+        title,
+        icon,
+        doc,
+        parentId,
+        workspaceId: getActiveWorkspaceId(),
+      });
+      setBusy(false);
+      setNotice("已保存为离线页面草稿，联网后自动创建");
+      setTimeout(() => {
+        setOpen(false);
+        setNotice(null);
+      }, 1200);
+      return;
+    }
     try {
       const res = await fetch("/api/pages", {
         method: "POST",
@@ -56,10 +75,24 @@ export function NewPageButton({
           doc,
         }),
       });
+      if (!res.ok) throw new Error("create failed");
       const data = (await res.json()) as { page: { id: string } };
       setOpen(false);
       router.push(`/p/${data.page.id}`);
       router.refresh();
+    } catch {
+      queueOfflinePage({
+        title,
+        icon,
+        doc,
+        parentId,
+        workspaceId: getActiveWorkspaceId(),
+      });
+      setNotice("已保存为离线页面草稿，联网后自动创建");
+      setTimeout(() => {
+        setOpen(false);
+        setNotice(null);
+      }, 1200);
     } finally {
       setBusy(false);
     }
@@ -101,7 +134,10 @@ export function NewPageButton({
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setNotice(null);
+          setOpen(true);
+        }}
         disabled={busy}
         className={cn(
           "inline-flex items-center gap-1.5",
