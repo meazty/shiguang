@@ -2505,11 +2505,6 @@ html[data-accent-finish="glass"] .bg-accent:not([role="checkbox"]) {
   backdrop-filter: blur(12px) saturate(1.15);
 }
 
-html[data-accent-finish="gradient"]
-  :is(input, textarea, select):focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-accent) 18%, transparent);
-}
-
 html[data-paper="warm"] {
   --lm-bg: #fbf7ef;
   --lm-bg-subtle: #f5efe4;
@@ -2618,7 +2613,20 @@ html.dark[data-paper="lavender"] {
   --lm-border-strong: #463f54;
 }
 
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 ::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
