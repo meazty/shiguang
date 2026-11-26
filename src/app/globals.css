@@ -2902,6 +2902,49 @@ html[data-custom-bg="1"] .sidebar-shell aside {
   backdrop-filter: blur(var(--lm-sidebar-blur, 18px)) saturate(1.1);
 }
 
+html[data-custom-bg="1"] .page-topbar {
+  background: color-mix(
+    in srgb,
+    var(--lm-bg) var(--lm-header-veil, 70%),
+    transparent
+  );
+  backdrop-filter: blur(var(--lm-header-blur, 12px)) saturate(1.1);
+}
+
+html[data-custom-bg="1"] .lumen-editor .bn-file-block-content-wrapper {
+  background: color-mix(
+    in srgb,
+    var(--lm-bg) var(--lm-header-veil, 70%),
+    transparent
+  );
+  backdrop-filter: blur(var(--lm-header-blur, 12px));
+}
+
+/* Image blocks should not carry the default file-block frame: no padding,
+   border or opaque paper, so the image sits flush and follows the backdrop. */
+html[data-custom-bg="1"]
+  .lumen-editor
+  [data-content-type="image"]
+  .bn-file-block-content-wrapper {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.lumen-editor [data-content-type="image"] .bn-file-block-content-wrapper {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.lumen-editor [data-content-type="image"] .bn-file-caption {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
 /* A soft, fixed atmosphere for the four signature papers. Other presets
    resolve the glow variables to transparent via the fallback. */
 html[data-paper] .app-root {

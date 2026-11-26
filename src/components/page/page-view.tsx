@@ -1007,7 +1007,7 @@ export function PageView({ data }: { data: PageViewData }) {
           if (file) void insertImage(file);
         }}
       />
-      <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
+      <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
           <Link
             href={
