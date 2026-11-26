@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   defaultBlockSpecs,
@@ -344,6 +345,8 @@ export function PageView({ data }: { data: PageViewData }) {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [morePosition, setMorePosition] = useState({ top: 52, right: 16 });
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [navPages, setNavPages] = useState<Page[]>([]);
   const allTags = useMemo(
@@ -643,6 +646,24 @@ export function PageView({ data }: { data: PageViewData }) {
     document.addEventListener("paste", onPaste, true);
     return () => document.removeEventListener("paste", onPaste, true);
   }, [editor]);
+
+  function closeMoreMenu() {
+    setMoreOpen(false);
+    setMoreQuery("");
+  }
+
+  function toggleMoreMenu() {
+    if (moreOpen) {
+      closeMoreMenu();
+      return;
+    }
+    const rect = moreButtonRef.current?.getBoundingClientRect();
+    setMorePosition({
+      top: Math.round((rect?.bottom ?? 52) + 6),
+      right: Math.max(8, Math.round(window.innerWidth - (rect?.right ?? window.innerWidth - 16))),
+    });
+    setMoreOpen(true);
+  }
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -1369,84 +1390,92 @@ export function PageView({ data }: { data: PageViewData }) {
           >
             <ShareNetwork size={17} />
           </IconButton>
-          <div className="relative">
-            <IconButton
-              title="更多"
-              onClick={() => setMoreOpen((value) => !value)}
-            >
-              <DotsThree size={17} />
-            </IconButton>
-            {moreOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setMoreQuery("");
-                  }}
-                />
-                <div className="lm-popover absolute right-0 top-8" style={{ width: 265 }}>
-                  <div className="lm-popover-search">
-                    <MagnifyingGlass size={16} />
-                    <input
-                      autoFocus
-                      value={moreQuery}
-                      onChange={(event) => setMoreQuery(event.target.value)}
-                      placeholder="搜索操作…"
-                    />
-                  </div>
-                  {pageMenu
-                    .filter(
-                      (item) =>
-                        !moreQuery.trim() ||
-                        item.label
-                          .toLowerCase()
-                          .includes(moreQuery.trim().toLowerCase()),
-                    )
-                    .map((item) => (
-                      <div key={item.label}>
-                        {item.separatorBefore && (
-                          <div className="lm-popover-sep" />
-                        )}
-                        <button
-                          className={`lm-popover-item${item.danger ? " is-danger" : ""}`}
-                          onClick={item.onClick}
-                        >
-                          <span className="lm-popover-icon">{item.icon}</span>
-                          <span className="lm-popover-label">{item.label}</span>
-                          {item.meta && (
-                            <span className="lm-popover-meta">{item.meta}</span>
-                          )}
-                        </button>
-                      </div>
-                    ))}
-                  {pageMenu.every(
-                    (item) =>
-                      moreQuery.trim() &&
-                      !item.label
-                        .toLowerCase()
-                        .includes(moreQuery.trim().toLowerCase()),
-                  ) && <div className="lm-popover-empty">没有匹配的操作</div>}
-                  <div className="lm-popover-sep" />
-                  <div className="lm-popover-foot">
-                    <p className="lm-popover-foot-label">上次编辑日期</p>
-                    <div className="lm-popover-foot-row">
-                      <span className="lm-popover-avatar">拾</span>
-                      <span>我</span>
-                    </div>
-                    <p className="lm-popover-foot-date">
-                      {new Date(page.updatedAt).toLocaleString("zh-CN", {
-                        dateStyle: "long",
-                        timeStyle: "short",
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          <IconButton
+            buttonRef={moreButtonRef}
+            title="更多"
+            onClick={toggleMoreMenu}
+          >
+            <DotsThree size={17} />
+          </IconButton>
         </div>
       </header>
+
+      {moreOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-[80]"
+              onMouseDown={closeMoreMenu}
+            />
+            <div
+              className="lm-popover fixed z-[81] overflow-y-auto"
+              style={{
+                top: morePosition.top,
+                right: morePosition.right,
+                width: 265,
+                maxHeight: `calc(100dvh - ${morePosition.top + 12}px)`,
+              }}
+            >
+              <div className="lm-popover-search">
+                <MagnifyingGlass size={16} />
+                <input
+                  autoFocus
+                  value={moreQuery}
+                  onChange={(event) => setMoreQuery(event.target.value)}
+                  placeholder="搜索操作…"
+                />
+              </div>
+              {pageMenu
+                .filter(
+                  (item) =>
+                    !moreQuery.trim() ||
+                    item.label
+                      .toLowerCase()
+                      .includes(moreQuery.trim().toLowerCase()),
+                )
+                .map((item) => (
+                  <div key={item.label}>
+                    {item.separatorBefore && (
+                      <div className="lm-popover-sep" />
+                    )}
+                    <button
+                      className={`lm-popover-item${item.danger ? " is-danger" : ""}`}
+                      onClick={item.onClick}
+                    >
+                      <span className="lm-popover-icon">{item.icon}</span>
+                      <span className="lm-popover-label">{item.label}</span>
+                      {item.meta && (
+                        <span className="lm-popover-meta">{item.meta}</span>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              {pageMenu.every(
+                (item) =>
+                  moreQuery.trim() &&
+                  !item.label
+                    .toLowerCase()
+                    .includes(moreQuery.trim().toLowerCase()),
+              ) && <div className="lm-popover-empty">没有匹配的操作</div>}
+              <div className="lm-popover-sep" />
+              <div className="lm-popover-foot">
+                <p className="lm-popover-foot-label">上次编辑日期</p>
+                <div className="lm-popover-foot-row">
+                  <span className="lm-popover-avatar">拾</span>
+                  <span>我</span>
+                </div>
+                <p className="lm-popover-foot-date">
+                  {new Date(page.updatedAt).toLocaleString("zh-CN", {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                  })}
+                </p>
+              </div>
+            </div>
+          </>,
+          document.body,
+        )}
 
       <div
         className={cn(
@@ -1992,15 +2021,18 @@ function IconButton({
   children,
   badge,
   className,
+  buttonRef,
 }: {
   title: string;
   onClick: () => void;
   children: React.ReactNode;
   badge?: number;
   className?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }) {
   return (
     <button
+      ref={buttonRef}
       onClick={onClick}
       title={title}
       aria-label={title}
