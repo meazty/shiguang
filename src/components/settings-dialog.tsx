@@ -18,6 +18,7 @@ import {
   Sparkles,
   Upload,
   Link2,
+  Lock,
   House,
   MagnifyingGlass,
   Shield,
@@ -159,6 +160,7 @@ export function SettingsDialog({
   const [bgUploading, setBgUploading] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
+  const [lockedPages, setLockedPages] = useState<Page[]>([]);
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
@@ -191,6 +193,16 @@ export function SettingsDialog({
 
   useEffect(() => {
     if (open && tab === "trash") void loadTrash();
+  }, [open, tab]);
+
+  useEffect(() => {
+    if (!open || tab !== "profile") return;
+    void fetch("/api/pages")
+      .then((response) => response.json())
+      .then((data: { pages?: Page[] }) => {
+        setLockedPages((data.pages ?? []).filter((page) => page.locked));
+      })
+      .catch(() => setLockedPages([]));
   }, [open, tab]);
 
   const groups = useMemo(() => {
@@ -468,6 +480,37 @@ export function SettingsDialog({
               </Section>
               <Section title="访问保护">
                 <AccountSettings />
+              </Section>
+              <Section title="页面锁">
+                <div className="pt-3">
+                  {lockedPages.length === 0 ? (
+                    <p className="py-3 text-[12px] text-faint">
+                      还没有锁定的页面。在页面「更多」中选择「锁定页面」即可。
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      {lockedPages.map((page) => (
+                        <Link
+                          key={page.id}
+                          href={`/p/${page.id}`}
+                          onClick={onClose}
+                          className="flex items-center gap-2.5 rounded-[var(--lm-radius-control)] border border-line px-3 py-2.5 transition-colors hover:bg-hover"
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                            <PageIcon icon={page.icon} size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink">
+                            {page.title.trim() || "未命名"}
+                          </span>
+                          <Lock size={13} className="shrink-0 text-muted" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-3 text-[11px] leading-relaxed text-faint">
+                    忘记密码时，可在锁屏页使用设置页面锁时生成的恢复码。
+                  </p>
+                </div>
               </Section>
               </>
             )}
