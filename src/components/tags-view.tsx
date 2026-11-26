@@ -23,6 +23,7 @@ export function TagsView() {
   const [message, setMessage] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"updated" | "name" | "count">("updated");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mergeTarget, setMergeTarget] = useState("");
 
@@ -30,11 +31,19 @@ export function TagsView() {
     new Set(tags.map((tag) => tagColorIndex(tag.tag))),
   ).sort((a, b) => a - b);
   const query = search.trim().toLowerCase();
-  const visible = tags.filter(
-    (tag) =>
-      (colorFilter === null || tagColorIndex(tag.tag) === colorFilter) &&
-      (!query || tag.tag.toLowerCase().includes(query)),
-  );
+  const visible = tags
+    .filter(
+      (tag) =>
+        (colorFilter === null || tagColorIndex(tag.tag) === colorFilter) &&
+        (!query || tag.tag.toLowerCase().includes(query)),
+    )
+    .sort((a, b) => {
+      if (sort === "name") return a.tag.localeCompare(b.tag, "zh-CN");
+      if (sort === "count") {
+        return b.count - a.count || a.tag.localeCompare(b.tag, "zh-CN");
+      }
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
 
   async function load() {
     const response = await fetch("/api/tags");
@@ -243,6 +252,30 @@ export function TagsView() {
               清空
             </button>
           )}
+        </div>
+      )}
+
+      {tags.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10.5px] text-faint">排序</span>
+          {[
+            { key: "updated" as const, label: "最近更新" },
+            { key: "name" as const, label: "名称" },
+            { key: "count" as const, label: "页面数" },
+          ].map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => setSort(option.key)}
+              className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                sort === option.key
+                  ? "border-ink/25 bg-hover text-ink"
+                  : "border-line text-faint hover:bg-hover hover:text-muted"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
       )}
 
