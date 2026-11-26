@@ -201,6 +201,11 @@ body {
   background: color-mix(in srgb, var(--lm-accent) 22%, transparent);
 }
 
+/* Icon-sized buttons follow the control-radius token, not hard-coded 4–6px. */
+html[data-radius-control] button:not(.rounded-full):not([role="checkbox"]) {
+  border-radius: var(--lm-radius-control);
+}
+
 
 @layer base {
   button,
