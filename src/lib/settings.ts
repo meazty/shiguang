@@ -13,7 +13,8 @@ export type Accent =
   | "coral"
   | "teal"
   | "fuchsia"
-  | "orange";
+  | "orange"
+  | "signature";
 export type PaperTone =
   | "default"
   | "warm"
@@ -72,7 +73,7 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  accent: "blue",
+  accent: "signature",
   paper: "default",
   contrast: false,
   fontSize: "medium",

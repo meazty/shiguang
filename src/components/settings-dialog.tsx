@@ -65,6 +65,7 @@ const ACCENT_LABELS: Record<string, string> = {
   teal: "青碧",
   fuchsia: "洋红",
   orange: "橘橙",
+  signature: "松烟",
 };
 
 const RADIUS_OPTIONS = [
@@ -464,6 +465,10 @@ export function SettingsDialog({
                   <Row label="强调色" desc="按钮、链接与选中态使用的颜色">
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {[
+                        [
+                          "signature",
+                          "linear-gradient(135deg, #2f6f63 0%, #78b3a4 100%)",
+                        ],
                         ["blue", "#2383e2"],
                         ["moss", "#4f7a5a"],
                         ["amber", "#b26a2a"],
@@ -477,7 +482,7 @@ export function SettingsDialog({
                         <button
                           key={value}
                           type="button"
-                          title={value}
+                          title={`${ACCENT_LABELS[value] ?? value}${value === "signature" ? " · 主打色" : ""}`}
                           onClick={() =>
                             update({
                               accent: value as Settings["accent"],
