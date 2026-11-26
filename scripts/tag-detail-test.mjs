@@ -29,7 +29,7 @@ await page.setCookie({
   path: "/",
 });
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
-await page.goto("http://localhost:3210/tags/%E6%8E%A5%E5%8F%A3?sort=title", {
+await page.goto("http://localhost:3210/tags/%E6%8E%A5%E5%8F%A3?q=%E6%A0%87%E8%AF%86", {
   waitUntil: "networkidle0",
 });
 await new Promise((r) => setTimeout(r, 600));
