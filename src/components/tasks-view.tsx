@@ -124,7 +124,7 @@ export function TasksView() {
         </span>
       </div>
 
-      <div className="mt-7 flex items-center gap-1 border-b border-line">
+      <div className="mt-7 flex items-center gap-1 border-b border-line pb-2">
         {[
           { key: "open" as const, label: "未完成", count: open.length },
           { key: "done" as const, label: "已完成", count: done.length },
@@ -134,14 +134,21 @@ export function TasksView() {
             type="button"
             onClick={() => setTab(item.key)}
             className={cn(
-              "-mb-px flex items-center gap-2 border-b-2 px-3 pb-2.5 text-[13px] transition-colors",
+              "flex items-center gap-2 rounded-[var(--lm-radius-control)] px-3 py-1.5 text-[13.5px] transition-colors",
               tab === item.key
-                ? "border-ink font-medium text-ink"
-                : "border-transparent text-faint hover:text-muted",
+                ? "bg-accent-soft font-medium text-accent"
+                : "text-faint hover:bg-hover/70 hover:text-muted",
             )}
           >
             {item.label}
-            <span className="min-w-[18px] rounded-full bg-surface px-1 py-0.5 text-center text-[10.5px] tabular-nums text-faint">
+            <span
+              className={cn(
+                "min-w-[18px] rounded-full px-1 py-0.5 text-center text-[10.5px] tabular-nums",
+                tab === item.key
+                  ? "bg-canvas text-accent"
+                  : "bg-surface/70 text-faint",
+              )}
+            >
               {item.count}
             </span>
           </button>

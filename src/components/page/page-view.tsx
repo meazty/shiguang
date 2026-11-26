@@ -43,6 +43,7 @@ import {
   DotsThree,
   Download,
   FileText,
+  Fullscreen,
   Image as ImageIcon,
   Lightbulb,
   Lock,
@@ -285,6 +286,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -416,7 +418,11 @@ export function PageView({ data }: { data: PageViewData }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "f"
+      ) {
         event.preventDefault();
         setFindOpen(true);
       }
@@ -654,6 +660,31 @@ export function PageView({ data }: { data: PageViewData }) {
     window.addEventListener("keydown", onSaveKey, true);
     return () => window.removeEventListener("keydown", onSaveKey, true);
   }, [saveDoc]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.focusMode = focusMode ? "1" : "0";
+    return () => {
+      delete root.dataset.focusMode;
+    };
+  }, [focusMode]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "f"
+      ) {
+        event.preventDefault();
+        setFocusMode((value) => !value);
+      } else if (event.key === "Escape" && focusMode) {
+        setFocusMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode]);
 
   useEditorChange(() => {
     setStats(documentStats(editor.document));
@@ -954,6 +985,15 @@ export function PageView({ data }: { data: PageViewData }) {
       },
     },
     {
+      icon: <Fullscreen size={20} />,
+      label: focusMode ? "退出专注" : "专注模式",
+      meta: "Ctrl+⇧+F",
+      onClick: () => {
+        setMoreOpen(false);
+        setFocusMode((value) => !value);
+      },
+    },
+    {
       icon: <ChatCircle size={20} />,
       label: "评论",
       onClick: () => {
@@ -1083,6 +1123,17 @@ export function PageView({ data }: { data: PageViewData }) {
           if (file) void insertImage(file);
         }}
       />
+      {focusMode && (
+        <button
+          type="button"
+          onClick={() => setFocusMode(false)}
+          className="focus-exit"
+          title="退出专注模式（Esc）"
+        >
+          <Fullscreen size={14} />
+          退出专注
+        </button>
+      )}
       <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
           <Link

@@ -3033,3 +3033,42 @@ html[data-paper] .app-root {
 .tag-dot {
   background: var(--tag-fg);
 }
+/* ------------------------------ focus mode ------------------------------ */
+.focus-exit {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 60;
+  display: none;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-control);
+  background: var(--lm-bg);
+  color: var(--lm-fg-muted);
+  font-size: 11.5px;
+  box-shadow: 0 4px 16px rgba(15, 15, 15, 0.08);
+}
+
+.focus-exit:hover {
+  color: var(--lm-fg);
+}
+
+html[data-focus-mode="1"] .focus-exit {
+  display: flex;
+}
+
+html[data-focus-mode="1"] .sidebar-shell,
+html[data-focus-mode="1"] .sidebar-edge-tab,
+html[data-focus-mode="1"] .page-topbar,
+html[data-focus-mode="1"] .page-outline,
+html[data-focus-mode="1"] .page-backlinks {
+  display: none !important;
+}
+
+html[data-focus-mode="1"] .page-shell {
+  max-width: 780px;
+  padding-top: 46px;
+}
