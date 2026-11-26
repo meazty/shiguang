@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
+import { useConfirm } from "@/components/ui/confirm";
+import type { TagStat } from "@/lib/tags";
+import { relativeTime } from "@/lib/utils";
+
+export function TagsView() {
+  const confirm = useConfirm();
+  const [tags, setTags] = useState<TagStat[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function load() {
+    const response = await fetch("/api/tags");
+    const data = (await response.json()) as { tags?: TagStat[] };
+    setTags(data.tags ?? []);
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  function startEdit(tag: TagStat) {
+    setEditing(tag.tag);
+    setValue(tag.tag);
+    setMessage(null);
+  }
+
+  async function save(from: string) {
+    const to = value.trim().replace(/^#/, "");
+    if (!to || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/tags", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ from, to }),
+      });
+      const data = (await response.json()) as {
+        changed?: number;
+        tags?: TagStat[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "重命名失败");
+      setTags(data.tags ?? []);
+      setEditing(null);
+      setMessage(
+        data.changed
+          ? `已更新 ${data.changed} 个页面`
+          : "没有页面使用这个标签",
+      );
+    } catch (cause) {
+      setMessage((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(tag: TagStat) {
+    const ok = await confirm({
+      title: "删除标签",
+      description: `从 ${tag.count} 个页面移除「#${tag.tag}」？页面本身不会删除。`,
+      confirmLabel: "删除标签",
+      danger: true,
+    });
+    if (!ok) return;
+    const response = await fetch(
+      `/api/tags?tag=${encodeURIComponent(tag.tag)}`,
+      { method: "DELETE" },
+    );
+    const data = (await response.json()) as { tags?: TagStat[] };
+    setTags(data.tags ?? []);
+    setMessage("标签已删除");
+  }
+
+  return (
+    <div className="page-shell mx-auto w-full px-6 py-10 md:px-10">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 text-[12px] text-faint transition-colors hover:text-ink"
+      >
+        <ArrowLeft size={14} />
+        返回首页
+      </Link>
+
+      <div className="mt-8 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[12px] tracking-wide text-faint">整理分类</p>
+          <h1 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">
+            标签
+          </h1>
+          <p className="mt-1.5 text-[12.5px] text-faint">
+            {tags.length > 0 ? `${tags.length} 个标签` : "还没有标签"}
+          </p>
+        </div>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <Type size={20} />
+        </span>
+      </div>
+
+      {message && (
+        <p className="mt-4 text-[11.5px] text-accent">{message}</p>
+      )}
+
+      <div className="mt-5 overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
+        {tags.length === 0 ? (
+          <p className="px-4 py-10 text-center text-[12.5px] text-faint">
+            在页面标题下添加标签后，可在这里统一重命名、合并或删除。
+          </p>
+        ) : (
+          tags.map((tag) => (
+            <div
+              key={tag.tag}
+              className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
+            >
+              <span className="min-w-0 flex-1">
+                {editing === tag.tag ? (
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-[13px] text-faint">#</span>
+                    <input
+                      autoFocus
+                      value={value}
+                      onChange={(event) => setValue(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") void save(tag.tag);
+                        if (event.key === "Escape") setEditing(null);
+                      }}
+                      maxLength={20}
+                      className="lm-field h-7 w-[180px] px-2 text-[12.5px] outline-none"
+                    />
+                    <span className="text-[10.5px] text-faint">
+                      输入已有标签会合并
+                    </span>
+                  </span>
+                ) : (
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-[13.5px] font-medium text-ink">
+                      #{tag.tag}
+                    </span>
+                    <span className="text-[11px] text-faint">
+                      {tag.count} 个页面
+                    </span>
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-[10.5px] text-faint">
+                {relativeTime(tag.updatedAt)}
+              </span>
+              {editing === tag.tag ? (
+                <button
+                  type="button"
+                  disabled={busy || !value.trim()}
+                  onClick={() => void save(tag.tag)}
+                  className="flex h-7 w-7 items-center justify-center rounded text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
+                  title="保存"
+                >
+                  <Check size={14} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startEdit(tag)}
+                  className="flex h-7 w-7 items-center justify-center rounded text-faint transition-colors hover:bg-hover hover:text-ink"
+                  title="重命名或合并"
+                >
+                  <Type size={13} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void remove(tag)}
+                className="flex h-7 w-7 items-center justify-center rounded text-faint transition-colors hover:bg-danger/10 hover:text-danger"
+                title="删除标签"
+              >
+                <Trash size={13} />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
