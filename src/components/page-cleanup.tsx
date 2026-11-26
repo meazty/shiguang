@@ -12,7 +12,11 @@ type Candidate = {
   updatedAt: string;
 };
 
-export function PageCleanup() {
+export function PageCleanup({
+  onArchived,
+}: {
+  onArchived?: () => void | Promise<void>;
+}) {
   const router = useRouter();
   const confirm = useConfirm();
   const [pages, setPages] = useState<Candidate[]>([]);
@@ -66,6 +70,7 @@ export function PageCleanup() {
       if (!response.ok) throw new Error(data.error ?? "清理失败");
       setPages(data.pages ?? []);
       setMessage(`已移入回收站 ${data.archived ?? 0} 个页面`);
+      await onArchived?.();
       router.refresh();
     } catch (cause) {
       setError((cause as Error).message);

@@ -938,3 +938,9 @@
 - 问题根因：同时设置 `scrollbar-width` / `scrollbar-color` 后，Chromium 使用原生滚动条并忽略 `::-webkit-scrollbar` 样式，出现右侧箭头。
 - 清理重复滚动条规则，仅在 Firefox 的 `@supports not selector(::-webkit-scrollbar)` 中保留标准属性；Chromium 统一使用 6px 悬浮滑块。
 - 移除弹窗菜单单独的 8px 滚动条覆盖；实测首页不再出现原生箭头滚动条。
+## 第四十阶段：回收站刷新
+
+### [x] 153. 移入回收站后列表立即刷新
+
+- 根因：空白页面清理成功后只刷新了 Next.js 页面数据，设置弹窗内的 `trash` 状态未重新查询。
+- `PageCleanup` 新增 `onArchived` 回调，清理成功后调用父级 `loadTrash()`，再刷新路由；设置里的回收站列表即时出现新归档页面。

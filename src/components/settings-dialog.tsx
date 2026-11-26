@@ -1036,7 +1036,7 @@ export function SettingsDialog({
             {tab === "trash" && (
               <>
                 <Section title="空白页面清理">
-                  <PageCleanup />
+                  <PageCleanup onArchived={loadTrash} />
                 </Section>
 
                 <Section title="已删除页面">
