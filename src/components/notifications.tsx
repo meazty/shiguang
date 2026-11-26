@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Bell, Check, Clock, Trash, X } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
@@ -358,7 +359,7 @@ export function NotificationCenter() {
         )}
       </button>
 
-      {open && (
+      {open && createPortal(
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
@@ -431,7 +432,8 @@ export function NotificationCenter() {
               ))}
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );
