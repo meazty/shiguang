@@ -94,23 +94,23 @@ export function HomeTabs({
 
   return (
     <section className="mt-11">
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-line pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((item) => (
           <button
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
             className={cn(
-              "-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 text-[13.5px] transition-colors",
+              "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--lm-radius-control)] px-3 py-1.5 text-[13.5px] transition-colors",
               tab === item.key
-                ? "border-ink font-medium text-ink"
-                : "border-transparent text-faint hover:text-muted",
+                ? "bg-accent-soft font-medium text-accent"
+                : "text-faint hover:bg-hover/70 hover:text-muted",
             )}
           >
             <span
               className={cn(
                 "flex items-center",
-                tab === item.key ? "text-ink" : "text-faint",
+                tab === item.key ? "text-accent" : "text-faint",
               )}
             >
               {item.icon}
@@ -120,7 +120,7 @@ export function HomeTabs({
               className={cn(
                 "min-w-[18px] rounded-full px-1 py-0.5 text-center text-[10.5px] tabular-nums",
                 tab === item.key
-                  ? "bg-surface text-muted"
+                  ? "bg-canvas text-accent"
                   : "bg-surface/70 text-faint",
               )}
             >

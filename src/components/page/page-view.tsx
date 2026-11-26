@@ -58,6 +58,12 @@ import {
 } from "@/components/ui/icons";
 import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
 import { loadSettings } from "@/lib/settings";
+import {
+  clearOfflineDraft,
+  flushOfflineDrafts,
+  loadOfflineDraft,
+  saveOfflineDraft,
+} from "@/lib/offline-drafts";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
@@ -117,7 +123,7 @@ function plainText(block: { content: unknown }): string {
   return "";
 }
 
-type SaveStatus = "saved" | "saving" | "dirty" | "error";
+type SaveStatus = "saved" | "saving" | "dirty" | "offline" | "error";
 
 export type PageViewData = {
   page: Page;
@@ -612,8 +618,10 @@ export function PageView({ data }: { data: PageViewData }) {
     const json = JSON.stringify(editor.document);
     if (json === lastSaved.current) {
       setStatus("saved");
+      clearOfflineDraft(page.id);
       return;
     }
+    saveOfflineDraft(page.id, json, page.updatedAt);
     setStatus("saving");
     try {
       const res = await fetch(`/api/pages/${page.id}/doc`, {
@@ -624,20 +632,57 @@ export function PageView({ data }: { data: PageViewData }) {
       if (!res.ok) throw new Error("save failed");
       lastSaved.current = json;
       dirtyRef.current = false;
+      clearOfflineDraft(page.id);
       setStatus("saved");
     } catch {
-      setStatus("error");
+      setStatus("offline");
     }
-  }, [editor, page.id]);
+  }, [editor, page.id, page.updatedAt]);
 
   useEditorChange(() => {
     setStats(documentStats(editor.document));
     if (!mounted.current) return;
     dirtyRef.current = true;
+    saveOfflineDraft(
+      page.id,
+      JSON.stringify(editor.document),
+      page.updatedAt,
+    );
     setStatus("dirty");
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => void saveDoc(), 800);
   }, editor);
+
+  useEffect(() => {
+    const draft = loadOfflineDraft(page.id);
+    if (!draft || draft.doc === data.doc) {
+      if (draft) clearOfflineDraft(page.id);
+      return;
+    }
+    const serverAt = Date.parse(page.updatedAt) || 0;
+    if (draft.updatedAt <= serverAt) return;
+    const timer = setTimeout(() => {
+      try {
+        editor.replaceBlocks(editor.document, parseDoc(draft.doc) ?? []);
+      } catch {
+        return;
+      }
+      dirtyRef.current = true;
+      lastSaved.current = "";
+      setStatus(navigator.onLine ? "saving" : "offline");
+      if (navigator.onLine) void saveDoc();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [editor, page.id, page.updatedAt, data.doc, saveDoc]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      void flushOfflineDrafts();
+      if (dirtyRef.current) void saveDoc();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [saveDoc]);
 
   useEffect(() => {
     mounted.current = true;
@@ -645,6 +690,8 @@ export function PageView({ data }: { data: PageViewData }) {
       mounted.current = false;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (dirtyRef.current) {
+        const json = JSON.stringify(editor.document);
+        saveOfflineDraft(page.id, json, page.updatedAt);
         void fetch(`/api/pages/${page.id}/doc`, {
           method: "PUT",
           headers: { "content-type": "application/json" },
@@ -653,7 +700,7 @@ export function PageView({ data }: { data: PageViewData }) {
         });
       }
     };
-  }, [editor, page.id]);
+  }, [editor, page.id, page.updatedAt]);
 
   /* ------------------------------ page -------------------------------- */
   const patchPage = useCallback(
@@ -742,9 +789,11 @@ export function PageView({ data }: { data: PageViewData }) {
       ? "保存中…"
       : status === "dirty"
         ? "未保存"
-        : status === "error"
-          ? "保存失败"
-          : "已保存";
+        : status === "offline"
+          ? "待同步"
+          : status === "error"
+            ? "保存失败"
+            : "已保存";
 
   async function onDuplicate() {
     const response = await fetch(`/api/pages/${page.id}/duplicate`, {
@@ -1064,7 +1113,11 @@ export function PageView({ data }: { data: PageViewData }) {
           <span
             className={cn(
               "mr-1.5 hidden text-[11.5px] tabular-nums sm:inline",
-              status === "error" ? "text-danger" : "text-faint",
+              status === "error"
+                ? "text-danger"
+                : status === "offline"
+                  ? "text-accent"
+                  : "text-faint",
             )}
           >
             {statusLabel}
