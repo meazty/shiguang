@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
+import { ArrowLeft, Check, MagnifyingGlass, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
@@ -22,16 +22,19 @@ export function TagsView() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mergeTarget, setMergeTarget] = useState("");
 
   const colors = Array.from(
     new Set(tags.map((tag) => tagColorIndex(tag.tag))),
   ).sort((a, b) => a - b);
-  const visible =
-    colorFilter === null
-      ? tags
-      : tags.filter((tag) => tagColorIndex(tag.tag) === colorFilter);
+  const query = search.trim().toLowerCase();
+  const visible = tags.filter(
+    (tag) =>
+      (colorFilter === null || tagColorIndex(tag.tag) === colorFilter) &&
+      (!query || tag.tag.toLowerCase().includes(query)),
+  );
 
   async function load() {
     const response = await fetch("/api/tags");
@@ -203,7 +206,11 @@ export function TagsView() {
             标签
           </h1>
           <p className="mt-1.5 text-[12.5px] text-faint">
-            {tags.length > 0 ? `${tags.length} 个标签` : "还没有标签"}
+            {tags.length > 0
+              ? query || colorFilter !== null
+                ? `${visible.length} / ${tags.length} 个标签`
+                : `${tags.length} 个标签`
+              : "还没有标签"}
           </p>
         </div>
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -213,6 +220,30 @@ export function TagsView() {
 
       {message && (
         <p className="mt-4 text-[11.5px] text-accent">{message}</p>
+      )}
+
+      {tags.length > 0 && (
+        <div className="relative mt-5 max-w-[320px]">
+          <MagnifyingGlass
+            size={13}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
+          />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="搜索标签名称"
+            className="lm-field h-8 w-full pl-8 pr-14 text-[12px] outline-none placeholder:text-faint"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] text-faint transition-colors hover:text-ink"
+            >
+              清空
+            </button>
+          )}
+        </div>
       )}
 
       {tags.length > 0 && (
@@ -308,7 +339,7 @@ export function TagsView() {
           </p>
         ) : visible.length === 0 ? (
           <p className="px-4 py-10 text-center text-[12.5px] text-faint">
-            这个颜色下还没有标签。
+            {query ? "没有匹配的标签" : "这个颜色下还没有标签。"}
           </p>
         ) : (
           visible.map((tag) => (
