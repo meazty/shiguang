@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Archive,
   ArrowCounterClockwise,
-  Download,
   History,
   Trash,
   Upload,
 } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
-import { relativeTime } from "@/lib/utils";
+import { cn, relativeTime } from "@/lib/utils";
 
 type Backup = { name: string; size: number; createdAt: string };
 type RemoteBackup = {
@@ -217,138 +217,192 @@ export function BackupPanel() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void backupNow()}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover disabled:opacity-50"
-        >
-          <History size={16} />
-          {busy ? "处理中…" : "立即备份"}
-        </button>
-        <button
-          type="button"
-          disabled={checking}
-          onClick={() => void checkHealth()}
-          className="flex h-8 items-center rounded-md border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-        >
-          {checking ? "检查中…" : "检查数据"}
-        </button>
+    <div className="mt-3 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+      <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3.5">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+            <Archive size={14} />
+            本地快照
+          </p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-faint">
+            每天首次打开时自动生成，保留最近 7 份
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void backupNow()}
+            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <History size={13} />
+            {busy ? "备份中…" : "立即备份"}
+          </button>
+          <button
+            type="button"
+            disabled={checking}
+            onClick={() => void checkHealth()}
+            className="flex h-8 items-center rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+          >
+            {checking ? "检查中…" : "检查数据"}
+          </button>
+        </div>
       </div>
 
-      <div className="flex w-[260px] flex-col gap-1">
-        {backups.length === 0 && (
-          <span className="text-right text-[12px] text-faint">
-            还没有快照
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-surface/40 px-4 py-2.5 text-[11.5px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              health?.ok === false ? "bg-danger" : "bg-accent",
+            )}
+          />
+          {health
+            ? health.ok
+              ? `数据正常 · ${health.pages} 个页面`
+              : "完整性检查未通过"
+            : checking
+              ? "正在检查数据…"
+              : "尚未检查"}
+        </span>
+        {health?.latestBackup && (
+          <span className="text-faint">
+            最近备份 {relativeTime(health.latestBackup.createdAt)}
+            {health.backupIntegrity && health.backupIntegrity !== "ok"
+              ? " · 备份异常"
+              : " · 备份可读"}
           </span>
         )}
-        {backups.slice(0, 7).map((backup) => (
-          <div
-            key={backup.name}
-            className="flex items-center justify-between gap-2 text-[12px]"
-          >
-            <span className="truncate text-muted">
-              {backup.name.replace(/^shiguang-/, "").replace(/\.db$/, "")} ·{" "}
-              {formatSize(backup.size)}
-            </span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void restore(backup.name)}
-              className="flex shrink-0 items-center gap-1 rounded px-1 text-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-              title="用这份快照覆盖当前数据"
-            >
-              <ArrowCounterClockwise size={13} />
-              恢复
-            </button>
+      </div>
+
+      <div className="px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-medium text-faint">最近备份</p>
+          <span className="text-[10.5px] text-faint">{backups.length} 份</span>
+        </div>
+        {backups.length === 0 ? (
+          <div className="mt-2 rounded-[var(--lm-radius-control)] border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
+            还没有本地快照，点击「立即备份」生成第一份。
           </div>
-        ))}
+        ) : (
+          <div className="mt-1">
+            {backups.slice(0, 7).map((backup, index) => (
+              <div
+                key={backup.name}
+                className="flex items-center gap-3 border-b border-line/70 py-2 last:border-0"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
+                  <History size={13} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-ink">
+                    <span className="truncate">
+                      {backup.name.replace(/^shiguang-/, "").replace(/\.db$/, "")}
+                    </span>
+                    {index === 0 && (
+                      <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[9.5px] text-accent">
+                        最新
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] text-faint">
+                    {formatSize(backup.size)} · {relativeTime(backup.createdAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void restore(backup.name)}
+                  className="flex h-7 shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] border border-transparent px-2 text-[11.5px] text-faint transition-colors hover:border-line hover:bg-hover hover:text-ink disabled:opacity-50"
+                  title="用这份快照覆盖当前数据"
+                >
+                  <ArrowCounterClockwise size={12} />
+                  恢复
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {remote !== null && (
-        <div className="w-[260px] border-t border-line pt-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] font-medium text-muted">
-              云端备份
-            </span>
+        <div className="border-t border-line px-4 py-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[12px] font-medium text-ink">云端备份</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
+                上传到 S3，可跨设备恢复
+              </p>
+            </div>
             <button
               type="button"
               disabled={remoteBusy}
               onClick={() => void uploadRemote()}
-              className="flex items-center gap-1 rounded px-1 text-[11px] text-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
             >
               <Upload size={12} />
               {remoteBusy ? "处理中…" : "上传今日快照"}
             </button>
           </div>
-          {remote.length === 0 && (
-            <p className="mt-2 text-right text-[11px] text-faint">
-              云端还没有备份
-            </p>
-          )}
-          {remote.slice(0, 3).map((item) => (
-            <div
-              key={item.key}
-              className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px]"
-            >
-              <span className="truncate text-muted">
-                {item.name.replace(/^shiguang-/, "").replace(/\.db$/, "")} ·{" "}
-                {formatSize(item.size)}
-              </span>
-              <span className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={remoteBusy}
-                  onClick={() => void restoreRemote(item)}
-                  title="下载并恢复这份云端备份"
-                  className="rounded p-0.5 text-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-                >
-                  <ArrowCounterClockwise size={12} />
-                </button>
-                <button
-                  type="button"
-                  disabled={remoteBusy}
-                  onClick={() => void deleteRemote(item)}
-                  title="删除云端备份"
-                  className="rounded p-0.5 text-faint transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
-                >
-                  <Trash size={12} />
-                </button>
-              </span>
+          {remote.length === 0 ? (
+            <div className="mt-2 rounded-[var(--lm-radius-control)] border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
+              云端还没有备份，上传今日快照作为第一份。
             </div>
-          ))}
-          {remoteError && (
-            <p className="mt-1 text-right text-[11px] text-danger">
-              {remoteError}
-            </p>
+          ) : (
+            <div className="mt-1">
+              {remote.slice(0, 3).map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center gap-3 border-b border-line/70 py-2 last:border-0"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
+                    <Upload size={13} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] text-ink">
+                      {item.name.replace(/^shiguang-/, "").replace(/\.db$/, "")}
+                    </p>
+                    <p className="mt-0.5 text-[10.5px] text-faint">
+                      {formatSize(item.size)} · {relativeTime(item.updatedAt)}
+                    </p>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={remoteBusy}
+                      onClick={() => void restoreRemote(item)}
+                      title="下载并恢复这份云端备份"
+                      className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                    >
+                      <ArrowCounterClockwise size={12} />
+                      恢复
+                    </button>
+                    <button
+                      type="button"
+                      disabled={remoteBusy}
+                      onClick={() => void deleteRemote(item)}
+                      title="删除云端备份"
+                      className="flex h-7 w-6 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+                    >
+                      <Trash size={12} />
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}
 
-      {health && (
-        <p
-          className={`w-[260px] text-right text-[11.5px] leading-relaxed ${
-            health.ok ? "text-faint" : "text-danger"
-          }`}
-        >
-          {health.ok
-            ? `数据正常 · ${health.pages} 个页面`
-            : `完整性检查未通过：${health.integrity}`}
-          {health.latestBackup && (
-            <>
-              <br />
-              最近备份 {relativeTime(health.latestBackup.createdAt)}
-              {health.backupIntegrity && health.backupIntegrity !== "ok"
-                ? "（备份异常）"
-                : " · 备份可读"}
-            </>
+      {(message || remoteError) && (
+        <div className="border-t border-line px-4 py-2.5 text-[11.5px] leading-relaxed">
+          {remoteError ? (
+            <span className="text-danger">{remoteError}</span>
+          ) : (
+            <span className="text-faint">{message}</span>
           )}
-        </p>
+        </div>
       )}
-
-      {message && <span className="text-[12px] text-faint">{message}</span>}
     </div>
   );
 }

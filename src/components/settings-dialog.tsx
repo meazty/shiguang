@@ -1118,13 +1118,8 @@ export function SettingsDialog({
                     </div>
                   </Row>
                 </Section>
-<Section title="备份">
-                  <Row
-                    label="自动备份"
-                    desc="每天首次打开时生成快照，保留最近 7 份"
-                  >
-                    <BackupPanel />
-                  </Row>
+<Section title="备份与恢复">
+                  <BackupPanel />
                 </Section>
                 <Section title="同步">
                   <SyncPanel />
