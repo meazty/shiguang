@@ -6,6 +6,45 @@ import { Modal } from "@/components/page/modal";
 import { Sparkles } from "@/components/ui/icons";
 
 type Message = { role: "user" | "assistant"; content: string };
+type Source = { id: string; title: string };
+
+function CitationText({
+  text,
+  sources,
+}: {
+  text: string;
+  sources: Source[];
+}) {
+  const byTitle = new Map(
+    sources.map((source) => [source.title.trim(), source.id]),
+  );
+  const parts: React.ReactNode[] = [];
+  const pattern = /\[([^\[\]\n]{1,80})\]/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > cursor) parts.push(text.slice(cursor, match.index));
+    const title = match[1].trim();
+    const pageId = byTitle.get(title);
+    parts.push(
+      pageId ? (
+        <Link
+          key={`${match.index}-${title}`}
+          href={`/p/${pageId}`}
+          title={`打开「${title}」`}
+          className="rounded-[2px] font-medium text-accent underline decoration-accent/35 decoration-dotted underline-offset-2 transition-colors hover:bg-accent-soft hover:decoration-accent"
+        >
+          {title}
+        </Link>
+      ) : (
+        match[0]
+      ),
+    );
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
+}
 
 export function AskPage({
   open,
@@ -23,7 +62,7 @@ export function AskPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<"page" | "all">("page");
-  const [sources, setSources] = useState<Array<{ id: string; title: string }>>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -170,7 +209,12 @@ export function AskPage({
                   : "mr-auto max-w-[92%] whitespace-pre-wrap rounded-[var(--lm-radius-card)] bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-ink"
               }
             >
-              {message.content || (busy && index === messages.length - 1 ? "正在思考…" : "")}
+              {message.role === "assistant" && message.content ? (
+                <CitationText text={message.content} sources={sources} />
+              ) : (
+                message.content ||
+                (busy && index === messages.length - 1 ? "正在思考…" : "")
+              )}
             </div>
           ))}
           {sources.length > 0 && (
