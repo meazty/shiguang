@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { UsageLocations } from "@/components/usage-locations";
+import { AttachmentPreview } from "@/components/attachment-preview";
 import { Copy, FileText, Link2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ui/confirm";
@@ -61,6 +62,7 @@ export function AttachmentsPanel() {
   const [scanning, setScanning] = useState(false);
   const [orphanMessage, setOrphanMessage] = useState<string | null>(null);
   const [usageKey, setUsageKey] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Attachment | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
   const [references, setReferences] = useState<
     Array<{ pageId: string; title: string; kind: string }>
@@ -316,6 +318,13 @@ export function AttachmentsPanel() {
             </div>
             <button
               type="button"
+              onClick={() => setPreview(item)}
+              className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            >
+              预览
+            </button>
+            <button
+              type="button"
               onClick={() => void showUsage(item)}
               className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
             >
@@ -367,6 +376,11 @@ export function AttachmentsPanel() {
           </div>
         ))}
       </div>
+      <AttachmentPreview
+        item={preview}
+        open={Boolean(preview)}
+        onClose={() => setPreview(null)}
+      />
     </div>
   );
 }
