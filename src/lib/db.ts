@@ -186,6 +186,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   title        TEXT NOT NULL,
   body         TEXT NOT NULL DEFAULT '',
   url          TEXT,
+  repeat       TEXT NOT NULL DEFAULT 'none',
   due_at       TEXT NOT NULL,
   delivered_at TEXT,
   read_at      TEXT,
@@ -270,6 +271,11 @@ function migrate(db: DatabaseSync): void {
     .all() as Array<{ name?: string }>;
   if (!notificationColumns.some((column) => column.name === "url")) {
     db.exec("ALTER TABLE notifications ADD COLUMN url TEXT");
+  }
+  if (!notificationColumns.some((column) => column.name === "repeat")) {
+    db.exec(
+      "ALTER TABLE notifications ADD COLUMN repeat TEXT NOT NULL DEFAULT 'none'",
+    );
   }
 }
 

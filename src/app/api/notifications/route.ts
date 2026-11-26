@@ -4,6 +4,7 @@ import {
   createReminder,
   listNotifications,
   unreadNotificationCount,
+  type RepeatRule,
 } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
     dueAt?: string;
     body?: string;
     test?: boolean;
+    repeat?: RepeatRule;
   };
   if (body.test) {
     const notification = createReminder({
@@ -38,10 +40,17 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  const repeat: RepeatRule =
+    body.repeat === "daily" ||
+    body.repeat === "weekly" ||
+    body.repeat === "monthly"
+      ? body.repeat
+      : "none";
   const notification = createPageReminder(
     body.pageId,
     body.dueAt,
     body.body ?? "",
+    repeat,
   );
   if (!notification) {
     return NextResponse.json({ error: "页面不存在" }, { status: 404 });

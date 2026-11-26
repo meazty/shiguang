@@ -1,12 +1,15 @@
 import { getDb, newId, nowIso } from "@/lib/db";
 import { getPage } from "@/lib/pages";
 
+export type RepeatRule = "none" | "daily" | "weekly" | "monthly";
+
 export type Notification = {
   id: string;
   pageId: string | null;
   title: string;
   body: string;
   url: string | null;
+  repeat: RepeatRule;
   dueAt: string;
   deliveredAt: string | null;
   readAt: string | null;
@@ -22,6 +25,7 @@ function asNotification(row: Row): Notification {
     title: String(row.title ?? ""),
     body: String(row.body ?? ""),
     url: row.url ? String(row.url) : null,
+    repeat: (row.repeat ? String(row.repeat) : "none") as RepeatRule,
     dueAt: String(row.due_at),
     deliveredAt: row.delivered_at ? String(row.delivered_at) : null,
     readAt: row.read_at ? String(row.read_at) : null,
@@ -52,6 +56,7 @@ export function createReminder(input: {
   body?: string;
   url?: string | null;
   dueAt: string;
+  repeat?: RepeatRule;
 }): Notification {
   const id = newId();
   const due = new Date(input.dueAt);
@@ -60,7 +65,7 @@ export function createReminder(input: {
     : due.toISOString();
   getDb()
     .prepare(
-      "INSERT INTO notifications (id, page_id, title, body, url, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO notifications (id, page_id, title, body, url, repeat, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       id,
@@ -68,6 +73,7 @@ export function createReminder(input: {
       input.title,
       input.body ?? "",
       input.url ?? null,
+      input.repeat ?? "none",
       dueAt,
       nowIso(),
     );
@@ -81,6 +87,7 @@ export function createPageReminder(
   pageId: string,
   dueAt: string,
   body = "",
+  repeat: RepeatRule = "none",
 ): Notification | null {
   const page = getPage(pageId);
   if (!page) return null;
@@ -89,7 +96,39 @@ export function createPageReminder(
     title: page.title.trim() || "未命名",
     body,
     dueAt,
+    repeat,
   });
+}
+
+export function nextRepeatDate(
+  dueAt: string,
+  repeat: RepeatRule,
+  after = Date.now(),
+): Date | null {
+  if (repeat === "none") return null;
+  const base = new Date(dueAt);
+  if (Number.isNaN(base.getTime())) return null;
+  const next = new Date(base);
+  let guard = 0;
+  while (next.getTime() <= after && guard < 1000) {
+    guard += 1;
+    if (repeat === "daily") {
+      next.setDate(next.getDate() + 1);
+    } else if (repeat === "weekly") {
+      next.setDate(next.getDate() + 7);
+    } else {
+      const day = next.getDate();
+      next.setDate(1);
+      next.setMonth(next.getMonth() + 1);
+      const lastDay = new Date(
+        next.getFullYear(),
+        next.getMonth() + 1,
+        0,
+      ).getDate();
+      next.setDate(Math.min(day, lastDay));
+    }
+  }
+  return next;
 }
 
 export function dueNotifications(): Notification[] {
@@ -104,7 +143,22 @@ export function dueNotifications(): Notification[] {
   const mark = db.prepare(
     "UPDATE notifications SET delivered_at = ? WHERE id = ?",
   );
-  for (const row of rows) mark.run(now, String(row.id));
+  for (const row of rows) {
+    const notification = asNotification(row);
+    mark.run(now, notification.id);
+    if (notification.repeat === "none") continue;
+    if (notification.pageId && !getPage(notification.pageId)) continue;
+    const next = nextRepeatDate(notification.dueAt, notification.repeat);
+    if (!next) continue;
+    createReminder({
+      pageId: notification.pageId,
+      title: notification.title,
+      body: notification.body,
+      url: notification.url,
+      repeat: notification.repeat,
+      dueAt: next.toISOString(),
+    });
+  }
   return rows.map(asNotification);
 }
 

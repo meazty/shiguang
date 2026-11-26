@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { loadSettings } from "@/lib/settings";
 import { relativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import type { RepeatRule } from "@/lib/notifications";
 
 type NotificationItem = {
   id: string;
@@ -18,6 +19,7 @@ type NotificationItem = {
   dueAt: string;
   deliveredAt: string | null;
   readAt: string | null;
+  repeat: RepeatRule;
   createdAt: string;
 };
 
@@ -34,6 +36,7 @@ export function ReminderDialog({
 }) {
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
+  const [repeat, setRepeat] = useState<RepeatRule>("none");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -45,6 +48,7 @@ export function ReminderDialog({
       `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`,
     );
     setNote("");
+    setRepeat("none");
     setMessage(null);
   }, [open]);
 
@@ -80,6 +84,7 @@ export function ReminderDialog({
           pageId,
           dueAt: new Date(value).toISOString(),
           body: note,
+          repeat,
         }),
       });
       const data = (await response.json()) as { error?: string };
@@ -171,6 +176,32 @@ export function ReminderDialog({
           className="lm-field h-8 px-2.5 text-[12.5px] outline-none placeholder:text-faint"
         />
       </label>
+      <div className="mt-3">
+        <span className="text-[11.5px] text-faint">重复</span>
+        <div className="mt-1.5 grid grid-cols-4 gap-1">
+          {(
+            [
+              ["none", "不重复"],
+              ["daily", "每天"],
+              ["weekly", "每周"],
+              ["monthly", "每月"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setRepeat(key)}
+              className={`h-7 rounded-[var(--lm-radius-control)] border text-[11.5px] transition-colors ${
+                repeat === key
+                  ? "border-accent/30 bg-accent-soft text-accent"
+                  : "border-line text-muted hover:bg-hover hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
     </Modal>
   );
 }
@@ -438,10 +469,19 @@ function NotificationRow({
         <p className="mt-0.5 line-clamp-1 text-[11px] text-faint">
           {item.body || (upcoming ? "到点后会提醒你" : "提醒时间到了")}
         </p>
-        <p className="mt-0.5 text-[10.5px] text-faint">
+        <p className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-faint">
           {upcoming
             ? formatDateTime(item.dueAt, loadSettings())
             : relativeTime(item.dueAt)}
+          {item.repeat !== "none" && (
+            <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[9.5px] text-accent">
+              {item.repeat === "daily"
+                ? "每天"
+                : item.repeat === "weekly"
+                  ? "每周"
+                  : "每月"}
+            </span>
+          )}
         </p>
       </button>
       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
