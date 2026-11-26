@@ -73,34 +73,37 @@ export default async function DiaryPage({
         返回首页
       </Link>
 
-      <div className="mt-8 flex items-end justify-between gap-4">
+      <div className="mt-9 flex items-end justify-between gap-4">
         <div>
-          <p className="text-[12px] tracking-wide text-faint">日记月历</p>
-          <h1 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">
+          <p className="text-[11px] font-medium tracking-[0.16em] text-faint">
+            日记月历
+          </p>
+          <h1 className="mt-2 text-[30px] font-bold leading-none tracking-[-0.03em]">
             {year} 年 {month + 1} 月
           </h1>
-          <p className="mt-1.5 text-[12.5px] text-faint">
+          <p className="mt-2.5 flex items-center gap-1.5 text-[12px] text-faint">
+            <span className="h-1 w-1 rounded-full bg-accent/70" />
             本月写了 {count} 篇日记
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center rounded-[var(--lm-radius-control)] border border-line bg-surface/60 p-0.5 shadow-[0_1px_2px_rgba(15,15,15,0.025)]">
           <Link
             href={`/diary?month=${monthKey(previous.getFullYear(), previous.getMonth())}`}
-            className="flex h-8 w-8 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 w-7 items-center justify-center rounded-[calc(var(--lm-radius-control)-1px)] text-muted transition-colors hover:bg-hover hover:text-ink"
             aria-label="上个月"
           >
             <ArrowLeft size={15} />
           </Link>
           <Link
             href="/daily"
-            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 items-center gap-1.5 rounded-[calc(var(--lm-radius-control)-1px)] px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             <CalendarDays size={14} />
             今天
           </Link>
           <Link
             href={`/diary?month=${monthKey(next.getFullYear(), next.getMonth())}`}
-            className="flex h-8 w-8 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 w-7 items-center justify-center rounded-[calc(var(--lm-radius-control)-1px)] text-muted transition-colors hover:bg-hover hover:text-ink"
             aria-label="下个月"
           >
             <ArrowRight size={15} />
@@ -131,10 +134,10 @@ export default async function DiaryPage({
               key={key}
               href={page ? `/p/${page.id}` : `/daily?date=${key}`}
               aria-label={`${month + 1} 月 ${day} 日${page ? "，已写日记" : ""}`}
-              className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[var(--lm-radius-control)] border transition-colors ${
+              className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[calc(var(--lm-radius-control)+2px)] border transition-all duration-150 ${
                 page
-                  ? "border-line bg-surface shadow-[0_1px_2px_rgba(15,15,15,0.035)] hover:border-line-strong hover:bg-hover"
-                  : "border-line/50 bg-surface/35 text-faint hover:border-line-strong hover:bg-surface/70"
+                  ? "border-accent/15 bg-accent/5 shadow-[0_1px_2px_rgba(15,15,15,0.03)] hover:border-accent/35 hover:bg-accent/10"
+                  : "border-transparent bg-surface/25 hover:bg-surface/60"
               }`}
             >
               <span
@@ -142,8 +145,8 @@ export default async function DiaryPage({
                   isToday
                     ? "bg-accent font-medium text-white"
                     : page
-                      ? "text-ink"
-                      : "text-faint group-hover:text-ink"
+                      ? "font-medium text-ink"
+                      : "text-muted group-hover:text-ink"
                 }`}
               >
                 {day}
