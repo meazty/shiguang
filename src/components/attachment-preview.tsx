@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, ArrowUpRight } from "@/components/ui/icons";
+import { Download, FileText, ArrowUpRight, RotateCcw } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 
 export type PreviewAttachment = {
@@ -27,12 +27,16 @@ export function AttachmentPreview({
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
   const ext = item?.kind.toLowerCase() ?? "";
 
   useEffect(() => {
     if (!open || !item) return;
     setText(null);
     setError(null);
+    setZoom(1);
+    setRotation(0);
     if (!TEXT.has(ext)) return;
     const controller = new AbortController();
     setLoading(true);
@@ -60,13 +64,67 @@ export function AttachmentPreview({
 
   return (
     <Modal open={open} onClose={onClose} title={item.name} width={900}>
-      <div className="flex min-h-[240px] max-h-[70vh] items-center justify-center overflow-auto rounded-[var(--lm-radius-card)] border border-line bg-surface p-2">
+      {IMAGE.has(ext) && (
+        <div className="mb-2 flex items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => setZoom((value) => Math.max(0.5, value - 0.25))}
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-[15px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            aria-label="缩小"
+          >
+            −
+          </button>
+          <span className="w-12 text-center text-[11px] tabular-nums text-faint">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((value) => Math.min(3, value + 0.25))}
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-[15px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            aria-label="放大"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(1);
+              setRotation(0);
+            }}
+            className="ml-1 flex h-7 items-center rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          >
+            重置
+          </button>
+          <button
+            type="button"
+            onClick={() => setRotation((value) => (value + 90) % 360)}
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-muted transition-colors hover:bg-hover hover:text-ink"
+            title="旋转 90°"
+            aria-label="旋转 90 度"
+          >
+            <RotateCcw size={13} />
+          </button>
+          <a
+            href={item.url}
+            download={item.name}
+            className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] border border-line text-muted transition-colors hover:bg-hover hover:text-ink"
+            title="下载"
+            aria-label="下载"
+          >
+            <Download size={13} />
+          </a>
+        </div>
+      )}
+      <div className="flex min-h-[240px] max-h-[70vh] items-start justify-center overflow-auto rounded-[var(--lm-radius-card)] border border-line bg-surface p-2">
         {IMAGE.has(ext) ? (
           <img
             src={item.url}
             alt={item.name}
-            className="max-h-[66vh] max-w-full cursor-zoom-in rounded-md object-contain"
-            onClick={openExternal}
+            className="h-auto max-w-none rounded-md object-contain transition-transform duration-150"
+            style={{
+              width: `${zoom * 100}%`,
+              transform: `rotate(${rotation}deg)`,
+            }}
           />
         ) : VIDEO.has(ext) ? (
           <video src={item.url} controls className="max-h-[66vh] max-w-full rounded-md" />
