@@ -2898,8 +2898,12 @@ html[data-custom-bg="1"] .app-main {
 }
 
 html[data-custom-bg="1"] .sidebar-shell aside {
-  background: color-mix(in srgb, var(--lm-bg) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(1.1);
+  background: color-mix(
+    in srgb,
+    var(--lm-bg) var(--lm-sidebar-veil, 75%),
+    transparent
+  );
+  backdrop-filter: blur(var(--lm-sidebar-blur, 18px)) saturate(1.1);
 }
 
 /* A soft, fixed atmosphere for the four signature papers. Other presets

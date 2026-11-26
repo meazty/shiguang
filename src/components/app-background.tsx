@@ -17,6 +17,21 @@ export function AppBackground() {
     return () => window.removeEventListener("lumen:settings", sync);
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const active = settings.backgroundType !== "none";
+    const veil = active
+      ? Math.round(92 - settings.backgroundOpacity * 0.52)
+      : 100;
+    const blur = 14 + settings.backgroundBlur * 0.6;
+    root.style.setProperty("--lm-sidebar-veil", `${veil}%`);
+    root.style.setProperty("--lm-sidebar-blur", `${blur}px`);
+  }, [
+    settings.backgroundType,
+    settings.backgroundOpacity,
+    settings.backgroundBlur,
+  ]);
+
   const { backgroundType, backgroundUrl } = settings;
   if (backgroundType === "none") return null;
   if (backgroundType !== "gradient" && !backgroundUrl) return null;
