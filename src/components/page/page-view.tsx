@@ -29,7 +29,7 @@ import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
 import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { PageOutline } from "@/components/page/page-outline";
-import { ChevronRight } from "@/components/ui/icons";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import {
   Bell,
   ChatCircle,
@@ -878,6 +878,30 @@ export function PageView({ data }: { data: PageViewData }) {
       onClick: onToggleFavorite,
     },
     {
+      icon: <MagnifyingGlass size={20} />,
+      label: "页内查找",
+      onClick: () => {
+        setMoreOpen(false);
+        setFindOpen(true);
+      },
+    },
+    {
+      icon: <ChatCircle size={20} />,
+      label: "评论",
+      onClick: () => {
+        setMoreOpen(false);
+        openComments();
+      },
+    },
+    {
+      icon: <ShareNetwork size={20} />,
+      label: "分享",
+      onClick: () => {
+        setMoreOpen(false);
+        setShareOpen(true);
+      },
+    },
+    {
       icon: <LinkSimple size={20} />,
       label: "复制链接",
       meta: "Ctrl+Alt+L",
@@ -984,27 +1008,43 @@ export function PageView({ data }: { data: PageViewData }) {
         }}
       />
       <header className="sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
-        <div className="flex min-w-0 items-center gap-0.5 text-[12.5px] text-faint">
-          {ancestors.map((ancestor, index) => (
-            <span key={ancestor.id} className="flex min-w-0 items-center gap-0.5">
-              <Link
-                href={`/p/${ancestor.id}`}
-                className="max-w-[150px] truncate rounded-[4px] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
+          <Link
+            href={
+              ancestors.length > 0
+                ? `/p/${ancestors[ancestors.length - 1].id}`
+                : "/"
+            }
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink md:hidden"
+            aria-label="返回上一页"
+          >
+            <ChevronLeft size={16} />
+          </Link>
+          <div className="hidden min-w-0 items-center gap-0.5 md:flex">
+            {ancestors.map((ancestor, index) => (
+              <span
+                key={ancestor.id}
+                className="flex min-w-0 items-center gap-0.5"
               >
-                {ancestor.title.trim() || "未命名"}
-              </Link>
-              {navPages.some((item) => item.parentId === ancestor.id) ? (
-                <BreadcrumbMenu
-                  parent={ancestor}
-                  pages={navPages}
-                  activeId={ancestors[index + 1]?.id ?? page.id}
-                />
-              ) : (
-                <ChevronRight size={11} className="shrink-0" />
-              )}
-            </span>
-          ))}
-          <span className="max-w-[220px] truncate rounded-[4px] px-1.5 py-1 text-muted">
+                <Link
+                  href={`/p/${ancestor.id}`}
+                  className="max-w-[150px] truncate rounded-[4px] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+                >
+                  {ancestor.title.trim() || "未命名"}
+                </Link>
+                {navPages.some((item) => item.parentId === ancestor.id) ? (
+                  <BreadcrumbMenu
+                    parent={ancestor}
+                    pages={navPages}
+                    activeId={ancestors[index + 1]?.id ?? page.id}
+                  />
+                ) : (
+                  <ChevronRight size={11} className="shrink-0" />
+                )}
+              </span>
+            ))}
+          </div>
+          <span className="max-w-[160px] truncate rounded-[4px] px-1.5 py-1 text-muted md:max-w-[220px]">
             {title.trim() || "未命名"}
           </span>
         </div>
@@ -1031,16 +1071,33 @@ export function PageView({ data }: { data: PageViewData }) {
           <IconButton title="问这篇" onClick={() => setAskOpen(true)}>
             <Sparkles size={17} />
           </IconButton>
-          <IconButton title="页内查找" onClick={() => setFindOpen(true)}>
+          <IconButton
+            title="页内查找"
+            onClick={() => setFindOpen(true)}
+            className="hidden md:flex"
+          >
             <MagnifyingGlass size={17} />
           </IconButton>
-          <IconButton title="评论" onClick={openComments} badge={data.openComments}>
+          <IconButton
+            title="评论"
+            onClick={openComments}
+            badge={data.openComments}
+            className="hidden md:flex"
+          >
             <ChatCircle size={17} />
           </IconButton>
-          <IconButton title="历史版本" onClick={() => setVersionsOpen(true)}>
+          <IconButton
+            title="历史版本"
+            onClick={() => setVersionsOpen(true)}
+            className="hidden md:flex"
+          >
             <ClockCounterClockwise size={17} />
           </IconButton>
-          <IconButton title="分享" onClick={() => setShareOpen(true)}>
+          <IconButton
+            title="分享"
+            onClick={() => setShareOpen(true)}
+            className="hidden md:flex"
+          >
             <ShareNetwork size={17} />
           </IconButton>
           <div className="relative">
@@ -1261,7 +1318,7 @@ export function PageView({ data }: { data: PageViewData }) {
             }
           }}
           placeholder="未命名"
-          className="page-title mt-2 w-full resize-none overflow-hidden bg-transparent text-[30px] font-bold leading-[1.15] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
+          className="page-title mt-2 w-full resize-none overflow-hidden bg-transparent text-[26px] font-bold leading-[1.18] tracking-[-0.02em] outline-none placeholder:text-faint/60 md:text-[40px]"
         />
         <PageTags
           tags={tags}
@@ -1657,18 +1714,23 @@ function IconButton({
   onClick,
   children,
   badge,
+  className,
 }: {
   title: string;
   onClick: () => void;
   children: React.ReactNode;
   badge?: number;
+  className?: string;
 }) {
   return (
     <button
       onClick={onClick}
       title={title}
       aria-label={title}
-      className="relative flex h-7 w-7 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink"
+      className={cn(
+        "relative flex h-7 w-7 items-center justify-center rounded-[5px] text-faint transition-colors hover:bg-hover hover:text-ink",
+        className,
+      )}
     >
       {children}
       {badge ? (
