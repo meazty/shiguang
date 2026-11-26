@@ -15,6 +15,7 @@ import { flushOfflineDrafts } from "@/lib/offline-drafts";
 import { flushOfflineAssets } from "@/lib/offline-assets";
 import { flushOfflineOutbox } from "@/lib/offline-outbox";
 import { AppBackground } from "@/components/app-background";
+import { SidebarVisibilityContext } from "@/components/sidebar-visibility";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -34,6 +35,10 @@ export function AppShell({
   const [sidebarWidth, setSidebarWidth] = useState(258);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const router = useRouter();
+  const toggleSidebar = useCallback(
+    () => setSidebarHidden((value) => !value),
+    [],
+  );
 
   useEffect(() => {
     const sync = () => {
@@ -116,6 +121,9 @@ export function AppShell({
 
   return (
     <ConfirmProvider>
+      <SidebarVisibilityContext.Provider
+        value={{ hidden: sidebarHidden, toggle: toggleSidebar }}
+      >
       <div className="app-root relative flex h-dvh overflow-hidden bg-canvas">
       <AppBackground />
       <div
@@ -183,25 +191,6 @@ export function AppShell({
         <div className="app-content min-h-0 flex-1 overflow-y-auto">{children}</div>
       </main>
 
-      <button
-        type="button"
-        className={cn(
-          "sidebar-edge-tab hidden md:flex",
-          sidebarHidden
-            ? "sidebar-edge-tab-expand"
-            : "sidebar-edge-tab-collapse",
-        )}
-        style={{ left: sidebarHidden ? 4 : sidebarWidth - 10 }}
-        onClick={() => setSidebarHidden((value) => !value)}
-        aria-label={sidebarHidden ? "显示侧边栏" : "隐藏侧边栏"}
-        aria-expanded={!sidebarHidden}
-        title={
-          sidebarHidden ? "显示侧边栏（Ctrl+\\）" : "隐藏侧边栏（Ctrl+\\）"
-        }
-      >
-        {sidebarHidden ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
-      </button>
-
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -211,6 +200,7 @@ export function AppShell({
         onClose={() => setCaptureOpen(false)}
       />
       </div>
+      </SidebarVisibilityContext.Provider>
     </ConfirmProvider>
   );
 }
