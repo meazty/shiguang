@@ -1592,6 +1592,7 @@ export function PageView({ data }: { data: PageViewData }) {
         <PageTags
           tags={tags}
           allTags={allTags}
+          pageId={page.id}
           onChange={(next) => {
             setTags(next);
             void patchPage({ tags: next }).then(() => router.refresh());

@@ -9,9 +9,11 @@ import {
   ArrowUpRight,
   CalendarDots,
   Plus,
+  Sparkles,
   Trash,
 } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
+import { Modal } from "@/components/page/modal";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -44,6 +46,36 @@ function paragraph(text: string) {
   };
 }
 
+function headingBlock(text: string) {
+  return {
+    id: crypto.randomUUID(),
+    type: "heading",
+    props: {
+      level: 2,
+      textColor: "default",
+      backgroundColor: "default",
+      textAlignment: "left",
+    },
+    content: [{ type: "text", text, styles: {} }],
+    children: [],
+  };
+}
+
+function todoBlock(text: string) {
+  return {
+    id: crypto.randomUUID(),
+    type: "checkListItem",
+    props: {
+      checked: false,
+      textColor: "default",
+      backgroundColor: "default",
+      textAlignment: "left",
+    },
+    content: [{ type: "text", text, styles: {} }],
+    children: [],
+  };
+}
+
 export function InboxView() {
   const router = useRouter();
   const confirm = useConfirm();
@@ -52,6 +84,16 @@ export function InboxView() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [offlineItems, setOfflineItems] = useState<Item[]>([]);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<{
+    title: string;
+    summary: string;
+    todos: string[];
+    tags: string[];
+    groups: Array<{ title: string; items: string[] }>;
+  } | null>(null);
 
   async function load() {
     const response = await fetch("/api/inbox");
@@ -158,6 +200,87 @@ export function InboxView() {
     }
   }
 
+  async function organizeWithAI() {
+    if (items.length === 0 || aiBusy) return;
+    setAiOpen(true);
+    setAiBusy(true);
+    setAiError(null);
+    setAiResult(null);
+    try {
+      const response = await fetch("/api/ai/inbox", { method: "POST" });
+      const data = (await response.json()) as {
+        error?: string;
+        title?: string;
+        summary?: string;
+        todos?: string[];
+        tags?: string[];
+        groups?: Array<{ title: string; items: string[] }>;
+      };
+      if (!response.ok) throw new Error(data.error ?? "AI 整理失败");
+      setAiResult({
+        title: data.title ?? "收集箱整理",
+        summary: data.summary ?? "",
+        todos: data.todos ?? [],
+        tags: data.tags ?? [],
+        groups: data.groups ?? [],
+      });
+    } catch (error) {
+      setAiError((error as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function createFromAI() {
+    if (!aiResult || busy) return;
+    setBusy(true);
+    try {
+      const blocks: unknown[] = [];
+      if (aiResult.summary) {
+        blocks.push(headingBlock("整理摘要"), paragraph(aiResult.summary));
+      }
+      if (aiResult.todos.length > 0) {
+        blocks.push(headingBlock("待办"));
+        blocks.push(...aiResult.todos.map(todoBlock));
+      }
+      for (const group of aiResult.groups) {
+        if (group.title) blocks.push(headingBlock(group.title));
+        blocks.push(...group.items.map(paragraph));
+      }
+      blocks.push(headingBlock("原始记录"));
+      blocks.push(...items.map((item) => paragraph(item.content)));
+
+      const response = await fetch("/api/pages", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: aiResult.title || "收集箱整理",
+          workspaceId: getActiveWorkspaceId(),
+          doc: blocks,
+        }),
+      });
+      const data = (await response.json()) as { page?: { id: string } };
+      if (!data.page) return;
+      if (aiResult.tags.length > 0) {
+        await fetch(`/api/pages/${data.page.id}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ tags: aiResult.tags }),
+        });
+      }
+      await Promise.all(
+        items.map((item) =>
+          fetch(`/api/inbox/${item.id}`, { method: "DELETE" }),
+        ),
+      );
+      setAiOpen(false);
+      router.push(`/p/${data.page.id}`);
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="page-shell mx-auto w-full px-6 py-10 md:px-10">
       <Link
@@ -180,9 +303,20 @@ export function InboxView() {
               : "还没有收集内容"}
           </p>
         </div>
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-          <Archive size={20} />
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void organizeWithAI()}
+            disabled={items.length === 0 || aiBusy}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+          >
+            <Sparkles size={13} />
+            AI 整理
+          </button>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <Archive size={20} />
+          </span>
+        </div>
       </div>
 
       <div className="mt-7 rounded-[var(--lm-radius-card)] border border-line p-3">
@@ -290,6 +424,100 @@ export function InboxView() {
           </article>
         ))}
       </div>
+
+      <Modal
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        title="AI 整理收集箱"
+        width={540}
+        footer={
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAiOpen(false)}
+              className="h-8 rounded-[var(--lm-radius-control)] px-3 text-[12px] text-faint transition-colors hover:bg-hover hover:text-ink"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              disabled={!aiResult || busy}
+              onClick={() => void createFromAI()}
+              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {busy ? "创建中…" : "创建页面"}
+            </button>
+          </div>
+        }
+      >
+        {aiBusy ? (
+          <p className="py-10 text-center text-[12.5px] text-faint">
+            AI 正在整理收集箱…
+          </p>
+        ) : aiError ? (
+          <p className="py-8 text-center text-[12.5px] text-danger">
+            {aiError}
+          </p>
+        ) : aiResult ? (
+          <div className="space-y-4 text-[12.5px] leading-relaxed">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+                建议页面
+              </p>
+              <p className="mt-1 text-[15px] font-medium text-ink">
+                {aiResult.title}
+              </p>
+            </div>
+            {aiResult.summary && (
+              <p className="text-muted">{aiResult.summary}</p>
+            )}
+            {aiResult.todos.length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+                  待办
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {aiResult.todos.map((todo) => (
+                    <li key={todo} className="flex gap-2 text-muted">
+                      <span className="text-faint">□</span>
+                      {todo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {aiResult.groups.map((group) => (
+              <div key={group.title || group.items[0]}>
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+                  {group.title || "分组"}
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {group.items.map((item) => (
+                    <li key={item} className="text-muted">
+                      · {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {aiResult.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {aiResult.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-faint"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="border-t border-line pt-3 text-[11px] text-faint">
+              原始记录会完整保留在页面末尾；创建后会清空已整理的收集箱条目。
+            </p>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

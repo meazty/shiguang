@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, X } from "@/components/ui/icons";
+import { Plus, Sparkles, X } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { tagColorClass } from "@/lib/tag-color";
 
@@ -9,13 +9,18 @@ export function PageTags({
   tags,
   allTags,
   onChange,
+  pageId,
 }: {
   tags: string[];
   allTags: string[];
   onChange: (tags: string[]) => void;
+  pageId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiTags, setAiTags] = useState<string[]>([]);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const suggestions = useMemo(
     () =>
@@ -32,6 +37,33 @@ export function PageTags({
     onChange([...tags, tag]);
     setValue("");
     setOpen(false);
+  }
+
+  async function suggestTags() {
+    if (!pageId || aiBusy) return;
+    setAiBusy(true);
+    setAiError(null);
+    try {
+      const response = await fetch("/api/ai/tags", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pageId }),
+      });
+      const data = (await response.json()) as {
+        tags?: string[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "生成标签失败");
+      setAiTags(
+        (data.tags ?? []).filter(
+          (tag) => !tags.includes(tag) && !allTags.includes(tag),
+        ),
+      );
+    } catch (error) {
+      setAiError((error as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   return (
@@ -101,6 +133,35 @@ export function PageTags({
                         {tag}
                       </button>
                     ))}
+                  </div>
+                )}
+                {pageId && (
+                  <div className="mt-1 border-t border-line pt-1">
+                    <button
+                      type="button"
+                      onClick={() => void suggestTags()}
+                      disabled={aiBusy}
+                      className="flex h-7 w-full items-center gap-1.5 rounded-[var(--lm-radius-control)] px-2 text-left text-[11.5px] text-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                    >
+                      <Sparkles size={12} />
+                      {aiBusy ? "生成中…" : "AI 建议标签"}
+                    </button>
+                    {aiTags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => add(tag)}
+                        className="flex h-7 w-full items-center rounded-[var(--lm-radius-control)] px-2 text-left text-[12px] text-accent transition-colors hover:bg-hover"
+                      >
+                        <span className="mr-1 opacity-60">#</span>
+                        {tag}
+                      </button>
+                    ))}
+                    {aiError && (
+                      <p className="px-2 py-1 text-[10.5px] text-danger">
+                        {aiError}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
