@@ -1,19 +1,25 @@
 import { NextResponse } from "next/server";
-import { streamAI } from "@/lib/ai";
-import { getDoc, getPage } from "@/lib/pages";
-import type { AIMessage } from "@/lib/ai";
+import { streamAI, type AIMessage } from "@/lib/ai";
+import { getDoc, getPage, listPages, searchPages } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
 
-type Params = { pageId: string; question: string; history?: AIMessage[] };
+type Body = {
+  pageId?: string;
+  question?: string;
+  history?: AIMessage[];
+  scope?: "page" | "all";
+};
 
-function textOf(content: unknown): string {
+type Source = { id: string; title: string };
+
+function inlineText(content: unknown): string {
   if (!Array.isArray(content)) return "";
   return content
     .map((node) => {
       if (!node || typeof node !== "object") return "";
       const item = node as { text?: string; content?: unknown };
-      return `${item.text ?? ""}${textOf(item.content)}`;
+      return `${item.text ?? ""}${inlineText(item.content)}`;
     })
     .join("");
 }
@@ -28,7 +34,7 @@ function docText(doc: string | null): string {
       for (const raw of items) {
         if (!raw || typeof raw !== "object") continue;
         const block = raw as { content?: unknown; children?: unknown };
-        const line = textOf(block.content).trim();
+        const line = inlineText(block.content).trim();
         if (line) lines.push(line);
         walk(block.children);
       }
@@ -40,36 +46,98 @@ function docText(doc: string | null): string {
   }
 }
 
-export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as Params;
-  const page = body.pageId ? getPage(body.pageId) : null;
-  if (!page || !body.question?.trim()) {
-    return NextResponse.json(
-      { error: "缺少页面或问题" },
-      { status: 400 },
-    );
-  }
-
-  const pageText = docText(getDoc(page.id)).slice(0, 12000);
-  const history = (body.history ?? [])
+function historyOf(items: AIMessage[] | undefined): AIMessage[] {
+  return (items ?? [])
     .filter(
       (item) =>
         (item.role === "user" || item.role === "assistant") &&
         typeof item.content === "string",
     )
     .slice(-6);
+}
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as Body;
+  const question = body.question?.trim();
+  if (!question) {
+    return NextResponse.json({ error: "缺少问题" }, { status: 400 });
+  }
+  const scope = body.scope === "all" ? "all" : "page";
+
+  const sources: Source[] = [];
+  let system: string;
+
+  if (scope === "all") {
+    const hits = searchPages(question, 10);
+    const candidates = [...hits];
+    if (candidates.length < 3) {
+      for (const page of listPages().slice(0, 8)) {
+        if (!candidates.some((item) => item.id === page.id)) {
+          candidates.push({ ...page, snippet: null });
+        }
+      }
+    }
+
+    const parts: string[] = [];
+    let budget = 14000;
+    for (const page of candidates) {
+      const text = docText(getDoc(page.id)).trim();
+      if (!text) continue;
+      const chunk = `## ${page.title.trim() || "未命名"}\n${text.slice(0, 3000)}`;
+      if (chunk.length > budget) break;
+      parts.push(chunk);
+      budget -= chunk.length;
+      sources.push({
+        id: page.id,
+        title: page.title.trim() || "未命名",
+      });
+      if (sources.length >= 8) break;
+    }
+
+    system = parts.length
+      ? `你是用户全部笔记的问答助手。只根据下面提供的笔记回答，不要编造。每个关键结论后用 [页面标题] 标注来源；如果笔记里没有答案，直接说没有找到相关记录。回答用简洁中文，必要时分点。\n\n${parts.join("\n\n")}`
+      : `用户问：${question}\n\n没有检索到相关笔记。请直接告诉用户没有找到相关记录，不要编造。`;
+  } else {
+    const page = body.pageId ? getPage(body.pageId) : null;
+    if (!page) {
+      return NextResponse.json({ error: "缺少页面" }, { status: 400 });
+    }
+    sources.push({ id: page.id, title: page.title.trim() || "未命名" });
+    system = `你是这篇笔记的阅读助手。只根据下面的页面内容回答；内容没有提及的事就直说不知道，不要编造。回答用简洁的中文，必要时分点。\n\n页面标题：${page.title || "未命名"}\n页面内容：\n${docText(getDoc(page.id)).slice(0, 12000) || "（空页面）"}`;
+  }
 
   const messages: AIMessage[] = [
-    {
-      role: "system",
-      content: `你是这篇笔记的阅读助手。只根据下面的页面内容回答；内容没有提及的事就直说不知道，不要编造。回答用简洁的中文，必要时分点。\n\n页面标题：${page.title || "未命名"}\n页面内容：\n${pageText || "（空页面）"}`,
-    },
-    ...history,
-    { role: "user", content: body.question.trim() },
+    { role: "system", content: system },
+    ...historyOf(body.history),
+    { role: "user", content: question },
   ];
 
   try {
-    const stream = await streamAI(messages, { maxTokens: 2048 });
+    const upstream = await streamAI(messages, { maxTokens: 2048 });
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ sources })}\n\n`),
+        );
+        const reader = upstream.getReader();
+        const pump = async () => {
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              controller.enqueue(value);
+            }
+            controller.close();
+          } catch (error) {
+            controller.error(error);
+          }
+        };
+        void pump();
+      },
+    });
+
     return new Response(stream, {
       headers: {
         "content-type": "text/event-stream; charset=utf-8",

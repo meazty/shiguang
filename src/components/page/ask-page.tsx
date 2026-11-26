@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Modal } from "@/components/page/modal";
 import { Sparkles } from "@/components/ui/icons";
 
@@ -21,6 +22,8 @@ export function AskPage({
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scope, setScope] = useState<"page" | "all">("page");
+  const [sources, setSources] = useState<Array<{ id: string; title: string }>>([]);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,6 +31,8 @@ export function AskPage({
     setMessages([]);
     setInput("");
     setError(null);
+    setScope("page");
+    setSources([]);
   }, [open]);
 
   useEffect(() => {
@@ -38,6 +43,7 @@ export function AskPage({
     const question = input.trim();
     if (!question || busy) return;
     const history = messages.slice(-6);
+    setSources([]);
     setMessages([...messages, { role: "user", content: question }, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
@@ -47,7 +53,7 @@ export function AskPage({
       const response = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pageId, question, history }),
+        body: JSON.stringify({ pageId, question, history, scope }),
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as {
@@ -75,8 +81,10 @@ export function AskPage({
           if (payload === "[DONE]") continue;
           try {
             const data = JSON.parse(payload) as {
+              sources?: Array<{ id: string; title: string }>;
               choices?: Array<{ delta?: { content?: string } }>;
             };
+            if (data.sources) setSources(data.sources);
             const delta = data.choices?.[0]?.delta?.content ?? "";
             if (delta) {
               answer += delta;
@@ -109,10 +117,32 @@ export function AskPage({
     <Modal
       open={open}
       onClose={onClose}
-      title={`问这篇 · ${pageTitle.trim() || "未命名"}`}
+      title={scope === "all" ? "问所有笔记" : `问这篇 · ${pageTitle.trim() || "未命名"}`}
       width={640}
     >
       <div className="flex h-[440px] flex-col">
+        <div className="mb-3 flex shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] bg-surface p-1">
+          {[
+            { key: "page" as const, label: "当前页" },
+            { key: "all" as const, label: "全部笔记" },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => {
+                setScope(item.key);
+                setSources([]);
+              }}
+              className={`flex-1 rounded-[calc(var(--lm-radius-control)-2px)] px-2 py-1 text-[11.5px] transition-colors ${
+                scope === item.key
+                  ? "bg-canvas font-medium text-ink shadow-sm"
+                  : "text-faint hover:text-muted"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
         <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 0 && (
             <div className="flex h-full flex-col items-center justify-center text-center">
@@ -120,10 +150,14 @@ export function AskPage({
                 <Sparkles size={18} />
               </span>
               <p className="mt-3 text-[13px] text-muted">
-                基于当前页面内容提问，不会读取其他页面
+                {scope === "all"
+                  ? "从全部笔记中检索相关内容，并标注来源页面"
+                  : "基于当前页面内容提问，不会读取其他页面"}
               </p>
               <p className="mt-1 text-[11.5px] text-faint">
-                例如：这篇的核心结论是什么？还有哪些待办？
+                {scope === "all"
+                  ? "例如：上周的会议结论是什么？有哪些未完成事项？"
+                  : "例如：这篇的核心结论是什么？还有哪些待办？"}
               </p>
             </div>
           )}
@@ -139,6 +173,19 @@ export function AskPage({
               {message.content || (busy && index === messages.length - 1 ? "正在思考…" : "")}
             </div>
           ))}
+          {sources.length > 0 && (
+            <div className="flex flex-wrap gap-1 border-t border-line pt-2">
+              {sources.map((source) => (
+                <Link
+                  key={source.id}
+                  href={`/p/${source.id}`}
+                  className="max-w-[180px] truncate rounded-full border border-line px-2 py-0.5 text-[10.5px] text-faint transition-colors hover:border-accent hover:text-accent"
+                >
+                  {source.title}
+                </Link>
+              ))}
+            </div>
+          )}
           {error && (
             <p className="text-[11.5px] leading-relaxed text-danger">{error}</p>
           )}
@@ -155,7 +202,11 @@ export function AskPage({
               }
             }}
             rows={2}
-            placeholder="问关于这篇页面的问题…"
+            placeholder={
+              scope === "all"
+                ? "问所有笔记中的内容…"
+                : "问关于这篇页面的问题…"
+            }
             className="lm-field min-h-[54px] flex-1 resize-none px-2.5 py-2 text-[12.5px] outline-none placeholder:text-faint"
           />
           <button
