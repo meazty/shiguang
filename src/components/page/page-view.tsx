@@ -94,6 +94,7 @@ import {
 } from "@/components/page/pickers";
 import type { Backlink, Page } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
+import { cachePageForOfflineSearch } from "@/lib/offline-search";
 import {
   canQueueOffline,
   fileToDataUrl,
@@ -132,6 +133,26 @@ async function uploadImage(file: File): Promise<string> {
       ? dataUrl
       : queued.placeholder;
   }
+}
+
+function documentPlainText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(documentPlainText).join(" ");
+  if (!value || typeof value !== "object") return "";
+  const node = value as {
+    text?: unknown;
+    content?: unknown;
+    children?: unknown;
+    props?: { caption?: unknown; rows?: unknown };
+  };
+  const parts: string[] = [];
+  if (typeof node.text === "string") parts.push(node.text);
+  if (typeof node.props?.caption === "string") parts.push(node.props.caption);
+  if (Array.isArray(node.props?.rows)) {
+    parts.push(documentPlainText(node.props.rows));
+  }
+  if (Array.isArray(node.content)) parts.push(documentPlainText(node.content));
+  if (Array.isArray(node.children)) parts.push(documentPlainText(node.children));
+  return parts.join(" ");
 }
 
 function plainText(block: { content: unknown }): string {
@@ -668,6 +689,7 @@ export function PageView({ data }: { data: PageViewData }) {
       lastSaved.current = json;
       dirtyRef.current = false;
       clearOfflineDraft(page.id);
+      cachePageForOfflineSearch(page, documentPlainText(saveValue));
       setStatus("saved");
     } catch {
       setStatus("offline");
@@ -790,6 +812,10 @@ export function PageView({ data }: { data: PageViewData }) {
       return true;
     });
   }, [editor]);
+
+  useEffect(() => {
+    cachePageForOfflineSearch(page, documentPlainText(editor.document));
+  }, [editor, page]);
 
   useEditorChange(() => {
     setStats(documentStats(editor.document));

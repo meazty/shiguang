@@ -8,6 +8,7 @@ import { PageIcon } from "@/components/page-icon";
 import type { SearchHit } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 import { parseSearchQuery as parseSearch } from "@/lib/search-query";
+import { searchOfflinePages } from "@/lib/offline-search";
 
 type Item =
   | { kind: "page"; page: SearchHit }
@@ -26,6 +27,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const [semantic, setSemantic] = useState(false);
   const [semanticBusy, setSemanticBusy] = useState(false);
+  const [offlineSearch, setOfflineSearch] = useState(false);
   const parsed = useMemo(() => parseSearch(query), [query]);
   const hasFilters = Object.keys(parsed.filters).length > 0;
   const useSemantic = semantic && !hasFilters;
@@ -60,9 +62,14 @@ export function CommandPalette({
         );
         const data = (await res.json()) as { pages: SearchHit[] };
         setResults(data.pages);
+        setOfflineSearch(false);
         setActive(0);
       } catch {
-        /* aborted */
+        if (!controller.signal.aborted) {
+          setResults(searchOfflinePages(parsed.text));
+          setOfflineSearch(true);
+          setActive(0);
+        }
       } finally {
         setSemanticBusy(false);
       }
@@ -233,6 +240,11 @@ export function CommandPalette({
             >
               在搜索结果页查看全部 →
             </Link>
+            {offlineSearch && (
+              <p className="mt-1.5 text-[10.5px] text-faint">
+                离线缓存 · 仅搜索访问过的页面
+              </p>
+            )}
           </div>
         )}
       </div>
