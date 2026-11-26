@@ -28,6 +28,12 @@ export type SyncReport = {
   conflicts: number;
   conflictPages: Array<{ id: string; title: string }>;
   attachments: number;
+  attachmentFiles: Array<{
+    name: string;
+    size: number;
+    url: string;
+    status: "uploaded" | "failed";
+  }>;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -317,9 +323,21 @@ async function uploadLocalAsset(
     const uploaded = await putObject(key, buffer, mimeForAsset(name));
     cache.set(url, uploaded.url);
     report.attachments += 1;
+    report.attachmentFiles.push({
+      name,
+      size: buffer.length,
+      url: uploaded.url,
+      status: "uploaded",
+    });
     return uploaded.url;
   } catch (error) {
     report.ok = false;
+    report.attachmentFiles.push({
+      name,
+      size: 0,
+      url,
+      status: "failed",
+    });
     report.errors.push(`附件 ${name}: ${(error as Error).message}`);
     return null;
   }
@@ -381,6 +399,7 @@ export async function runSync(): Promise<SyncReport> {
     conflicts: 0,
     conflictPages: [],
     attachments: 0,
+    attachmentFiles: [],
     skipped: 0,
     deleted: 0,
     errors: [],

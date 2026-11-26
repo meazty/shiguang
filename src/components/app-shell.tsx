@@ -172,7 +172,7 @@ export function AppShell({
       )}
 
       <main className="app-main relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <SidebarToggleButton className="app-sidebar-toggle absolute left-2.5 top-2.5 z-30 hidden md:flex" />
+        <SidebarToggleButton className="app-sidebar-toggle absolute left-2.5 top-2 z-30 hidden md:flex" />
         <div className="app-mobile-bar flex items-center gap-2 border-b border-line px-3 py-2 md:hidden">
           <button
             className="ghost-btn"

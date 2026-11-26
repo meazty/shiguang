@@ -10,6 +10,12 @@ type Report = {
   pulled: number;
   conflicts: number;
   attachments?: number;
+  attachmentFiles?: Array<{
+    name: string;
+    size: number;
+    url: string;
+    status: "uploaded" | "failed";
+  }>;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -124,6 +130,30 @@ export function SyncPanel() {
             </p>
           </div>
         )}
+        {last && (last.attachmentFiles?.length ?? 0) > 0 && (
+          <div className="mt-2 space-y-1 border-t border-line pt-2">
+            {last.attachmentFiles!.slice(0, 5).map((file) => (
+              <div
+                key={file.url}
+                className="flex items-center gap-2 text-[10.5px] text-faint"
+              >
+                <span
+                  className={
+                    file.status === "uploaded"
+                      ? "h-1.5 w-1.5 rounded-full bg-accent"
+                      : "h-1.5 w-1.5 rounded-full bg-danger"
+                  }
+                />
+                <span className="min-w-0 flex-1 truncate text-muted">
+                  {file.name}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {file.size > 0 ? `${Math.ceil(file.size / 1024)} KB` : "失败"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         {message && (
           <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
             {message}
@@ -131,7 +161,7 @@ export function SyncPanel() {
         )}
       </div>
       <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
-        锁定页面不参与同步；附件暂不同步。
+        锁定页面不参与同步；文档引用的本地附件会在同步时上传。
       </p>
     </div>
   );
