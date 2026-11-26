@@ -188,6 +188,12 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_due ON notifications(due_at);
+
+CREATE TABLE IF NOT EXISTS inbox_items (
+  id         TEXT PRIMARY KEY,
+  content    TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;
 
 function migrate(db: DatabaseSync): void {

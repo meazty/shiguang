@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
 import {
+  Archive,
   ArrowUp,
   ArrowUpRight,
   CalendarDots,
@@ -659,6 +660,13 @@ function SidebarComponent({
           icon={<CheckSquare size={18} />}
           label="待办"
           active={pathname === "/tasks"}
+          onNavigate={onNavigate}
+        />
+        <NavItem
+          href="/inbox"
+          icon={<Archive size={18} />}
+          label="收集箱"
+          active={pathname === "/inbox"}
           onNavigate={onNavigate}
         />
       </div>

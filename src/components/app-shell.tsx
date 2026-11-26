@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sidebar } from "@/components/sidebar";
 import {
+  Archive,
   ChevronLeft,
   ChevronRight,
   Menu as MenuIcon,
 } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
+import { QuickCapture } from "@/components/quick-capture";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -22,6 +24,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(258);
   const [sidebarHidden, setSidebarHidden] = useState(false);
@@ -51,7 +54,8 @@ export function AppShell({
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((v) => !v);
+        if (e.shiftKey) setCaptureOpen(true);
+        else setPaletteOpen((v) => !v);
       }
       if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
         e.preventDefault();
@@ -147,6 +151,14 @@ export function AppShell({
             <MenuIcon size={18} />
           </button>
           <span className="text-sm font-medium">拾光</span>
+          <button
+            className="ghost-btn ml-auto"
+            onClick={() => setCaptureOpen(true)}
+            aria-label="快速收集"
+            title="快速收集"
+          >
+            <Archive size={18} />
+          </button>
         </div>
         <div className="app-content min-h-0 flex-1 overflow-y-auto">{children}</div>
       </main>
@@ -173,6 +185,10 @@ export function AppShell({
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
+      />
+      <QuickCapture
+        open={captureOpen}
+        onClose={() => setCaptureOpen(false)}
       />
       </div>
     </ConfirmProvider>
