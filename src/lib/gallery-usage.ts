@@ -180,3 +180,77 @@ export function galleryUsageBreakdown(
     { label: "其他设置", count: meta },
   ].filter((item) => item.count > 0);
 }
+export type UsageDetailRef = {
+  label: string;
+  pageId: string | null;
+  title: string;
+};
+
+export function galleryUsageDetailRefs(
+  url: string,
+  key: string,
+): UsageDetailRef[] {
+  const db = getDb();
+  const matches = (value: unknown) =>
+    typeof value === "string" &&
+    (value.includes(url) || (key.length > 3 && value.includes(key)));
+
+  const refs: UsageDetailRef[] = [];
+  const seen = new Set<string>();
+
+  const push = (label: string, pageId: string | null, title: string) => {
+    const id = `${label}:${pageId ?? title}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    refs.push({ label, pageId, title });
+  };
+
+  const pages = db
+    .prepare("SELECT id, title, cover, icon FROM pages WHERE archived_at IS NULL")
+    .all() as Array<{
+    id: string;
+    title?: string;
+    cover?: string | null;
+    icon?: string | null;
+  }>;
+  for (const page of pages) {
+    if (matches(page.cover) || matches(page.icon)) {
+      push("封面 / 图标", page.id, page.title?.trim() || "未命名");
+    }
+  }
+
+  const versions = db
+    .prepare(
+      `SELECT v.page_id, p.title, v.doc FROM page_versions v
+       JOIN pages p ON p.id = v.page_id WHERE p.archived_at IS NULL`,
+    )
+    .all() as Array<{ page_id: string; title?: string; doc?: string }>;
+  for (const version of versions) {
+    if (matches(version.doc)) {
+      push("历史版本", version.page_id, version.title?.trim() || "未命名");
+    }
+  }
+
+  const comments = db
+    .prepare(
+      `SELECT c.page_id, p.title, c.body FROM comments c
+       JOIN pages p ON p.id = c.page_id WHERE p.archived_at IS NULL`,
+    )
+    .all() as Array<{ page_id: string; title?: string; body?: string }>;
+  for (const comment of comments) {
+    if (matches(comment.body)) {
+      push("评论", comment.page_id, comment.title?.trim() || "未命名");
+    }
+  }
+
+  const workspaces = db
+    .prepare("SELECT name, icon FROM workspaces")
+    .all() as Array<{ name?: string; icon?: string | null }>;
+  for (const workspace of workspaces) {
+    if (matches(workspace.icon)) {
+      push("工作区图标", null, workspace.name?.trim() || "工作区");
+    }
+  }
+
+  return refs;
+}

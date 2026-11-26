@@ -36,6 +36,9 @@ export function GalleryPanel({
   const [breakdown, setBreakdown] = useState<
     Array<{ label: string; count: number }>
   >([]);
+  const [detailRefs, setDetailRefs] = useState<
+    Array<{ label: string; pageId: string | null; title: string }>
+  >([]);
   const [usageLoading, setUsageLoading] = useState(false);
 
   async function refresh(force = false) {
@@ -73,6 +76,7 @@ export function GalleryPanel({
     setReferences([]);
     setUsageTotal(0);
     setBreakdown([]);
+    setDetailRefs([]);
     try {
       const response = await fetch(
         `/api/gallery/usage?key=${encodeURIComponent(item.key)}`,
@@ -80,9 +84,17 @@ export function GalleryPanel({
       const data = (await response.json()) as {
         references?: Array<{ pageId: string; title: string; kind: string }>;
         total?: number;
+        breakdown?: Array<{ label: string; count: number }>;
+        details?: Array<{
+          label: string;
+          pageId: string | null;
+          title: string;
+        }>;
       };
       setReferences(data.references ?? []);
       setUsageTotal(data.total ?? 0);
+      setBreakdown(data.breakdown ?? []);
+      setDetailRefs(data.details ?? []);
     } catch {
       setError("使用位置加载失败");
     } finally {
@@ -165,6 +177,7 @@ export function GalleryPanel({
           onClose={() => setUsageKey(null)}
           emptyText="只在图库中出现，没有页面引用。"
           details={breakdown}
+          detailRefs={detailRefs}
         />
       )}
       {usageKey && usageTotal > references.length && (

@@ -14,12 +14,18 @@ export function UsageLocations({
   onClose,
   emptyText = "还没有页面引用这个文件。",
   details = [],
+  detailRefs = [],
 }: {
   loading: boolean;
   references: UsageReference[];
   onClose: () => void;
   emptyText?: string;
   details?: Array<{ label: string; count: number }>;
+  detailRefs?: Array<{
+    label: string;
+    pageId: string | null;
+    title: string;
+  }>;
 }) {
   return (
     <div className="mt-2 rounded-[var(--lm-radius-control)] border border-line bg-surface p-2.5">
@@ -60,6 +66,30 @@ export function UsageLocations({
           其他引用：
           {details.map((item) => `${item.label} ${item.count}`).join(" · ")}
         </p>
+      )}
+      {detailRefs.length > 0 && (
+        <div className="mt-1 space-y-0.5">
+          {detailRefs.map((ref, index) =>
+            ref.pageId ? (
+              <Link
+                key={`${ref.label}-${ref.pageId}-${index}`}
+                href={`/p/${ref.pageId}`}
+                className="flex items-center gap-2 rounded px-1 py-0.5 text-[10.5px] text-faint transition-colors hover:bg-hover hover:text-ink"
+              >
+                <span className="min-w-0 flex-1 truncate">{ref.title}</span>
+                <span className="shrink-0">{ref.label}</span>
+              </Link>
+            ) : (
+              <p
+                key={`${ref.label}-${ref.title}-${index}`}
+                className="flex items-center gap-2 px-1 py-0.5 text-[10.5px] text-faint"
+              >
+                <span className="min-w-0 flex-1 truncate">{ref.title}</span>
+                <span className="shrink-0">{ref.label}</span>
+              </p>
+            ),
+          )}
+        </div>
       )}
     </div>
   );

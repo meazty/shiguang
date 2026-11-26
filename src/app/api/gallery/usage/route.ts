@@ -4,6 +4,7 @@ import {
   galleryReferenceDetails,
   galleryUsage,
   galleryUsageBreakdown,
+  galleryUsageDetailRefs,
 } from "@/lib/gallery-usage";
 
 export const dynamic = "force-dynamic";
@@ -24,5 +25,6 @@ export async function GET(request: Request) {
     references,
     total: usage,
     breakdown: galleryUsageBreakdown(item.url, item.key),
+    details: galleryUsageDetailRefs(item.url, item.key),
   });
 }
