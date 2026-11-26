@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Copy, FileText, Link2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ui/confirm";
@@ -59,6 +60,11 @@ export function AttachmentsPanel() {
   const [orphans, setOrphans] = useState<Attachment[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [orphanMessage, setOrphanMessage] = useState<string | null>(null);
+  const [usageKey, setUsageKey] = useState<string | null>(null);
+  const [usageLoading, setUsageLoading] = useState(false);
+  const [references, setReferences] = useState<
+    Array<{ pageId: string; title: string; kind: string }>
+  >([]);
 
   async function load() {
     setLoading(true);
@@ -84,6 +90,30 @@ export function AttachmentsPanel() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function showUsage(item: Attachment) {
+    if (usageKey === item.key) {
+      setUsageKey(null);
+      return;
+    }
+    setUsageKey(item.key);
+    setUsageLoading(true);
+    setReferences([]);
+    try {
+      const params = new URLSearchParams({ key: item.key, url: item.url });
+      const response = await fetch(
+        `/api/attachments/usage?${params.toString()}`,
+      );
+      const data = (await response.json()) as {
+        references?: Array<{ pageId: string; title: string; kind: string }>;
+      };
+      setReferences(data.references ?? []);
+    } catch {
+      setReferences([]);
+    } finally {
+      setUsageLoading(false);
+    }
+  }
 
   async function scanOrphans() {
     setScanning(true);
@@ -256,6 +286,13 @@ export function AttachmentsPanel() {
                 {item.kind ? ` · ${item.kind.toUpperCase()}` : ""}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => void showUsage(item)}
+              className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            >
+              引用
+            </button>
             <button
               type="button"
               onClick={() =>
