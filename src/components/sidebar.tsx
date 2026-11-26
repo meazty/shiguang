@@ -40,6 +40,7 @@ import {
 import type { Workspace } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { cn, relativeTime } from "@/lib/utils";
+import { tagColorClass } from "@/lib/tag-color";
 
 type Node = Page & { children: Node[] };
 
@@ -711,7 +712,10 @@ function SidebarComponent({
                 key={tag}
                 href={`/?tag=${encodeURIComponent(tag)}`}
                 onClick={onNavigate}
-                className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-faint transition-colors hover:border-accent hover:text-accent"
+                className={cn(
+                  "tag-chip rounded-full border px-2 py-0.5 text-[11.5px] transition-colors",
+                  tagColorClass(tag),
+                )}
               >
                 #{tag}
               </Link>

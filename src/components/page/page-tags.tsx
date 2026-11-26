@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Plus, X } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { tagColorClass } from "@/lib/tag-color";
 
 export function PageTags({
   tags,
@@ -38,9 +39,12 @@ export function PageTags({
       {tags.map((tag) => (
         <span
           key={tag}
-          className="group/tag inline-flex h-6 items-center gap-1 rounded-full border border-line bg-surface px-2 text-[11.5px] text-muted"
+          className={cn(
+            "tag-chip group/tag inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11.5px]",
+            tagColorClass(tag),
+          )}
         >
-          <span className="text-faint">#</span>
+          <span className="opacity-55">#</span>
           {tag}
           <button
             type="button"

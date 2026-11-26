@@ -2681,3 +2681,31 @@ html.dark[data-paper="cool"] {
     background: var(--lm-accent-soft);
   }
 }
+/* Stable tag colors derived from the tag name. */
+.tag-color-0 { --tag-fg: #3f6e9a; --tag-bg: #eef5fb; --tag-border: #d5e5f3; }
+.tag-color-1 { --tag-fg: #4e7356; --tag-bg: #eef6ef; --tag-border: #d7e7da; }
+.tag-color-2 { --tag-fg: #8a642d; --tag-bg: #fbf3e3; --tag-border: #ecdaba; }
+.tag-color-3 { --tag-fg: #985466; --tag-bg: #faeef1; --tag-border: #eed4dc; }
+.tag-color-4 { --tag-fg: #65599d; --tag-bg: #f2effb; --tag-border: #ded6f2; }
+.tag-color-5 { --tag-fg: #566573; --tag-bg: #eef2f5; --tag-border: #d8e1e7; }
+
+.dark .tag-color-0 { --tag-fg: #9dc4e4; --tag-bg: #1e2b36; --tag-border: #2c4152; }
+.dark .tag-color-1 { --tag-fg: #a6c9ae; --tag-bg: #1d2a20; --tag-border: #2d4132; }
+.dark .tag-color-2 { --tag-fg: #d6b57d; --tag-bg: #2d2619; --tag-border: #443823; }
+.dark .tag-color-3 { --tag-fg: #d3a0ad; --tag-bg: #2e2024; --tag-border: #463037; }
+.dark .tag-color-4 { --tag-fg: #b8ace0; --tag-bg: #252230; --tag-border: #38324a; }
+.dark .tag-color-5 { --tag-fg: #aab7c2; --tag-bg: #232a30; --tag-border: #34414b; }
+
+.tag-chip {
+  border-color: var(--tag-border);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+}
+
+.tag-chip:hover {
+  border-color: var(--tag-fg);
+}
+
+.tag-dot {
+  background: var(--tag-fg);
+}

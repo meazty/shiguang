@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
+import { tagColorClass } from "@/lib/tag-color";
 
 export function TagsView() {
   const confirm = useConfirm();
@@ -139,8 +140,13 @@ export function TagsView() {
                   </span>
                 ) : (
                   <span className="flex items-baseline gap-2">
-                    <span className="text-[13.5px] font-medium text-ink">
-                      #{tag.tag}
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={`tag-dot h-1.5 w-1.5 shrink-0 rounded-full ${tagColorClass(tag.tag)}`}
+                      />
+                      <span className="text-[13.5px] font-medium text-ink">
+                        #{tag.tag}
+                      </span>
                     </span>
                     <span className="text-[11px] text-faint">
                       {tag.count} 个页面
