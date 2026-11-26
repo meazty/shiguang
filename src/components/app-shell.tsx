@@ -18,6 +18,8 @@ import { AppBackground } from "@/components/app-background";
 import { SidebarVisibilityContext } from "@/components/sidebar-visibility";
 import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { AutoSync } from "@/components/auto-sync";
+import { LocalPageEditor } from "@/components/local-page-editor";
+import { flushLocalPages } from "@/lib/local-pages";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -33,6 +35,7 @@ export function AppShell({
 }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [localPageId, setLocalPageId] = useState<string | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(258);
   const [sidebarHidden, setSidebarHidden] = useState(false);
@@ -41,6 +44,27 @@ export function AppShell({
     () => setSidebarHidden((value) => !value),
     [],
   );
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      if (id) setLocalPageId(id);
+    };
+    window.addEventListener("shiguang:open-local-page", onOpen);
+    return () => window.removeEventListener("shiguang:open-local-page", onOpen);
+  }, []);
+
+  useEffect(() => {
+    if (localPageId) return;
+    const flush = () => {
+      void flushLocalPages().then((count) => {
+        if (count > 0) router.refresh();
+      });
+    };
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [localPageId, router]);
 
   useEffect(() => {
     const sync = () => {
@@ -195,6 +219,14 @@ export function AppShell({
       </main>
 
       <AutoSync />
+
+      {localPageId && (
+        <LocalPageEditor
+          pageId={localPageId}
+          onClose={() => setLocalPageId(null)}
+          onMigrated={() => setLocalPageId(null)}
+        />
+      )}
 
       <CommandPalette
         open={paletteOpen}

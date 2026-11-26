@@ -9,7 +9,7 @@ import { PAGE_TEMPLATES, templateBlocks, type PageTemplate } from "@/lib/templat
 import type { CustomTemplate } from "@/lib/page-templates";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
 import { cn } from "@/lib/utils";
-import { queueOfflinePage } from "@/lib/offline-outbox";
+import { createLocalPage, openLocalPage } from "@/lib/local-pages";
 
 export function NewPageButton({
   parentId = null,
@@ -39,6 +39,23 @@ export function NewPageButton({
       .catch(() => setTemplates([]));
   }, [open]);
 
+  function saveLocalDraft(title: string, icon: string | null, doc: unknown[]) {
+    const draft = createLocalPage({
+      title,
+      icon,
+      doc,
+      parentId,
+      workspaceId: getActiveWorkspaceId(),
+    });
+    setNotice("已保存到本机草稿，可继续编辑");
+    setBusy(false);
+    setTimeout(() => {
+      setOpen(false);
+      setNotice(null);
+      openLocalPage(draft.id);
+    }, 500);
+  }
+
   async function createFrom(
     title: string,
     icon: string | null,
@@ -48,19 +65,7 @@ export function NewPageButton({
     setBusy(true);
     setNotice(null);
     if (!navigator.onLine) {
-      queueOfflinePage({
-        title,
-        icon,
-        doc,
-        parentId,
-        workspaceId: getActiveWorkspaceId(),
-      });
-      setBusy(false);
-      setNotice("已保存为离线页面草稿，联网后自动创建");
-      setTimeout(() => {
-        setOpen(false);
-        setNotice(null);
-      }, 1200);
+      saveLocalDraft(title, icon, doc);
       return;
     }
     try {
@@ -81,18 +86,7 @@ export function NewPageButton({
       router.push(`/p/${data.page.id}`);
       router.refresh();
     } catch {
-      queueOfflinePage({
-        title,
-        icon,
-        doc,
-        parentId,
-        workspaceId: getActiveWorkspaceId(),
-      });
-      setNotice("已保存为离线页面草稿，联网后自动创建");
-      setTimeout(() => {
-        setOpen(false);
-        setNotice(null);
-      }, 1200);
+      saveLocalDraft(title, icon, doc);
     } finally {
       setBusy(false);
     }

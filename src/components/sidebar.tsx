@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
 import {
@@ -35,6 +36,7 @@ import { Modal } from "@/components/page/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NewPageButton } from "@/components/new-page-button";
+import { LocalDrafts } from "@/components/local-drafts";
 import type { Page } from "@/lib/types";
 import { loadSettings } from "@/lib/settings";
 import {
@@ -154,6 +156,11 @@ function SidebarComponent({
     mode: "before" | "after" | "inside";
   } | null>(null);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const [workspaceMenuPosition, setWorkspaceMenuPosition] = useState({
+    left: 8,
+    top: 56,
+  });
+  const workspaceButtonRef = useRef<HTMLButtonElement>(null);
   const [app, setApp] = useState({
     name: "拾光",
     logo: null as string | null,
@@ -219,6 +226,19 @@ function SidebarComponent({
   useEffect(() => {
     document.title = `${app.name} · ${app.description}`;
   }, [app]);
+
+  function toggleWorkspaceMenu() {
+    if (workspaceMenuOpen) {
+      setWorkspaceMenuOpen(false);
+      return;
+    }
+    const rect = workspaceButtonRef.current?.getBoundingClientRect();
+    setWorkspaceMenuPosition({
+      left: Math.round(rect?.left ?? 8),
+      top: Math.round((rect?.bottom ?? 48) + 4),
+    });
+    setWorkspaceMenuOpen(true);
+  }
 
   async function chooseWorkspace(id: string) {
     setActiveId(id);
@@ -730,8 +750,9 @@ function SidebarComponent({
                   <div className="relative px-1.5 pb-1 pt-1">
         <div className="flex items-center gap-1">
           <button
+            ref={workspaceButtonRef}
             type="button"
-            onClick={() => setWorkspaceMenuOpen((value) => !value)}
+            onClick={toggleWorkspaceMenu}
             className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--lm-radius-control)] px-1.5 text-left transition-colors hover:bg-hover"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] bg-canvas text-[12px]">
@@ -757,51 +778,61 @@ function SidebarComponent({
           </button>
         </div>
 
-        {workspaceMenuOpen && (
-          <>
-            <div
-              className="fixed inset-0 z-30"
-              onClick={() => setWorkspaceMenuOpen(false)}
-            />
-            <div className="lm-popover absolute left-2 top-12 z-40 w-[250px]">
-              <p className="lm-popover-heading">工作空间</p>
-              {workspaces.map((workspace) => (
+        {workspaceMenuOpen &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <>
+              <div
+                className="fixed inset-0 z-[80]"
+                onMouseDown={() => setWorkspaceMenuOpen(false)}
+              />
+              <div
+                className="lm-popover fixed z-[81] w-[250px] overflow-y-auto"
+                style={{
+                  left: workspaceMenuPosition.left,
+                  top: workspaceMenuPosition.top,
+                  maxHeight: `calc(100dvh - ${workspaceMenuPosition.top + 12}px)`,
+                }}
+              >
+                <p className="lm-popover-heading">工作空间</p>
+                {workspaces.map((workspace) => (
+                  <button
+                    key={workspace.id}
+                    type="button"
+                    onClick={() => void chooseWorkspace(workspace.id)}
+                    className="lm-popover-item"
+                  >
+                    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] text-[13px]">
+                      {workspace.icon ? (
+                        <PageIcon icon={workspace.icon} size={18} />
+                      ) : (
+                        workspace.name.slice(0, 1)
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {workspace.name}
+                    </span>
+                    {workspace.id === activeWorkspace?.id && (
+                      <Check size={14} className="text-muted" />
+                    )}
+                  </button>
+                ))}
+                <div className="lm-popover-sep" />
                 <button
-                  key={workspace.id}
                   type="button"
-                  onClick={() => void chooseWorkspace(workspace.id)}
+                  onClick={() => {
+                    setWorkspaceMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
                   className="lm-popover-item"
                 >
-                  <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] text-[13px]">
-                    {workspace.icon ? (
-                      <PageIcon icon={workspace.icon} size={18} />
-                    ) : (
-                      workspace.name.slice(0, 1)
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {workspace.name}
-                  </span>
-                  {workspace.id === activeWorkspace?.id && (
-                    <Check size={14} className="text-muted" />
-                  )}
+                  <GearSix size={18} />
+                  管理工作空间…
                 </button>
-              ))}
-              <div className="lm-popover-sep" />
-              <button
-                type="button"
-                onClick={() => {
-                  setWorkspaceMenuOpen(false);
-                  setSettingsOpen(true);
-                }}
-                className="lm-popover-item"
-              >
-                <GearSix size={18} />
-                管理工作空间…
-              </button>
-            </div>
-          </>
-        )}
+              </div>
+            </>,
+            document.body,
+          )}
       </div>
 
       <div className="px-2 pt-1">
@@ -848,6 +879,8 @@ function SidebarComponent({
           onNavigate={onNavigate}
         />
       </div>
+
+      <LocalDrafts />
 
       {prefs.showFavorites && favorites.length > 0 && (
         <div className="mt-3 px-2">
