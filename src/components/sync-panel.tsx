@@ -9,6 +9,7 @@ type Report = {
   pushed: number;
   pulled: number;
   conflicts: number;
+  attachments?: number;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -111,6 +112,7 @@ export function SyncPanel() {
                 minute: "2-digit",
               })}
               ：上传 {last.pushed} · 拉取 {last.pulled} · 冲突 {last.conflicts}
+              {last.attachments ? ` · 附件 ${last.attachments}` : ""}
               {last.deleted > 0 ? ` · 删除 ${last.deleted}` : ""}
               {last.skipped > 0 ? ` · 跳过 ${last.skipped}` : ""}
               {last.errors.length > 0 && (

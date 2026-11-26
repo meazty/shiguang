@@ -9,6 +9,7 @@ type Report = {
   pulled: number;
   conflicts: number;
   conflictPages?: Array<{ id: string; title: string }>;
+  attachments?: number;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -81,8 +82,8 @@ export function AutoSync() {
           setState("ok");
           setMessage(
             `已同步：上传 ${report.pushed} · 拉取 ${report.pulled}${
-              report.deleted ? ` · 删除 ${report.deleted}` : ""
-            }`,
+              report.attachments ? ` · 附件 ${report.attachments}` : ""
+            }${report.deleted ? ` · 删除 ${report.deleted}` : ""}`,
           );
           if (hideTimer.current) window.clearTimeout(hideTimer.current);
           hideTimer.current = window.setTimeout(() => setState("idle"), 2600);

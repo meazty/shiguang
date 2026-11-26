@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
-import { getDb, newId, nowIso } from "@/lib/db";
+import fs from "node:fs";
+import path from "node:path";
+import { getDb, getUploadsDir, nowIso } from "@/lib/db";
 import {
   archivePage,
   createPage,
@@ -7,6 +9,7 @@ import {
   getPage,
   listPages,
   saveDoc,
+  updatePage,
 } from "@/lib/pages";
 import {
   getObject,
@@ -24,6 +27,7 @@ export type SyncReport = {
   pulled: number;
   conflicts: number;
   conflictPages: Array<{ id: string; title: string }>;
+  attachments: number;
   skipped: number;
   deleted: number;
   errors: string[];
@@ -266,6 +270,103 @@ function conflictTitle(title: string): string {
   return `${title.trim() || "未命名"}（冲突副本 ${stamp}）`;
 }
 
+function localAssetName(url: string): string | null {
+  const match = /^\/api\/files\/([^/?#]+)$/.exec(url);
+  if (!match) return null;
+  const name = decodeURIComponent(match[1]);
+  if (!name || name.includes("..") || name.includes("\\")) return null;
+  return name;
+}
+
+function mimeForAsset(name: string): string {
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  const map: Record<string, string> = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    avif: "image/avif",
+    pdf: "application/pdf",
+    mp4: "video/mp4",
+    webm: "video/webm",
+    mp3: "audio/mpeg",
+    wav: "audio/wav",
+    txt: "text/plain",
+    md: "text/markdown",
+    zip: "application/zip",
+    json: "application/json",
+  };
+  return map[extension] ?? "application/octet-stream";
+}
+
+async function uploadLocalAsset(
+  url: string,
+  cache: Map<string, string>,
+  report: SyncReport,
+): Promise<string | null> {
+  const cached = cache.get(url);
+  if (cached) return cached;
+  const name = localAssetName(url);
+  if (!name) return null;
+  try {
+    const buffer = await fs.promises.readFile(path.join(getUploadsDir(), name));
+    const extension = name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+    const hash = crypto.createHash("sha256").update(buffer).digest("hex");
+    const key = `sync/v1/files/${hash}.${extension}`;
+    const uploaded = await putObject(key, buffer, mimeForAsset(name));
+    cache.set(url, uploaded.url);
+    report.attachments += 1;
+    return uploaded.url;
+  } catch (error) {
+    report.ok = false;
+    report.errors.push(`附件 ${name}: ${(error as Error).message}`);
+    return null;
+  }
+}
+
+async function rewriteLocalAssets(
+  value: unknown,
+  cache: Map<string, string>,
+  report: SyncReport,
+): Promise<{ value: unknown; changed: boolean }> {
+  if (typeof value === "string") {
+    const remote = await uploadLocalAsset(value, cache, report);
+    return remote && remote !== value
+      ? { value: remote, changed: true }
+      : { value, changed: false };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = [];
+    for (const item of value) {
+      const rewritten = await rewriteLocalAssets(item, cache, report);
+      next.push(rewritten.value);
+      changed = changed || rewritten.changed;
+    }
+    return { value: next, changed };
+  }
+  if (!value || typeof value !== "object") return { value, changed: false };
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (
+      (key === "url" || key === "src") &&
+      typeof child === "string" &&
+      localAssetName(child)
+    ) {
+      const remote = await uploadLocalAsset(child, cache, report);
+      next[key] = remote ?? child;
+      changed = changed || Boolean(remote && remote !== child);
+      continue;
+    }
+    const rewritten = await rewriteLocalAssets(child, cache, report);
+    next[key] = rewritten.value;
+    changed = changed || rewritten.changed;
+  }
+  return { value: next, changed };
+}
+
 export async function runSync(): Promise<SyncReport> {
   const config = readStorageConfig();
   if (!s3Ready(config)) throw new Error("尚未配置 S3 文件存储");
@@ -279,6 +380,7 @@ export async function runSync(): Promise<SyncReport> {
     pulled: 0,
     conflicts: 0,
     conflictPages: [],
+    attachments: 0,
     skipped: 0,
     deleted: 0,
     errors: [],
@@ -291,6 +393,7 @@ export async function runSync(): Promise<SyncReport> {
     const localPages = listPages();
     const localById = new Map(localPages.map((page) => [page.id, page]));
     const states = stateMap();
+    const assetCache = new Map<string, string>();
 
     for (const pageId of remoteTombs) {
       const local = localById.get(pageId);
@@ -304,13 +407,41 @@ export async function runSync(): Promise<SyncReport> {
       report.deleted += 1;
     }
 
-    for (const page of localPages) {
+    for (const localPage of localPages) {
+      let page = localPage;
       if (page.locked) {
         report.skipped += 1;
         continue;
       }
       try {
-        const doc = getDoc(page.id);
+        let doc = getDoc(page.id);
+        if (doc) {
+          try {
+            const before = JSON.parse(doc) as unknown;
+            const rewritten = await rewriteLocalAssets(
+              before,
+              assetCache,
+              report,
+            );
+            if (rewritten.changed) {
+              doc = JSON.stringify(rewritten.value);
+              saveDoc(page.id, doc);
+              page = getPage(page.id) ?? page;
+            }
+          } catch {
+            /* a malformed doc is still synced as-is */
+          }
+        }
+        if (page.cover && localAssetName(page.cover)) {
+          const remoteCover = await uploadLocalAsset(
+            page.cover,
+            assetCache,
+            report,
+          );
+          if (remoteCover) {
+            page = updatePage(page.id, { cover: remoteCover }) ?? page;
+          }
+        }
         const hash = hashPage(page, doc);
         const state = states.get(page.id);
         const remote = remotePages.get(page.id);

@@ -116,7 +116,7 @@ export function PageOutline({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="pointer-events-auto flex h-9 items-center gap-1.5 rounded-full border border-line bg-bg/90 px-3 text-[11px] text-faint shadow-[0_2px_10px_rgba(15,15,15,0.06)] backdrop-blur transition-colors hover:text-ink"
+          className="pointer-events-auto flex h-9 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line bg-bg/90 px-3 text-[11px] text-faint shadow-[0_2px_10px_rgba(15,15,15,0.06)] backdrop-blur transition-colors hover:text-ink"
         >
           <ListBullet size={14} />
           目录
