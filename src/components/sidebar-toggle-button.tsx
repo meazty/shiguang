@@ -15,7 +15,7 @@ export function SidebarToggleButton({ className }: { className?: string }) {
       aria-expanded={!hidden}
       title={hidden ? "显示侧边栏（Ctrl+\\）" : "隐藏侧边栏（Ctrl+\\）"}
       className={cn(
-        "flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink",
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink",
         className,
       )}
     >
