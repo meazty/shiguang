@@ -108,18 +108,20 @@ export default async function DiaryPage({
         </div>
       </div>
 
-      <div className="mt-7 grid grid-cols-7 gap-1.5">
+      <div className="mt-7 grid grid-cols-7 gap-1.5 border-b border-line pb-2">
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="pb-1 text-center text-[11px] font-medium text-faint"
+            className="text-center text-[10.5px] font-medium tracking-[0.12em] text-faint"
           >
             {day}
           </div>
         ))}
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1.5">
         {cells.map((day, index) => {
           if (!day) {
-            return <div key={`empty-${index}`} className="h-[74px]" />;
+            return <div key={`empty-${index}`} className="h-[72px]" />;
           }
           const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
           const page = daily.get(key);
@@ -128,28 +130,26 @@ export default async function DiaryPage({
             <Link
               key={key}
               href={page ? `/p/${page.id}` : `/daily?date=${key}`}
-              className={`group flex h-[74px] flex-col rounded-[var(--lm-radius-control)] border p-2 transition-colors ${
+              aria-label={`${month + 1} 月 ${day} 日${page ? "，已写日记" : ""}`}
+              className={`group relative flex h-[72px] flex-col items-center justify-center rounded-[var(--lm-radius-control)] border transition-colors ${
                 page
                   ? "border-line bg-surface hover:border-line-strong hover:bg-hover"
                   : "border-transparent hover:border-line hover:bg-hover"
               }`}
             >
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] tabular-nums ${
+                className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] tabular-nums transition-colors ${
                   isToday
                     ? "bg-accent font-medium text-white"
                     : page
                       ? "text-ink"
-                      : "text-faint"
+                      : "text-faint group-hover:text-ink"
                 }`}
               >
                 {day}
               </span>
               {page && (
-                <span className="mt-auto flex items-center gap-1 text-[10.5px] text-faint">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                  已写
-                </span>
+                <span className="absolute bottom-2.5 h-1 w-1 rounded-full bg-accent" />
               )}
             </Link>
           );
