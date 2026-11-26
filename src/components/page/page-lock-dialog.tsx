@@ -22,6 +22,8 @@ export function PageLockDialog({
   const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -30,6 +32,8 @@ export function PageLockDialog({
     setHint("");
     setError(null);
     setBusy(false);
+    setRecoveryCode(null);
+    setCopied(false);
   }, [open]);
 
   async function submit(
@@ -54,8 +58,15 @@ export function PageLockDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, password, hint }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as {
+        error?: string;
+        recoveryCode?: string;
+      };
       if (!response.ok) throw new Error(data.error ?? "操作失败");
+      if (action === "lock" && data.recoveryCode) {
+        setRecoveryCode(data.recoveryCode);
+        return;
+      }
       onClose();
       onChanged();
     } catch (cause) {
@@ -73,6 +84,47 @@ export function PageLockDialog({
       width={400}
     >
       <div className="pt-1">
+        {recoveryCode ? (
+          <div className="py-1 text-center">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <Lock size={18} />
+            </div>
+            <h3 className="mt-3 text-[14px] font-medium">页面已锁定</h3>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-faint">
+              恢复码只显示这一次，请保存到安全的地方。
+              <br />
+              忘记密码时可以用它移除页面锁。
+            </p>
+            <code className="mt-4 block rounded-[var(--lm-radius-control)] border border-line bg-surface px-3 py-2.5 font-mono text-[15px] tracking-[0.12em] text-ink">
+              {recoveryCode}
+            </code>
+            <div className="mt-2 flex items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(recoveryCode)
+                    .then(() => setCopied(true))
+                    .catch(() => undefined);
+                }}
+                className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                {copied ? "已复制" : "复制恢复码"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onChanged();
+              }}
+              className="mt-4 h-8 w-full rounded-[var(--lm-radius-control)] bg-accent text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
+            >
+              我已保存，完成
+            </button>
+          </div>
+        ) : (
+          <>
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted">
             <Lock size={16} />
@@ -163,6 +215,8 @@ export function PageLockDialog({
             </>
           )}
         </div>
+          </>
+        )}
       </div>
     </Modal>
   );

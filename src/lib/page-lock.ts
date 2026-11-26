@@ -9,6 +9,8 @@ type LockRow = {
   locked?: number;
   lock_hash?: string | null;
   lock_salt?: string | null;
+  lock_recovery_hash?: string | null;
+  lock_recovery_salt?: string | null;
 };
 
 function lockSecret(): string {
@@ -26,7 +28,7 @@ function lockSecret(): string {
 
 function lockRow(pageId: string): LockRow | undefined {
   return getDb()
-    .prepare("SELECT locked, lock_hash, lock_salt FROM pages WHERE id = ?")
+    .prepare("SELECT locked, lock_hash, lock_salt, lock_recovery_hash, lock_recovery_salt FROM pages WHERE id = ?")
     .get(pageId) as LockRow | undefined;
 }
 
@@ -42,14 +44,61 @@ export function setPageLock(
   pageId: string,
   password: string,
   hint: string | null,
-): void {
+): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = hashPagePassword(password, salt);
+  const recoveryCode = crypto
+    .randomBytes(6)
+    .toString("hex")
+    .toUpperCase()
+    .match(/.{4}/g)!
+    .join("-");
+  const recoverySalt = crypto.randomBytes(16).toString("hex");
+  const recoveryHash = hashPagePassword(
+    normalizeRecoveryCode(recoveryCode),
+    recoverySalt,
+  );
   getDb()
     .prepare(
-      "UPDATE pages SET locked = 1, lock_hash = ?, lock_salt = ?, lock_hint = ? WHERE id = ?",
+      "UPDATE pages SET locked = 1, lock_hash = ?, lock_salt = ?, lock_hint = ?, lock_recovery_hash = ?, lock_recovery_salt = ? WHERE id = ?",
     )
-    .run(hash, salt, hint?.trim().slice(0, 80) || null, pageId);
+    .run(
+      hash,
+      salt,
+      hint?.trim().slice(0, 80) || null,
+      recoveryHash,
+      recoverySalt,
+      pageId,
+    );
+  return recoveryCode;
+}
+
+function normalizeRecoveryCode(code: string): string {
+  return code.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+export function verifyRecoveryCode(pageId: string, code: string): boolean {
+  const row = lockRow(pageId);
+  if (
+    !row ||
+    Number(row.locked) !== 1 ||
+    !row.lock_recovery_hash ||
+    !row.lock_recovery_salt
+  ) {
+    return false;
+  }
+  const expected = Buffer.from(row.lock_recovery_hash, "hex");
+  const actual = Buffer.from(
+    hashPagePassword(
+      normalizeRecoveryCode(code),
+      row.lock_recovery_salt,
+    ),
+    "hex",
+  );
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(expected, actual)
+  );
 }
 
 export function verifyPagePassword(pageId: string, password: string): boolean {
@@ -71,7 +120,7 @@ export function verifyPagePassword(pageId: string, password: string): boolean {
 export function clearPageLock(pageId: string): void {
   getDb()
     .prepare(
-      "UPDATE pages SET locked = 0, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL WHERE id = ?",
+      "UPDATE pages SET locked = 0, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL, lock_recovery_hash = NULL, lock_recovery_salt = NULL WHERE id = ?",
     )
     .run(pageId);
 }

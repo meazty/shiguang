@@ -111,6 +111,8 @@ CREATE TABLE IF NOT EXISTS pages (
   lock_hash   TEXT,
   lock_salt   TEXT,
   lock_hint   TEXT,
+  lock_recovery_hash TEXT,
+  lock_recovery_salt TEXT,
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   archived_at TEXT
@@ -235,6 +237,12 @@ function migrate(db: DatabaseSync): void {
   }
   if (!columns.some((column) => column.name === "lock_hint")) {
     db.exec("ALTER TABLE pages ADD COLUMN lock_hint TEXT");
+  }
+  if (!columns.some((column) => column.name === "lock_recovery_hash")) {
+    db.exec("ALTER TABLE pages ADD COLUMN lock_recovery_hash TEXT");
+  }
+  if (!columns.some((column) => column.name === "lock_recovery_salt")) {
+    db.exec("ALTER TABLE pages ADD COLUMN lock_recovery_salt TEXT");
   }
   const existing = db
     .prepare("SELECT id FROM workspaces ORDER BY created_at ASC LIMIT 1")

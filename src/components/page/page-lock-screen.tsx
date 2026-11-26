@@ -19,17 +19,23 @@ export function PageLockScreen({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [code, setCode] = useState("");
 
   async function unlock(event: React.FormEvent) {
     event.preventDefault();
-    if (!password || busy) return;
+    if ((!recovering && !password) || (recovering && !code) || busy) return;
     setBusy(true);
     setError(null);
     try {
       const response = await fetch(`/api/pages/${pageId}/lock`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "unlock", password }),
+        body: JSON.stringify(
+          recovering
+            ? { action: "recover", code }
+            : { action: "unlock", password },
+        ),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "解锁失败");
@@ -58,26 +64,46 @@ export function PageLockScreen({
 
         <form onSubmit={unlock} className="mt-6 text-left">
           <label className="mb-1.5 block text-[11.5px] text-faint">
-            页面密码
+            {recovering ? "页面恢复码" : "页面密码"}
           </label>
           <input
             autoFocus
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="输入密码"
+            type={recovering ? "text" : "password"}
+            value={recovering ? code : password}
+            onChange={(event) =>
+              recovering
+                ? setCode(event.target.value)
+                : setPassword(event.target.value)
+            }
+            placeholder={
+              recovering ? "ABCD-EFGH-IJKL" : "输入密码"
+            }
             className="lm-field h-9 w-full px-3 text-[13px] outline-none"
           />
-          {hint && (
+          {!recovering && hint && (
             <p className="mt-2 text-[11.5px] text-faint">提示：{hint}</p>
           )}
           {error && <p className="mt-2 text-[11.5px] text-danger">{error}</p>}
           <button
             type="submit"
-            disabled={!password || busy}
+            disabled={recovering ? !code || busy : !password || busy}
             className="mt-4 h-9 w-full rounded-[var(--lm-radius-control)] bg-accent text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {busy ? "验证中…" : "解锁页面"}
+            {busy
+              ? "验证中…"
+              : recovering
+                ? "用恢复码解锁"
+                : "解锁页面"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRecovering((value) => !value);
+              setError(null);
+            }}
+            className="mt-3 block w-full text-center text-[11.5px] text-faint transition-colors hover:text-ink"
+          >
+            {recovering ? "改用密码解锁" : "忘记密码？使用恢复码"}
           </button>
         </form>
 

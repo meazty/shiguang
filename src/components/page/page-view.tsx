@@ -639,6 +639,22 @@ export function PageView({ data }: { data: PageViewData }) {
     }
   }, [editor, page.id, page.updatedAt]);
 
+  useEffect(() => {
+    const onSaveKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "s"
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        void saveDoc();
+      }
+    };
+    window.addEventListener("keydown", onSaveKey, true);
+    return () => window.removeEventListener("keydown", onSaveKey, true);
+  }, [saveDoc]);
+
   useEditorChange(() => {
     setStats(documentStats(editor.document));
     if (!mounted.current) return;

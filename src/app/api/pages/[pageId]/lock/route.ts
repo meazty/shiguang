@@ -8,6 +8,7 @@ import {
   pageUnlockMaxAge,
   setPageLock,
   verifyPagePassword,
+  verifyRecoveryCode,
 } from "@/lib/page-lock";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,10 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    action?: "lock" | "unlock" | "remove" | "relock";
+    action?: "lock" | "unlock" | "remove" | "relock" | "recover";
     password?: string;
     hint?: string;
+    code?: string;
   };
   const action = body.action;
   const password = body.password ?? "";
@@ -44,9 +46,9 @@ export async function POST(request: Request, { params }: Params) {
     if (password.length < 4) {
       return NextResponse.json({ error: "密码至少 4 位" }, { status: 400 });
     }
-    setPageLock(pageId, password, body.hint ?? null);
+    const recoveryCode = setPageLock(pageId, password, body.hint ?? null);
     store.set(name, issuePageUnlock(pageId), cookieOptions);
-    return NextResponse.json({ ok: true, locked: true });
+    return NextResponse.json({ ok: true, locked: true, recoveryCode });
   }
 
   if (action === "unlock") {
@@ -58,6 +60,15 @@ export async function POST(request: Request, { params }: Params) {
     }
     store.set(name, issuePageUnlock(pageId), cookieOptions);
     return NextResponse.json({ ok: true, locked: true });
+  }
+
+  if (action === "recover") {
+    if (!verifyRecoveryCode(pageId, body.code ?? "")) {
+      return NextResponse.json({ error: "恢复码不正确" }, { status: 401 });
+    }
+    clearPageLock(pageId);
+    store.set(name, "", { ...cookieOptions, maxAge: 0 });
+    return NextResponse.json({ ok: true, locked: false });
   }
 
   if (action === "remove") {
