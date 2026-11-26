@@ -6,6 +6,7 @@ import {
   createBackup,
   getBackupsDir,
   listBackups,
+  readBackupRetention,
   restoreBackup,
 } from "@/lib/db";
 import {
@@ -73,10 +74,23 @@ export async function POST(request: Request) {
       );
       const key = `backups/${latest.name}`;
       await putObject(key, data, "application/x-sqlite3");
+      const keep = readBackupRetention().remote;
+      const old = (await listObjects("backups/", 100))
+        .filter((item) => REMOTE_NAME.test(item.key))
+        .sort((a, b) => (a.key < b.key ? 1 : -1))
+        .slice(keep);
+      for (const item of old) {
+        try {
+          await deleteObject(item.key);
+        } catch {
+          /* pruning is best-effort */
+        }
+      }
       return NextResponse.json({
         ok: true,
         key,
         size: data.length,
+        pruned: old.length,
         uploadedAt: nowIso(),
       });
     } catch (error) {

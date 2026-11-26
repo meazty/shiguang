@@ -331,7 +331,7 @@ function open(): DatabaseSync {
 
 const globalWithDb = globalThis as unknown as { __lumenDb?: DatabaseSync };
 
-const BACKUP_KEEP = 7;
+export type BackupRetention = { local: number; remote: number };
 
 export function getBackupsDir(): string {
   return path.join(getDataDir(), "backups");
@@ -346,14 +346,56 @@ function writeSnapshot(db: DatabaseSync, file: string): void {
   db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
 }
 
-function pruneBackups(dir: string): void {
+const DEFAULT_RETENTION: BackupRetention = { local: 7, remote: 10 };
+
+function normalizeRetention(value: unknown): BackupRetention {
+  const parsed = (value ?? {}) as Partial<BackupRetention>;
+  const clamp = (input: unknown, fallback: number) => {
+    const number = Number(input);
+    return Number.isFinite(number)
+      ? Math.min(60, Math.max(1, Math.round(number)))
+      : fallback;
+  };
+  return {
+    local: clamp(parsed.local, DEFAULT_RETENTION.local),
+    remote: clamp(parsed.remote, DEFAULT_RETENTION.remote),
+  };
+}
+
+export function readBackupRetention(): BackupRetention {
+  try {
+    const row = getDb()
+      .prepare("SELECT value FROM meta WHERE key = 'backup_retention'")
+      .get() as { value?: string } | undefined;
+    return row?.value
+      ? normalizeRetention(JSON.parse(row.value))
+      : { ...DEFAULT_RETENTION };
+  } catch {
+    return { ...DEFAULT_RETENTION };
+  }
+}
+
+export function saveBackupRetention(
+  patch: Partial<BackupRetention>,
+): BackupRetention {
+  const next = normalizeRetention({ ...readBackupRetention(), ...patch });
+  getDb()
+    .prepare(
+      "INSERT INTO meta (key, value) VALUES ('backup_retention', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+    .run(JSON.stringify(next));
+  pruneBackups(getBackupsDir(), next.local);
+  return next;
+}
+
+function pruneBackups(dir: string, keep = readBackupRetention().local): void {
   try {
     const names = fs
       .readdirSync(dir)
       .filter((name) => BACKUP_NAME.test(name))
       .sort()
       .reverse();
-    for (const extra of names.slice(BACKUP_KEEP)) {
+    for (const extra of names.slice(keep)) {
       fs.rmSync(path.join(dir, extra), { force: true });
     }
   } catch {

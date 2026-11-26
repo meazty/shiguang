@@ -18,6 +18,7 @@ type RemoteBackup = {
   size: number;
   updatedAt: string;
 };
+type Retention = { local: number; remote: number };
 type Health = {
   ok: boolean;
   integrity: string;
@@ -42,6 +43,7 @@ export function BackupPanel() {
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [retention, setRetention] = useState<Retention>({ local: 7, remote: 10 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -53,6 +55,36 @@ export function BackupPanel() {
       setBackups([]);
     }
   }, []);
+
+  const loadRetention = useCallback(async () => {
+    try {
+      const response = await fetch("/api/backups/retention");
+      const data = (await response.json()) as { retention?: Retention };
+      if (data.retention) setRetention(data.retention);
+    } catch {
+      /* keep defaults */
+    }
+  }, []);
+
+  const saveRetention = useCallback(
+    async (patch: Partial<Retention>) => {
+      const next = { ...retention, ...patch };
+      setRetention(next);
+      try {
+        const response = await fetch("/api/backups/retention", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(next),
+        });
+        const data = (await response.json()) as { retention?: Retention };
+        if (data.retention) setRetention(data.retention);
+        await load();
+      } catch {
+        /* keep optimistic value */
+      }
+    },
+    [load, retention],
+  );
 
   const checkHealth = useCallback(async () => {
     setChecking(true);
@@ -90,9 +122,10 @@ export function BackupPanel() {
 
   useEffect(() => {
     void load();
+    void loadRetention();
     void checkHealth();
     void loadRemote();
-  }, [load, checkHealth, loadRemote]);
+  }, [load, loadRetention, checkHealth, loadRemote]);
 
   async function uploadRemote() {
     setRemoteBusy(true);
@@ -393,6 +426,53 @@ export function BackupPanel() {
           )}
         </div>
       )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5 text-[11.5px]">
+        <span className="text-faint">保留份数</span>
+        <label className="flex items-center gap-1.5 text-muted">
+          本地
+          <select
+            value={retention.local}
+            onChange={(event) =>
+              void saveRetention({ local: Number(event.target.value) })
+            }
+            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-bg px-1 text-[11px] text-ink outline-none"
+          >
+            {[3, 5, 7, 10, 14, 30, 60].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+          份
+        </label>
+        <label
+          className={cn(
+            "flex items-center gap-1.5 text-muted",
+            remote === null && "opacity-40",
+          )}
+        >
+          云端
+          <select
+            disabled={remote === null}
+            value={retention.remote}
+            onChange={(event) =>
+              void saveRetention({ remote: Number(event.target.value) })
+            }
+            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-bg px-1 text-[11px] text-ink outline-none disabled:cursor-not-allowed"
+          >
+            {[3, 5, 7, 10, 14, 30, 60].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+          份
+        </label>
+        <span className="ml-auto text-[10.5px] text-faint">
+          超出后自动清理
+        </span>
+      </div>
 
       {(message || remoteError) && (
         <div className="border-t border-line px-4 py-2.5 text-[11.5px] leading-relaxed">
