@@ -6,7 +6,11 @@ import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
-import { tagColorClass, tagColorIndex } from "@/lib/tag-color";
+import {
+  TAG_COLOR_LABELS,
+  tagColorClass,
+  tagColorIndex,
+} from "@/lib/tag-color";
 
 export function TagsView() {
   const confirm = useConfirm();
@@ -17,7 +21,6 @@ export function TagsView() {
   const [message, setMessage] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<number | null>(null);
 
-  const colorLabels = ["蓝", "绿", "琥珀", "玫红", "紫", "灰蓝"];
   const colors = Array.from(
     new Set(tags.map((tag) => tagColorIndex(tag.tag))),
   ).sort((a, b) => a - b);
@@ -147,7 +150,7 @@ export function TagsView() {
               <span
                 className={`tag-dot h-1.5 w-1.5 rounded-full tag-color-${color}`}
               />
-              {colorLabels[color]}
+              {TAG_COLOR_LABELS[color]}
               <span className="ml-0.5 opacity-60">
                 {tags.filter((tag) => tagColorIndex(tag.tag) === color).length}
               </span>

@@ -12,3 +12,4 @@ export function tagColorIndex(tag: string): number {
 export function tagColorClass(tag: string): string {
   return `tag-color-${tagColorIndex(tag)}`;
 }
+export const TAG_COLOR_LABELS = ["蓝", "绿", "琥珀", "玫红", "紫", "灰蓝"];
