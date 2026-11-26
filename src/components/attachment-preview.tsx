@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, FileText, ArrowUpRight, RotateCcw } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 
@@ -29,6 +29,11 @@ export function AttachmentPreview({
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(
+    null,
+  );
   const ext = item?.kind.toLowerCase() ?? "";
 
   useEffect(() => {
@@ -37,6 +42,7 @@ export function AttachmentPreview({
     setError(null);
     setZoom(1);
     setRotation(0);
+    setPan({ x: 0, y: 0 });
     if (!TEXT.has(ext)) return;
     const controller = new AbortController();
     setLoading(true);
@@ -90,6 +96,7 @@ export function AttachmentPreview({
             onClick={() => {
               setZoom(1);
               setRotation(0);
+              setPan({ x: 0, y: 0 });
             }}
             className="ml-1 flex h-7 items-center rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
           >
@@ -115,15 +122,43 @@ export function AttachmentPreview({
           </a>
         </div>
       )}
-      <div className="flex min-h-[240px] max-h-[70vh] items-start justify-center overflow-auto rounded-[var(--lm-radius-card)] border border-line bg-surface p-2">
+      <div className="flex min-h-[240px] max-h-[70vh] items-center justify-center overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-surface p-2">
         {IMAGE.has(ext) ? (
           <img
             src={item.url}
             alt={item.name}
-            className="h-auto max-w-none rounded-md object-contain transition-transform duration-150"
+            draggable={false}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = {
+                x: event.clientX,
+                y: event.clientY,
+                px: pan.x,
+                py: pan.y,
+              };
+              setDragging(true);
+            }}
+            onPointerMove={(event) => {
+              if (!drag.current) return;
+              setPan({
+                x: drag.current.px + event.clientX - drag.current.x,
+                y: drag.current.py + event.clientY - drag.current.y,
+              });
+            }}
+            onPointerUp={(event) => {
+              drag.current = null;
+              setDragging(false);
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
+            className="h-auto max-h-[66vh] max-w-none select-none rounded-md object-contain transition-transform duration-150"
             style={{
               width: `${zoom * 100}%`,
-              transform: `rotate(${rotation}deg)`,
+              transform: `translate(${pan.x}px, ${pan.y}px) rotate(${rotation}deg)`,
+              cursor: dragging ? "grabbing" : "grab",
             }}
           />
         ) : VIDEO.has(ext) ? (
@@ -167,14 +202,26 @@ export function AttachmentPreview({
         <span className="text-[11px] text-faint">
           {item.kind ? item.kind.toUpperCase() : "文件"}
         </span>
-        <button
-          type="button"
-          onClick={openExternal}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
-        >
-          <ArrowUpRight size={13} />
-          在新标签打开
-        </button>
+        <div className="flex items-center gap-1.5">
+          {!IMAGE.has(ext) && (
+            <a
+              href={item.url}
+              download={item.name}
+              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            >
+              <Download size={13} />
+              下载
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={openExternal}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          >
+            <ArrowUpRight size={13} />
+            在新标签打开
+          </button>
+        </div>
       </div>
     </Modal>
   );

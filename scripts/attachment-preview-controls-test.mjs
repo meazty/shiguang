@@ -58,6 +58,13 @@ await page.evaluate(() => {
     ?.click();
 });
 await new Promise((r) => setTimeout(r, 400));
+const image = await page.$('[role="dialog"] img');
+const box = await image.boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30);
+await page.mouse.up();
+await new Promise((r) => setTimeout(r, 300));
 console.log(
   await page.evaluate(() => {
     const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
