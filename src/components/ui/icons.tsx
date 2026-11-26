@@ -46,6 +46,7 @@ import {
   IconItalic,
   IconLanguage,
   IconLink,
+  IconMaximize,
   IconMenu2,
   IconMessageCircle,
   IconMoon,
@@ -131,6 +132,7 @@ export const DotsSixVertical = GripVertical;
 export const RotateCcw = icon(IconRotateClockwise);
 export const ArrowCounterClockwise = RotateCcw;
 export const Download = icon(IconDownload);
+export const Fullscreen = icon(IconMaximize);
 export const Link = icon(IconLink);
 export const Link2 = Link;
 export const LinkSimple = Link;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, FileText, ArrowUpRight, RotateCcw } from "@/components/ui/icons";
+import { Download, FileText, ArrowUpRight, RotateCcw, Fullscreen } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 
 export type PreviewAttachment = {
@@ -34,6 +34,7 @@ export function AttachmentPreview({
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(
     null,
   );
+  const pdfRef = useRef<HTMLIFrameElement>(null);
   const ext = item?.kind.toLowerCase() ?? "";
 
   useEffect(() => {
@@ -122,6 +123,20 @@ export function AttachmentPreview({
           </a>
         </div>
       )}
+      {ext === "pdf" && (
+        <div className="mb-2 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              pdfRef.current?.requestFullscreen?.().catch(() => undefined);
+            }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          >
+            <Fullscreen size={13} />
+            全屏
+          </button>
+        </div>
+      )}
       <div className="flex min-h-[240px] max-h-[70vh] items-center justify-center overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-surface p-2">
         {IMAGE.has(ext) ? (
           <img
@@ -167,6 +182,7 @@ export function AttachmentPreview({
           <audio src={item.url} controls className="w-full" />
         ) : ext === "pdf" ? (
           <iframe
+            ref={pdfRef}
             src={item.url}
             title={item.name}
             className="h-[66vh] w-full rounded-md bg-white"
