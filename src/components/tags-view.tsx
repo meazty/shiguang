@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
-import { tagColorClass } from "@/lib/tag-color";
+import { tagColorClass, tagColorIndex } from "@/lib/tag-color";
 
 export function TagsView() {
   const confirm = useConfirm();
@@ -15,6 +15,16 @@ export function TagsView() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [colorFilter, setColorFilter] = useState<number | null>(null);
+
+  const colorLabels = ["蓝", "绿", "琥珀", "玫红", "紫", "灰蓝"];
+  const colors = Array.from(
+    new Set(tags.map((tag) => tagColorIndex(tag.tag))),
+  ).sort((a, b) => a - b);
+  const visible =
+    colorFilter === null
+      ? tags
+      : tags.filter((tag) => tagColorIndex(tag.tag) === colorFilter);
 
   async function load() {
     const response = await fetch("/api/tags");
@@ -108,13 +118,55 @@ export function TagsView() {
         <p className="mt-4 text-[11.5px] text-accent">{message}</p>
       )}
 
+      {tags.length > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setColorFilter(null)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+              colorFilter === null
+                ? "border-ink/25 bg-hover text-ink"
+                : "border-line text-faint hover:bg-hover hover:text-muted"
+            }`}
+          >
+            全部 {tags.length}
+          </button>
+          {colors.map((color) => (
+            <button
+              key={color}
+              type="button"
+              onClick={() =>
+                setColorFilter(colorFilter === color ? null : color)
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                colorFilter === color
+                  ? "border-ink/25 bg-hover text-ink"
+                  : "border-line text-faint hover:bg-hover hover:text-muted"
+              }`}
+            >
+              <span
+                className={`tag-dot h-1.5 w-1.5 rounded-full tag-color-${color}`}
+              />
+              {colorLabels[color]}
+              <span className="ml-0.5 opacity-60">
+                {tags.filter((tag) => tagColorIndex(tag.tag) === color).length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="mt-5 overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
         {tags.length === 0 ? (
           <p className="px-4 py-10 text-center text-[12.5px] text-faint">
             在页面标题下添加标签后，可在这里统一重命名、合并或删除。
           </p>
+        ) : visible.length === 0 ? (
+          <p className="px-4 py-10 text-center text-[12.5px] text-faint">
+            这个颜色下还没有标签。
+          </p>
         ) : (
-          tags.map((tag) => (
+          visible.map((tag) => (
             <div
               key={tag.tag}
               className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
