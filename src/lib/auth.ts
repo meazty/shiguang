@@ -11,6 +11,18 @@ export type AuthConfig = {
 const META_KEY = "auth";
 export const AUTH_COOKIE = "sg_session";
 const SESSION_DAYS = 30;
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 5;
+
+export type AuthSession = {
+  id: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  userAgent: string;
+  ip: string;
+  current: boolean;
+};
 
 function defaults(): AuthConfig {
   return { enabled: false, salt: "", hash: "", secret: "" };
@@ -68,31 +80,183 @@ export function disableAuth(): void {
   saveAuth({ ...config, enabled: false });
 }
 
-export function issueSession(): string {
+export function issueSession(input?: {
+  userAgent?: string;
+  ip?: string;
+}): string {
   const config = readAuth();
+  const id = crypto.randomUUID();
   const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
-  const payload = `v1:${expires}`;
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      "INSERT INTO auth_sessions (id, created_at, last_seen_at, expires_at, user_agent, ip) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      id,
+      now,
+      now,
+      new Date(expires).toISOString(),
+      (input?.userAgent ?? "").slice(0, 300),
+      (input?.ip ?? "").slice(0, 80),
+    );
   const signature = crypto
     .createHmac("sha256", config.secret)
-    .update(payload)
+    .update(`v2:${id}:${expires}`)
     .digest("hex");
-  return `${expires}.${signature}`;
+  return `${id}.${expires}.${signature}`;
+}
+
+export function sessionIdFromToken(value: string | undefined): string | null {
+  if (!value) return null;
+  const parts = value.split(".");
+  return parts.length === 3 ? parts[0] : null;
 }
 
 export function verifySession(value: string | undefined): boolean {
   if (!value) return false;
   const config = readAuth();
   if (!config.secret) return false;
-  const [expiresRaw, signature] = value.split(".");
+  const parts = value.split(".");
+
+  // Legacy tokens (issued before session tracking) stay valid until expiry.
+  if (parts.length === 2) {
+    const [expiresRaw, signature] = parts;
+    const expires = Number(expiresRaw);
+    if (!Number.isFinite(expires) || expires < Date.now()) return false;
+    const expected = crypto
+      .createHmac("sha256", config.secret)
+      .update(`v1:${expires}`)
+      .digest("hex");
+    return (
+      signature.length === expected.length &&
+      crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+    );
+  }
+
+  if (parts.length !== 3) return false;
+  const [id, expiresRaw, signature] = parts;
   const expires = Number(expiresRaw);
   if (!Number.isFinite(expires) || expires < Date.now()) return false;
   const expected = crypto
     .createHmac("sha256", config.secret)
-    .update(`v1:${expires}`)
+    .update(`v2:${id}:${expires}`)
     .digest("hex");
-  if (signature.length !== expected.length) return false;
-  return crypto.timingSafeEqual(
-    Buffer.from(signature),
-    Buffer.from(expected),
+  if (
+    signature.length !== expected.length ||
+    !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+  ) {
+    return false;
+  }
+  try {
+    const row = getDb()
+      .prepare(
+        "SELECT revoked_at, expires_at FROM auth_sessions WHERE id = ?",
+      )
+      .get(id) as { revoked_at?: string | null; expires_at?: string } | undefined;
+    if (!row || row.revoked_at) return false;
+    if (new Date(row.expires_at ?? "").getTime() < Date.now()) return false;
+    const stale = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    getDb()
+      .prepare(
+        "UPDATE auth_sessions SET last_seen_at = ? WHERE id = ? AND last_seen_at < ?",
+      )
+      .run(new Date().toISOString(), id, stale);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listSessions(
+  currentToken?: string,
+): AuthSession[] {
+  const db = getDb();
+  db.prepare("DELETE FROM auth_sessions WHERE expires_at < ?").run(
+    new Date().toISOString(),
   );
+  const current = sessionIdFromToken(currentToken);
+  return (
+    db
+      .prepare(
+        "SELECT id, created_at, last_seen_at, expires_at, user_agent, ip FROM auth_sessions WHERE revoked_at IS NULL ORDER BY last_seen_at DESC",
+      )
+      .all() as Array<Record<string, unknown>>
+  ).map((row) => ({
+    id: String(row.id),
+    createdAt: String(row.created_at),
+    lastSeenAt: String(row.last_seen_at),
+    expiresAt: String(row.expires_at),
+    userAgent: String(row.user_agent ?? ""),
+    ip: String(row.ip ?? ""),
+    current: String(row.id) === current,
+  }));
+}
+
+export function revokeSession(id: string): void {
+  getDb()
+    .prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ?")
+    .run(new Date().toISOString(), id);
+}
+
+export function revokeOtherSessions(currentToken: string | undefined): number {
+  const current = sessionIdFromToken(currentToken);
+  const result = current
+    ? getDb()
+        .prepare(
+          "UPDATE auth_sessions SET revoked_at = ? WHERE id != ? AND revoked_at IS NULL",
+        )
+        .run(new Date().toISOString(), current)
+    : getDb()
+        .prepare(
+          "UPDATE auth_sessions SET revoked_at = ? WHERE revoked_at IS NULL",
+        )
+        .run(new Date().toISOString());
+  return Number(result.changes ?? 0);
+}
+
+export function revokeAllSessions(): void {
+  getDb()
+    .prepare(
+      "UPDATE auth_sessions SET revoked_at = ? WHERE revoked_at IS NULL",
+    )
+    .run(new Date().toISOString());
+}
+
+export function rateLimitStatus(ip: string): {
+  limited: boolean;
+  retryAfter: number;
+} {
+  const db = getDb();
+  const now = Date.now();
+  db.prepare("DELETE FROM auth_attempts WHERE failed_at < ?").run(
+    new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+  );
+  const since = new Date(now - ATTEMPT_WINDOW_MS).toISOString();
+  const rows = db
+    .prepare(
+      "SELECT failed_at FROM auth_attempts WHERE ip = ? AND failed_at >= ? ORDER BY failed_at ASC",
+    )
+    .all(ip, since) as Array<{ failed_at: string }>;
+  if (rows.length < MAX_ATTEMPTS) {
+    return { limited: false, retryAfter: 0 };
+  }
+  const oldest = new Date(rows[0].failed_at).getTime();
+  return {
+    limited: true,
+    retryAfter: Math.max(
+      1,
+      Math.ceil((oldest + ATTEMPT_WINDOW_MS - now) / 1000),
+    ),
+  };
+}
+
+export function recordAuthFailure(ip: string): void {
+  getDb()
+    .prepare("INSERT INTO auth_attempts (id, ip, failed_at) VALUES (?, ?, ?)")
+    .run(crypto.randomUUID(), ip, new Date().toISOString());
+}
+
+export function clearAuthFailures(ip: string): void {
+  getDb().prepare("DELETE FROM auth_attempts WHERE ip = ?").run(ip);
 }

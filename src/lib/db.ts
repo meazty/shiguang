@@ -182,6 +182,24 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id           TEXT PRIMARY KEY,
+  created_at   TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  expires_at   TEXT NOT NULL,
+  user_agent   TEXT NOT NULL DEFAULT '',
+  ip           TEXT NOT NULL DEFAULT '',
+  revoked_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  id        TEXT PRIMARY KEY,
+  ip        TEXT NOT NULL,
+  failed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_auth_attempts_ip ON auth_attempts(ip, failed_at);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id           TEXT PRIMARY KEY,
   page_id      TEXT REFERENCES pages(id) ON DELETE CASCADE,
