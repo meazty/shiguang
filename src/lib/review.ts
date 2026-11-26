@@ -181,9 +181,10 @@ export function buildReview(now = new Date()): ReviewData {
     randomPage,
   };
 }
-export function completeReviewTodo(
+export function setReviewTodoChecked(
   pageId: string,
   blockId: string,
+  checked: boolean,
 ): boolean {
   const doc = getDoc(pageId);
   if (!doc) return false;
@@ -204,7 +205,7 @@ export function completeReviewTodo(
         children?: unknown;
       };
       if (block.id === blockId && block.type === "checkListItem") {
-        block.props = { ...(block.props ?? {}), checked: true };
+        block.props = { ...(block.props ?? {}), checked };
         return true;
       }
       if (mark(block.children)) return true;
@@ -214,4 +215,10 @@ export function completeReviewTodo(
   if (!mark(blocks)) return false;
   saveDoc(pageId, JSON.stringify(blocks));
   return true;
+}
+export function completeReviewTodo(
+  pageId: string,
+  blockId: string,
+): boolean {
+  return setReviewTodoChecked(pageId, blockId, true);
 }

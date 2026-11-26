@@ -8,6 +8,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   CalendarDots,
+  CheckSquare,
   Clock,
   Copy,
   FileText,
@@ -653,6 +654,13 @@ function SidebarComponent({
             onNavigate={onNavigate}
           />
         )}
+        <NavItem
+          href="/tasks"
+          icon={<CheckSquare size={18} />}
+          label="待办"
+          active={pathname === "/tasks"}
+          onNavigate={onNavigate}
+        />
       </div>
 
       {prefs.showFavorites && favorites.length > 0 && (
