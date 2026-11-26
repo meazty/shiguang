@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TagStat } from "@/lib/tags";
@@ -14,12 +15,15 @@ import {
 
 export function TagsView() {
   const confirm = useConfirm();
+  const router = useRouter();
   const [tags, setTags] = useState<TagStat[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [mergeTarget, setMergeTarget] = useState("");
 
   const colors = Array.from(
     new Set(tags.map((tag) => tagColorIndex(tag.tag))),
@@ -62,6 +66,7 @@ export function TagsView() {
       };
       if (!response.ok) throw new Error(data.error ?? "重命名失败");
       setTags(data.tags ?? []);
+      router.refresh();
       setEditing(null);
       setMessage(
         data.changed
@@ -89,7 +94,56 @@ export function TagsView() {
     );
     const data = (await response.json()) as { tags?: TagStat[] };
     setTags(data.tags ?? []);
+    router.refresh();
     setMessage("标签已删除");
+  }
+
+  function toggleSelected(tag: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(tag)) next.delete(tag);
+      else next.add(tag);
+      return next;
+    });
+  }
+
+  async function mergeSelected() {
+    if (!mergeTarget || selected.size === 0 || busy) return;
+    const sources = Array.from(selected).filter(
+      (tag) => tag !== mergeTarget,
+    );
+    if (sources.length === 0) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      let changed = 0;
+      for (const from of sources) {
+        const response = await fetch("/api/tags", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ from, to: mergeTarget }),
+        });
+        const data = (await response.json()) as {
+          changed?: number;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(data.error ?? "合并失败");
+        changed += data.changed ?? 0;
+      }
+      const response = await fetch("/api/tags");
+      const data = (await response.json()) as { tags?: TagStat[] };
+      setTags(data.tags ?? []);
+      router.refresh();
+      setSelected(new Set());
+      setMergeTarget("");
+      setMessage(
+        `已合并 ${sources.length} 个标签，更新 ${changed} 个页面`,
+      );
+    } catch (cause) {
+      setMessage((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -159,6 +213,46 @@ export function TagsView() {
         </div>
       )}
 
+      {selected.size > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-2.5 py-2">
+          <span className="text-[11.5px] text-muted">
+            已选 {selected.size} 个标签
+          </span>
+          <select
+            value={mergeTarget}
+            onChange={(event) => setMergeTarget(event.target.value)}
+            className="lm-field h-7 max-w-[180px] px-2 text-[11.5px] outline-none"
+          >
+            <option value="">合并到…</option>
+            {tags
+              .filter((tag) => !selected.has(tag.tag))
+              .map((tag) => (
+                <option key={tag.tag} value={tag.tag}>
+                  #{tag.tag}
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => void mergeSelected()}
+            disabled={!mergeTarget || busy}
+            className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            合并
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(new Set());
+              setMergeTarget("");
+            }}
+            className="text-[10.5px] text-faint transition-colors hover:text-ink"
+          >
+            取消选择
+          </button>
+        </div>
+      )}
+
       <div className="mt-5 overflow-hidden rounded-[var(--lm-radius-card)] border border-line">
         {tags.length === 0 ? (
           <p className="px-4 py-10 text-center text-[12.5px] text-faint">
@@ -174,6 +268,13 @@ export function TagsView() {
               key={tag.tag}
               className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
             >
+              <input
+                type="checkbox"
+                checked={selected.has(tag.tag)}
+                onChange={() => toggleSelected(tag.tag)}
+                aria-label={`选择标签 ${tag.tag}`}
+                className="h-3.5 w-3.5 shrink-0 accent-[var(--lm-accent)]"
+              />
               <span className="min-w-0 flex-1">
                 {editing === tag.tag ? (
                   <span className="flex items-center gap-1.5">
