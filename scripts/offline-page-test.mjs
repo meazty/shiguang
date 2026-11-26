@@ -15,7 +15,6 @@ const signature = crypto
   .update(`v1:${expires}`)
   .digest("hex");
 const cookie = `sg_session=${expires}.${signature}`;
-
 const browser = await puppeteer.launch({
   executablePath:
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -41,7 +40,9 @@ await page.evaluate(() => {
 await new Promise((r) => setTimeout(r, 300));
 await page.evaluate(() => {
   const dialog = document.querySelector('[role="dialog"]');
-  dialog?.querySelectorAll("button")[0]?.click();
+  [...(dialog?.querySelectorAll("button") ?? [])]
+    .find((button) => button.textContent?.includes("空白页面"))
+    ?.click();
 });
 await new Promise((r) => setTimeout(r, 500));
 console.log(
@@ -51,12 +52,12 @@ console.log(
   ),
 );
 await page.setOfflineMode(false);
-await new Promise((r) => setTimeout(r, 1800));
+await new Promise((r) => setTimeout(r, 2000));
 const pages = await fetch("http://localhost:3210/api/pages", {
   headers: { cookie },
 });
 const data = await pages.json();
-const created = data.pages.find((page) => page.title === "空白页面");
+const created = data.pages.find((p) => p.title === "空白页面");
 console.log("created", Boolean(created));
 if (created) {
   await fetch(`http://localhost:3210/api/pages/${created.id}`, {
