@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; icon?: ReactNode };
 
 export function Select({
   value,
@@ -33,7 +33,12 @@ export function Select({
         )}
         style={{ minWidth: width }}
       >
-        <span className="truncate">{current?.label ?? value}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{current?.label ?? value}</span>
+          {current?.icon && (
+            <span className="shrink-0 text-accent">{current.icon}</span>
+          )}
+        </span>
         <ChevronDown size={13} className="shrink-0 text-faint" />
       </button>
 
@@ -64,6 +69,9 @@ export function Select({
                   )}
                 />
                 <span className="whitespace-nowrap">{option.label}</span>
+                {option.icon && (
+                  <span className="ml-auto pl-3 text-accent">{option.icon}</span>
+                )}
               </button>
             ))}
           </div>

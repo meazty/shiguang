@@ -66,6 +66,9 @@ const ACCENT_LABELS: Record<string, string> = {
   fuchsia: "洋红",
   orange: "橘橙",
   signature: "松烟",
+  celadon: "青瓷",
+  plum: "烟紫",
+  bronze: "茶金",
 };
 
 const RADIUS_OPTIONS = [
@@ -478,6 +481,18 @@ export function SettingsDialog({
                         ["teal", "#0d9b8e"],
                         ["fuchsia", "#cf3fa8"],
                         ["orange", "#e7821b"],
+                        [
+                          "celadon",
+                          "linear-gradient(135deg, #4f7f72 0%, #8fb3a5 100%)",
+                        ],
+                        [
+                          "plum",
+                          "linear-gradient(135deg, #7d4f6d 0%, #b583a0 100%)",
+                        ],
+                        [
+                          "bronze",
+                          "linear-gradient(135deg, #8a6a3f 0%, #c0a273 100%)",
+                        ],
                       ].map(([value, color]) => (
                         <button
                           key={value}
@@ -500,15 +515,31 @@ export function SettingsDialog({
                       ))}
                     </div>
                   </Row>
+                  <Row label="强调质感" desc="纯色、渐变或半透明玻璃">
+                    <Select
+                      value={settings.accentFinish}
+                      width={132}
+                      options={[
+                        { value: "solid", label: "纯色" },
+                        { value: "gradient", label: "渐变" },
+                        { value: "glass", label: "玻璃" },
+                      ]}
+                      onChange={(value) =>
+                        update({
+                          accentFinish: value as Settings["accentFinish"],
+                        })
+                      }
+                    />
+                  </Row>
                   <Row label="纸面" desc="整体背景的冷暖气质">
                     <Select
                       value={settings.paper}
                       width={132}
                       options={[
-                        { value: "rice", label: "宣纸 · 主打" },
-                        { value: "dawn", label: "晨雾 · 主打" },
-                        { value: "cedar", label: "雪松 · 主打" },
-                        { value: "dusk", label: "暮山 · 主打" },
+                        { value: "rice", label: "宣纸", icon: <Sparkles size={12} /> },
+                        { value: "dawn", label: "晨雾", icon: <Sparkles size={12} /> },
+                        { value: "cedar", label: "雪松", icon: <Sparkles size={12} /> },
+                        { value: "dusk", label: "暮山", icon: <Sparkles size={12} /> },
                         { value: "default", label: "纸白" },
                         { value: "warm", label: "米白" },
                         { value: "cool", label: "雾灰" },

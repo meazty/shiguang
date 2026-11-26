@@ -14,7 +14,11 @@ export type Accent =
   | "teal"
   | "fuchsia"
   | "orange"
-  | "signature";
+  | "signature"
+  | "celadon"
+  | "plum"
+  | "bronze";
+export type AccentFinish = "solid" | "gradient" | "glass";
 export type PaperTone =
   | "default"
   | "warm"
@@ -40,6 +44,7 @@ export type NumberFormat = "grouped" | "plain";
 export type Settings = {
   theme: ThemeMode;
   accent: Accent;
+  accentFinish: AccentFinish;
   paper: PaperTone;
   contrast: boolean;
   fontSize: FontSize;
@@ -78,6 +83,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "signature",
+  accentFinish: "gradient",
   paper: "rice",
   contrast: false,
   fontSize: "medium",
@@ -154,6 +160,7 @@ export function applySettings(settings: Settings): void {
   const root = document.documentElement;
   root.classList.toggle("dark", isDark(settings.theme));
   root.dataset.accent = settings.accent;
+  root.dataset.accentFinish = settings.accentFinish;
   root.dataset.paper = settings.paper;
   root.dataset.fontSize = settings.fontSize;
   root.dataset.pageWidth = settings.pageWidth;
