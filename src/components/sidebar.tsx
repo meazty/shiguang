@@ -727,7 +727,7 @@ function SidebarComponent({
       className="flex h-full w-full shrink-0 flex-col border-r border-line bg-surface"
       style={width ? { width } : undefined}
     >
-                  <div className="relative px-2 pb-1 pt-2">
+                  <div className="relative px-1.5 pb-1 pt-1.5">
         <div className="flex items-center gap-1">
           <button
             type="button"
