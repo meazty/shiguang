@@ -93,20 +93,35 @@ import {
 } from "@/components/page/pickers";
 import type { Backlink, Page } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
+import {
+  canQueueOffline,
+  fileToDataUrl,
+  flushOfflineAssets,
+  notifyOfflineAssetQueued,
+  queueOfflineAsset,
+} from "@/lib/offline-assets";
 
 
 /** Upload an image next to the database and return the URL to embed. */
 async function uploadImage(file: File): Promise<string> {
-  const body = new FormData();
-  body.append("file", file);
-  const response = await fetch("/api/upload", { method: "POST", body });
-  const payload = (await response.json().catch(() => null)) as
-    | { url?: string; error?: string }
-    | null;
-  if (!response.ok || !payload?.url) {
-    throw new Error(payload?.error ?? "图片上传失败");
+  try {
+    const body = new FormData();
+    body.append("file", file);
+    const response = await fetch("/api/upload", { method: "POST", body });
+    const payload = (await response.json().catch(() => null)) as
+      | { url?: string; error?: string }
+      | null;
+    if (!response.ok || !payload?.url) {
+      throw new Error(payload?.error ?? "图片上传失败");
+    }
+    return payload.url;
+  } catch (error) {
+    if (!canQueueOffline(file)) throw error;
+    const dataUrl = await fileToDataUrl(file);
+    await queueOfflineAsset(dataUrl, file.name, file.type);
+    notifyOfflineAssetQueued();
+    return dataUrl;
   }
-  return payload.url;
 }
 
 function plainText(block: { content: unknown }): string {
@@ -287,6 +302,9 @@ export function PageView({ data }: { data: PageViewData }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const [lockOpen, setLockOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [offlineAssetNotice, setOfflineAssetNotice] = useState<string | null>(
+    null,
+  );
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -685,6 +703,41 @@ export function PageView({ data }: { data: PageViewData }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [focusMode]);
+
+  useEffect(() => {
+    const queued = () => {
+      setOfflineAssetNotice("已离线保存，联网后自动上传");
+      window.setTimeout(() => setOfflineAssetNotice(null), 2600);
+    };
+    const replaced = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ from?: string; to?: string }>
+      ).detail;
+      if (!detail?.from || !detail.to) return;
+      editor.forEachBlock((block) => {
+        const props = block.props as { url?: string };
+        if (props.url === detail.from) {
+          editor.updateBlock(block.id, {
+            props: { ...props, url: detail.to } as never,
+          });
+        }
+        return true;
+      });
+      setOfflineAssetNotice("离线图片已上传");
+      window.setTimeout(() => setOfflineAssetNotice(null), 2200);
+      void saveDoc();
+    };
+    const sync = () => void flushOfflineAssets();
+    window.addEventListener("shiguang:offline-asset-queued", queued);
+    window.addEventListener("shiguang:offline-asset-replaced", replaced);
+    window.addEventListener("online", sync);
+    sync();
+    return () => {
+      window.removeEventListener("shiguang:offline-asset-queued", queued);
+      window.removeEventListener("shiguang:offline-asset-replaced", replaced);
+      window.removeEventListener("online", sync);
+    };
+  }, [editor, saveDoc]);
 
   useEditorChange(() => {
     setStats(documentStats(editor.document));
@@ -1133,6 +1186,11 @@ export function PageView({ data }: { data: PageViewData }) {
           <Fullscreen size={14} />
           退出专注
         </button>
+      )}
+      {offlineAssetNotice && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-3 py-2 text-[11.5px] text-muted shadow-[0_6px_24px_rgba(15,15,15,0.12)]">
+          {offlineAssetNotice}
+        </div>
       )}
       <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 px-2 backdrop-blur-md md:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
