@@ -89,7 +89,7 @@ export function AppIdentitySettings() {
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-[11.5px] text-faint">简介</span>
-            <input
+            <textarea
               value={identity.description}
               onChange={(event) =>
                 setIdentity((prev) => ({
@@ -97,8 +97,9 @@ export function AppIdentitySettings() {
                   description: event.target.value,
                 }))
               }
+              rows={3}
               placeholder="一句话介绍这个笔记本"
-              className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint"
+              className="lm-field w-full resize-none px-2.5 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-faint"
             />
           </label>
         </div>
