@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
 import { QuickCapture } from "@/components/quick-capture";
+import { AppBackground } from "@/components/app-background";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -98,6 +99,7 @@ export function AppShell({
   return (
     <ConfirmProvider>
       <div className="app-root relative flex h-dvh overflow-hidden bg-canvas">
+      <AppBackground />
       <div
         className="sidebar-shell relative hidden shrink-0 overflow-hidden md:flex"
         aria-hidden={sidebarHidden}

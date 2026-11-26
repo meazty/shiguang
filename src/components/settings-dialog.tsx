@@ -156,6 +156,8 @@ export function SettingsDialog({
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [copied, setCopied] = useState(false);
   const [trash, setTrash] = useState<Page[] | null>(null);
+  const [bgUploading, setBgUploading] = useState(false);
+  const [bgError, setBgError] = useState<string | null>(null);
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
@@ -223,6 +225,28 @@ export function SettingsDialog({
       method: "DELETE",
     });
     void loadShares();
+  }
+
+  async function uploadBackground(file: File) {
+    setBgUploading(true);
+    setBgError(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const data = (await response.json()) as { url?: string; error?: string };
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "上传失败");
+      }
+      update({
+        backgroundUrl: data.url,
+        backgroundType: file.type.startsWith("video/") ? "video" : "image",
+      });
+    } catch (cause) {
+      setBgError((cause as Error).message);
+    } finally {
+      setBgUploading(false);
+    }
   }
 
   async function loadTrash() {
@@ -465,6 +489,159 @@ export function SettingsDialog({
                       }
                     />
                   </Row>
+                  <Row label="背景" desc="图片、视频或渐变，作为整个应用的底图">
+                    <Select
+                      value={settings.backgroundType}
+                      width={132}
+                      options={[
+                        { value: "none", label: "无" },
+                        { value: "image", label: "背景图片" },
+                        { value: "video", label: "背景视频" },
+                        { value: "gradient", label: "渐变" },
+                      ]}
+                      onChange={(value) =>
+                        update({
+                          backgroundType: value as Settings["backgroundType"],
+                        })
+                      }
+                    />
+                  </Row>
+                  {settings.backgroundType !== "none" &&
+                    (settings.backgroundType === "image" ||
+                      settings.backgroundType === "video") && (
+                      <Row
+                        label="背景文件"
+                        desc="上传图片或视频，也可以填写已有文件地址"
+                      >
+                        <div className="flex w-[320px] flex-col gap-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              value={settings.backgroundUrl}
+                              onChange={(event) =>
+                                update({ backgroundUrl: event.target.value })
+                              }
+                              placeholder="https://… 或 /api/files/…"
+                              className="lm-field h-8 min-w-0 flex-1 px-2 text-[12px] outline-none placeholder:text-faint"
+                            />
+                            <label className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink">
+                              <Upload size={12} />
+                              {bgUploading ? "上传中…" : "上传"}
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                className="hidden"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  event.target.value = "";
+                                  if (file) void uploadBackground(file);
+                                }}
+                              />
+                            </label>
+                            {settings.backgroundUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  update({ backgroundUrl: "" })
+                                }
+                                aria-label="清除背景文件"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] text-faint transition-colors hover:bg-hover hover:text-ink"
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </div>
+                          {bgError && (
+                            <span className="text-[11px] text-danger">
+                              {bgError}
+                            </span>
+                          )}
+                        </div>
+                      </Row>
+                    )}
+                  {settings.backgroundType === "gradient" && (
+                    <Row label="渐变" desc="起止颜色与方向">
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={settings.backgroundFrom}
+                          onChange={(event) =>
+                            update({ backgroundFrom: event.target.value })
+                          }
+                          title="起始颜色"
+                          className="h-8 w-9 cursor-pointer rounded-[var(--lm-radius-control)] border border-line bg-transparent p-0.5"
+                        />
+                        <span className="text-[11px] text-faint">至</span>
+                        <input
+                          type="color"
+                          value={settings.backgroundTo}
+                          onChange={(event) =>
+                            update({ backgroundTo: event.target.value })
+                          }
+                          title="结束颜色"
+                          className="h-8 w-9 cursor-pointer rounded-[var(--lm-radius-control)] border border-line bg-transparent p-0.5"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={360}
+                          value={settings.backgroundAngle}
+                          onChange={(event) =>
+                            update({
+                              backgroundAngle: Math.max(
+                                0,
+                                Math.min(360, Number(event.target.value) || 0),
+                              ),
+                            })
+                          }
+                          className="lm-field h-8 w-16 px-2 text-[12px] outline-none"
+                          aria-label="渐变角度"
+                        />
+                        <span className="text-[11px] text-faint">°</span>
+                      </div>
+                    </Row>
+                  )}
+                  {settings.backgroundType !== "none" && (
+                    <>
+                      <Row label="背景透明度" desc="数值越低越接近纸面底色">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={settings.backgroundOpacity}
+                            onChange={(event) =>
+                              update({
+                                backgroundOpacity: Number(event.target.value),
+                              })
+                            }
+                            className="lm-range w-[160px]"
+                          />
+                          <span className="w-9 text-right text-[11px] tabular-nums text-faint">
+                            {settings.backgroundOpacity}%
+                          </span>
+                        </div>
+                      </Row>
+                      <Row label="背景模糊" desc="柔化照片或视频的细节">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="range"
+                            min={0}
+                            max={30}
+                            value={settings.backgroundBlur}
+                            onChange={(event) =>
+                              update({
+                                backgroundBlur: Number(event.target.value),
+                              })
+                            }
+                            className="lm-range w-[160px]"
+                          />
+                          <span className="w-9 text-right text-[11px] tabular-nums text-faint">
+                            {settings.backgroundBlur}px
+                          </span>
+                        </div>
+                      </Row>
+                    </>
+                  )}
                   <Row label="强调色" desc="按钮、链接与选中态使用的颜色">
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {[

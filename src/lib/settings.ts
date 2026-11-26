@@ -19,6 +19,7 @@ export type Accent =
   | "plum"
   | "bronze";
 export type AccentFinish = "solid" | "gradient" | "glass";
+export type BackgroundType = "none" | "image" | "video" | "gradient";
 export type PaperTone =
   | "default"
   | "warm"
@@ -45,6 +46,13 @@ export type Settings = {
   theme: ThemeMode;
   accent: Accent;
   accentFinish: AccentFinish;
+  backgroundType: BackgroundType;
+  backgroundUrl: string;
+  backgroundFrom: string;
+  backgroundTo: string;
+  backgroundAngle: number;
+  backgroundOpacity: number;
+  backgroundBlur: number;
   paper: PaperTone;
   contrast: boolean;
   fontSize: FontSize;
@@ -84,6 +92,13 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "signature",
   accentFinish: "gradient",
+  backgroundType: "none",
+  backgroundUrl: "",
+  backgroundFrom: "#dbeafe",
+  backgroundTo: "#fbcfe8",
+  backgroundAngle: 135,
+  backgroundOpacity: 32,
+  backgroundBlur: 0,
   paper: "rice",
   contrast: false,
   fontSize: "medium",
@@ -161,6 +176,8 @@ export function applySettings(settings: Settings): void {
   root.classList.toggle("dark", isDark(settings.theme));
   root.dataset.accent = settings.accent;
   root.dataset.accentFinish = settings.accentFinish;
+  root.dataset.customBg =
+    settings.backgroundType === "none" ? "0" : "1";
   root.dataset.paper = settings.paper;
   root.dataset.fontSize = settings.fontSize;
   root.dataset.pageWidth = settings.pageWidth;
