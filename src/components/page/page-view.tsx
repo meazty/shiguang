@@ -24,6 +24,7 @@ import { schema } from "@/components/editor/schema";
 import { codeHighlightExtension, repaintCodeHighlight } from "@/components/editor/code-highlight";
 import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
+import { HtmlImportDialog } from "@/components/editor/html-dialog";
 import { ImageTools } from "@/components/editor/image-tools";
 import { TableTools } from "@/components/editor/table-tools";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
@@ -40,6 +41,7 @@ import {
   Clock,
   ClockCounterClockwise,
   Columns as ColumnsIcon,
+  Code,
   Copy,
   DotsThree,
   Download,
@@ -372,6 +374,8 @@ export function PageView({ data }: { data: PageViewData }) {
     null,
   );
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
+  const [htmlEmbedId, setHtmlEmbedId] = useState<string | null>(null);
+  const [htmlDialogOpen, setHtmlDialogOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -1710,6 +1714,7 @@ export function PageView({ data }: { data: PageViewData }) {
               getItems={async (query) => {
                 const insertReplacingCursor = (spec: {
                   type: string;
+                  props?: Record<string, unknown>;
                   children?: unknown[];
                 }) => {
                   const current = editor.getTextCursorPosition().block;
@@ -1790,6 +1795,21 @@ export function PageView({ data }: { data: PageViewData }) {
                   icon: <ImageIcon size={16} />,
                   onItemClick: () => setImagePickerOpen(true),
                 };
+                const htmlItem = {
+                  title: "HTML",
+                  subtext: "插入 HTML 片段或导入页面",
+                  aliases: ["html", "embed", "片段", "网页", "导入"],
+                  group: "插入",
+                  icon: <Code size={16} />,
+                  onItemClick: () => {
+                    const created = insertReplacingCursor({
+                      type: "htmlEmbed",
+                      props: { html: "" },
+                    });
+                    setHtmlEmbedId(created.id);
+                    setHtmlDialogOpen(true);
+                  },
+                };
                 const startAI = (kind: AIActionKind, label: string) => {
                   setAISelectedText(editor.getSelectedText());
                   setAIBlockId(editor.getTextCursorPosition().block.id);
@@ -1856,6 +1876,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   columnsItem,
                   ...otherDefaults,
                   imageItem,
+                  htmlItem,
                   ...mediaDefaults,
                   ...aiItems,
                 ];
@@ -2041,6 +2062,31 @@ export function PageView({ data }: { data: PageViewData }) {
         onSelect={(url) => {
           setImagePickerOpen(false);
           insertImageUrl(url);
+        }}
+      />
+      <HtmlImportDialog
+        open={htmlDialogOpen}
+        onClose={() => setHtmlDialogOpen(false)}
+        onSnippet={(html) => {
+          if (htmlEmbedId) {
+            editor.updateBlock(htmlEmbedId, { props: { html } });
+          }
+          setHtmlEmbedId(null);
+        }}
+        onImport={(html) => {
+          if (htmlEmbedId) {
+            try {
+              const blocks = editor.tryParseHTMLToBlocks(html);
+              if (blocks.length > 0) {
+                editor.replaceBlocks([htmlEmbedId], blocks);
+              } else {
+                editor.updateBlock(htmlEmbedId, { props: { html } });
+              }
+            } catch {
+              editor.updateBlock(htmlEmbedId, { props: { html } });
+            }
+          }
+          setHtmlEmbedId(null);
         }}
       />
       <CoverPicker
