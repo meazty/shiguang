@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { getDb, newId, nowIso } from "./db";
 import { sessionIdFromToken, verifySession } from "./auth";
+import { createWorkspace } from "./workspaces";
+import { addMember } from "./members";
 
 export type Account = {
   id: string;
@@ -122,10 +124,7 @@ export function ensureOwnerAccount(): Account {
   return getAccount(id)!;
 }
 
-export function accountForRequest(request: Request): Account | null {
-  const token = request.headers
-    .get("cookie")
-    ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1];
+export function accountForToken(token: string | undefined): Account | null {
   if (!token || !verifySession(token)) return null;
   const id = sessionIdFromToken(token);
   if (!id) return null;
@@ -134,4 +133,12 @@ export function accountForRequest(request: Request): Account | null {
     .get(id) as { account_id?: string | null } | undefined;
   if (row?.account_id) return getAccount(row.account_id);
   return ensureOwnerAccount();
+}
+
+export function accountForRequest(request: Request): Account | null {
+  return accountForToken(
+    request.headers
+      .get("cookie")
+      ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1],
+  );
 }

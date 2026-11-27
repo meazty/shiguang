@@ -1,0 +1,58 @@
+import { getDb } from "./db";
+import type { Account } from "./accounts";
+import { addMember } from "./members";
+import { listPages } from "./pages";
+import type { Page } from "./types";
+import { createWorkspace, listWorkspaces, type Workspace } from "./workspaces";
+
+export function accessibleWorkspaceIds(account: Account): string[] {
+  if (account.role === "owner") return listWorkspaces().map((item) => item.id);
+  const rows = getDb()
+    .prepare(
+      "SELECT workspace_id FROM workspace_members WHERE account_id = ?",
+    )
+    .all(account.id) as Array<{ workspace_id: string }>;
+  return rows.map((row) => row.workspace_id);
+}
+
+export function ensurePersonalWorkspace(account: Account): string {
+  const ids = accessibleWorkspaceIds(account);
+  if (ids.length > 0) return ids[0];
+  const workspace = createWorkspace({ name: `${account.displayName || account.username} 的空间` });
+  addMember(workspace.id, {
+    name: account.displayName || account.username,
+    role: "manager",
+    accountId: account.id,
+  });
+  return workspace.id;
+}
+
+export function accessibleWorkspaces(account: Account): Workspace[] {
+  const ids = new Set(accessibleWorkspaceIds(account));
+  if (ids.size === 0) {
+    ensurePersonalWorkspace(account);
+    return listWorkspaces().filter((item) =>
+      accessibleWorkspaceIds(account).includes(item.id),
+    );
+  }
+  return listWorkspaces().filter((item) => ids.has(item.id));
+}
+
+export function visiblePages(account: Account): Page[] {
+  if (account.role === "owner") return listPages();
+  const ids = new Set(accessibleWorkspaceIds(account));
+  if (ids.size === 0) {
+    ensurePersonalWorkspace(account);
+    return [];
+  }
+  return listPages().filter(
+    (page) => page.workspaceId && ids.has(page.workspaceId),
+  );
+}
+
+export function defaultWorkspaceFor(account: Account): Workspace {
+  const workspace = accessibleWorkspaces(account)[0];
+  if (workspace) return workspace;
+  const id = ensurePersonalWorkspace(account);
+  return listWorkspaces().find((item) => item.id === id)!;
+}

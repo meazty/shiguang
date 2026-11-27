@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDoc, searchPages } from "@/lib/pages";
+import { accountForRequest } from "@/lib/accounts";
+import { accessibleWorkspaceIds } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,13 @@ export async function GET(request: Request) {
   const has = url.searchParams.get("has")?.trim() ?? "";
 
   let pages = searchPages(query || (tag || before || after || has ? "" : query), 120);
+  const account = accountForRequest(request);
+  if (account && account.role !== "owner") {
+    const ids = new Set(accessibleWorkspaceIds(account));
+    pages = pages.filter(
+      (page) => page.workspaceId && ids.has(page.workspaceId),
+    );
+  }
 
   if (tag) {
     pages = pages.filter((page) => page.tags.includes(tag));
