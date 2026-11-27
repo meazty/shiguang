@@ -2000,3 +2000,11 @@
 - 缩略图路由改用 `readStorageConfigAsync(account?.id)`。
 - 缩略图缓存 hash 使用当前账号图库配置；普通账号 key 前缀校验保留。
 - 仍待：运行时数据库切换与安装向导。
+## 第一百六十阶段：数据库运行时健康检查
+
+### [x] 280. 数据库状态接口实测 PostgreSQL
+
+- `/api/database/status` 增加 `health`：SQLite 检查 accounts/pages 表；PostgreSQL 执行连接探测与 accounts/pages/page_search 检查。
+- 使用 `SHIGUANG_DB_PROVIDER=postgres` + `DATABASE_URL` 启动测试实例。
+- 实测 PostgreSQL 健康检查返回 ok=true，accounts/pages/page_search 均存在。
+- 运行时仍标记 sqlite，未切换，避免半迁移。
