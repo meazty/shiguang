@@ -3449,3 +3449,18 @@ html[data-accent-material="glass"] .lm-btn-accent {
     0 10px 24px color-mix(in srgb, var(--lm-accent) 14%, transparent) !important;
   backdrop-filter: blur(16px) saturate(1.35);
 }
+/* Disabled accent/secondary actions keep the neutral foreground language. */
+.lm-btn-accent:disabled,
+.lm-btn-accent[aria-disabled="true"] {
+  background: var(--lm-bg-hover) !important;
+  background-image: none !important;
+  color: var(--lm-fg-faint) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.lm-btn-secondary:disabled {
+  background: var(--lm-bg-subtle);
+  color: var(--lm-fg-faint);
+  border-color: var(--lm-border);
+}
