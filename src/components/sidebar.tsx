@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
 import {
   Archive,
@@ -87,6 +87,7 @@ function SidebarComponent({
   onHide?: () => void;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -1017,7 +1018,7 @@ function SidebarComponent({
             href="/daily"
             icon={<CalendarDots size={18} />}
             label="今日笔记"
-            active={pathname === "/daily"}
+            active={pathname === "/daily" || pathname.startsWith("/daily/") || searchParams.get("from") === "daily"}
             onNavigate={onNavigate}
           />
         )}

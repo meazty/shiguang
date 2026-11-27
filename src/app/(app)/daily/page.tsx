@@ -15,5 +15,5 @@ export default async function DailyPage({
       ? params.date
       : todayKey();
   const page = getOrCreateDaily(date);
-  redirect(`/p/${page.id}`);
+  redirect(`/p/${page.id}?from=daily`);
 }
