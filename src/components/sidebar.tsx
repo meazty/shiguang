@@ -757,7 +757,7 @@ function SidebarComponent({
           className={cn(
             "sidebar-row group relative flex h-[28px] items-center gap-0.5 rounded-[var(--lm-radius-control)] pr-1 text-[14px] transition-colors",
             active
-              ? "bg-active font-medium text-ink"
+              ? "bg-accent-soft font-medium text-accent"
               : "text-muted hover:bg-hover hover:text-ink",
             dragIds.includes(node.id) && "is-dragging",
             dropMode === "before" && "drop-before",
@@ -1062,7 +1062,7 @@ function SidebarComponent({
               className={cn(
                 "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
                 pathname === `/p/${page.id}`
-                  ? "bg-active font-medium text-ink"
+                  ? "bg-accent-soft font-medium text-accent"
                   : "text-muted hover:bg-hover hover:text-ink",
               )}
             >
