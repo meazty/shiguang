@@ -136,10 +136,16 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = "lumen-settings";
 
+function storageKey(): string {
+  if (typeof window === "undefined") return KEY;
+  const accountId = window.localStorage.getItem("shiguang:account-id");
+  return accountId ? `${KEY}:${accountId}` : KEY;
+}
+
 export function loadSettings(): Settings {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(storageKey());
     if (!raw) {
       const legacy = window.localStorage.getItem("lumen-theme");
       if (legacy === "dark" || legacy === "light") {
@@ -195,7 +201,7 @@ export function applySettings(settings: Settings): void {
   root.dataset.showBrand = settings.showBrand ? "1" : "0";
   root.dataset.codeHighlight = settings.codeHighlight ? "1" : "0";
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(settings));
+    window.localStorage.setItem(storageKey(), JSON.stringify(settings));
     window.localStorage.setItem(
       "lumen-theme",
       isDark(settings.theme) ? "dark" : "light",

@@ -14,7 +14,7 @@ import {
   verifyKey,
   verifySession,
 } from "@/lib/auth";
-import { ensureOwnerAccount, verifyAccount } from "@/lib/accounts";
+import { ensureOwnerAccount, getAccount, verifyAccount } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     accountId = ensureOwnerAccount().id;
   }
   clearAuthFailures(ip);
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true, account: accountId ? getAccount(accountId) : null });
   response.cookies.set(
     AUTH_COOKIE,
     issueSession({

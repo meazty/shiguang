@@ -38,8 +38,14 @@ function LoginForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(accountMode ? { username, password } : { key }),
       });
-      const data = await response.json();
+      const data = (await response.json()) as {
+        error?: string;
+        account?: { id?: string };
+      };
       if (!response.ok) throw new Error(data.error ?? "登录失败");
+      if (data.account?.id) {
+        window.localStorage.setItem("shiguang:account-id", data.account.id);
+      }
       router.replace(params.get("next") || "/");
     } catch (cause) {
       setError((cause as Error).message);
