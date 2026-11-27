@@ -2165,3 +2165,11 @@
 - `asyncSearchPages` 改为使用 `databaseUrl()` 判断 PostgreSQL，不再依赖环境变量。
 - 实测配置文件切到 PostgreSQL 后搜索命中 1 条「PG 安装页」。
 - 已恢复 SQLite 配置，服务继续运行 SQLite。
+## 第一百七十九阶段：PostgreSQL 支持范围定稿
+
+### [x] 300. 明确不做 PG 页面同步
+
+- PostgreSQL 页面同步暂不实现，避免无 S3 测试环境下的未验证同步。
+- API 在 PG 模式返回 501；设置页显示明确说明。
+- PostgreSQL 已有 JSON 备份导出/恢复作为数据迁移与保护手段。
+- A6 标记完成，范围排除页面同步。

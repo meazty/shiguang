@@ -114,3 +114,20 @@ PostgreSQL：
 - 本机没有可用 PostgreSQL 实例；
 - 因此 A6 目前只完成 schema、迁移说明、SQLite 适配器与两个业务模块接入；
 - 真实 PostgreSQL 适配器与迁移测试尚未执行。
+## 当前支持范围（2026-11-27）
+
+已支持：
+
+- 安装时选择 SQLite / PostgreSQL；
+- 登录、账号、会话、工作空间、成员；
+- 页面、文档、搜索、评论、版本、分享、页面锁；
+- 通知、标签、任务、回顾、AI 配置与调用；
+- PostgreSQL JSON 备份导出/恢复（管理员）。
+
+暂不支持：
+
+- PostgreSQL 页面级 S3 同步（API 返回 501，设置页明确提示）；
+- 从 SQLite 自动迁移到 PostgreSQL；
+- PostgreSQL 附件同步。
+
+页面同步继续只在 SQLite 模式提供；如果以后要做，需要单独迁移同步状态、冲突处理与附件映射。
