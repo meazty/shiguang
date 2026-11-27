@@ -264,7 +264,7 @@ export function AccentPicker({
         className="rounded-xl border border-line p-3"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--lm-accent) 22%, transparent), transparent 42%), radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--lm-accent) 14%, transparent), transparent 46%), linear-gradient(120deg, var(--lm-bg-subtle), var(--lm-bg))",
+            "radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--lm-accent) 30%, transparent), transparent 46%), radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--lm-accent) 24%, transparent), transparent 52%), linear-gradient(120deg, var(--lm-bg-subtle), var(--lm-bg))",
         }}
       >
         <div className="flex items-center justify-between gap-3">
