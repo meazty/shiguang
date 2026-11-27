@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { getDb, newId, nowIso } from "./db";
-import { sessionIdFromToken, verifySession, verifySessionAsync } from "./auth";
+import { readAuthAsync, sessionIdFromToken, verifySession, verifySessionAsync } from "./auth";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { createWorkspace } from "./workspaces";
 import { addMember } from "./members";
@@ -204,11 +204,13 @@ export async function accountForTokenAsync(
 export async function accountForRequestAsync(
   request: Request,
 ): Promise<Account | null> {
-  return accountForTokenAsync(
-    request.headers
-      .get("cookie")
-      ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1],
-  );
+  const token = request.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1];
+  const account = await accountForTokenAsync(token);
+  if (account) return account;
+  const config = await readAuthAsync();
+  return config.enabled ? null : ensureOwnerAccountAsync();
 }
 export async function verifyAccountAsync(
   username: string,

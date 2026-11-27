@@ -35,19 +35,19 @@ export function writeInstallConfig(config: InstallConfig): void {
 }
 
 export function databaseUrl(): string | null {
-  return process.env.DATABASE_URL ?? readInstallConfig().databaseUrl ?? null;
+  return process.env["DATABASE_URL"] ?? readInstallConfig().databaseUrl ?? null;
 }
 
 export function postgresRuntimeEnabled(): boolean {
   return (
-    process.env.SHIGUANG_PG_ENABLE === "1" ||
+    process.env["SHIGUANG_PG_ENABLE"] === "1" ||
     readInstallConfig().pgEnabled === true
   );
 }
 
 export function databaseProvider(): DatabaseProvider {
   const configured =
-    process.env.SHIGUANG_DB_PROVIDER ?? readInstallConfig().provider;
+    process.env["SHIGUANG_DB_PROVIDER"] ?? readInstallConfig().provider;
   return configured === "postgres" ? "postgres" : "sqlite";
 }
 

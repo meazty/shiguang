@@ -21,9 +21,7 @@ export function getDbAdapter(): DbAdapter {
 export function getAsyncDbAdapter(): AsyncDbAdapter {
   if (!asyncAdapter) {
     asyncAdapter =
-      process.env.SHIGUANG_PG_ENABLE === "1" &&
-      process.env.SHIGUANG_DB_PROVIDER === "postgres" &&
-      process.env.DATABASE_URL
+      postgresRuntimeEnabled() && databaseProvider() === "postgres"
         ? createPostgresAdapter(getPostgresPool())
         : createAsyncSqliteAdapter();
   }
