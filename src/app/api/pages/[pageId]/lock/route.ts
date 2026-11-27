@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getPage } from "@/lib/pages";
+import { asyncGetPage } from "@/lib/pages-async";
 import {
-  clearPageLock,
-  issuePageUnlock,
+  clearPageLockAsync,
+  issuePageUnlockAsync,
   pageUnlockCookieName,
   pageUnlockMaxAge,
-  setPageLock,
-  verifyPagePassword,
-  verifyRecoveryCode,
+  setPageLockAsync,
+  verifyPagePasswordAsync,
+  verifyRecoveryCodeAsync,
 } from "@/lib/page-lock";
 import { denyWriteAsync } from "@/lib/permissions";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request, { params }: Params) {
   const { pageId } = await params;
   const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
-  const page = getPage(pageId);
+  const page = await asyncGetPage(pageId);
   if (!page) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
@@ -49,8 +49,8 @@ export async function POST(request: Request, { params }: Params) {
     if (password.length < 4) {
       return NextResponse.json({ error: "密码至少 4 位" }, { status: 400 });
     }
-    const recoveryCode = setPageLock(pageId, password, body.hint ?? null);
-    store.set(name, issuePageUnlock(pageId), cookieOptions);
+    const recoveryCode = await setPageLockAsync(pageId, password, body.hint ?? null);
+    store.set(name, await issuePageUnlockAsync(pageId), cookieOptions);
     return NextResponse.json({ ok: true, locked: true, recoveryCode });
   }
 
@@ -58,27 +58,27 @@ export async function POST(request: Request, { params }: Params) {
     if (!page.locked) {
       return NextResponse.json({ ok: true, locked: false });
     }
-    if (!verifyPagePassword(pageId, password)) {
+    if (!await verifyPagePasswordAsync(pageId, password)) {
       return NextResponse.json({ error: "密码不正确" }, { status: 401 });
     }
-    store.set(name, issuePageUnlock(pageId), cookieOptions);
+    store.set(name, await issuePageUnlockAsync(pageId), cookieOptions);
     return NextResponse.json({ ok: true, locked: true });
   }
 
   if (action === "recover") {
-    if (!verifyRecoveryCode(pageId, body.code ?? "")) {
+    if (!await verifyRecoveryCodeAsync(pageId, body.code ?? "")) {
       return NextResponse.json({ error: "恢复码不正确" }, { status: 401 });
     }
-    clearPageLock(pageId);
+    await clearPageLockAsync(pageId);
     store.set(name, "", { ...cookieOptions, maxAge: 0 });
     return NextResponse.json({ ok: true, locked: false });
   }
 
   if (action === "remove") {
-    if (page.locked && !verifyPagePassword(pageId, password)) {
+    if (page.locked && !await verifyPagePasswordAsync(pageId, password)) {
       return NextResponse.json({ error: "密码不正确" }, { status: 401 });
     }
-    clearPageLock(pageId);
+    await clearPageLockAsync(pageId);
     store.set(name, "", { ...cookieOptions, maxAge: 0 });
     return NextResponse.json({ ok: true, locked: false });
   }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asyncRestoreVersion } from "@/lib/pages-async";
-import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
+import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function POST(request: Request, { params }: Params) {
   const { pageId, versionId } = await params;
   const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
-  if (isPageLocked(pageId) && !(await hasPageUnlock(pageId))) {
+  if (await isPageLockedAsync(pageId) && !(await hasPageUnlock(pageId))) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
   const doc = await asyncRestoreVersion(pageId, versionId);

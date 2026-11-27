@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { listComments } from "@/lib/pages";
 import { asyncAddComment } from "@/lib/comments-async";
-import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
+import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyCommentAsync, denyPageReadAsync } from "@/lib/permissions";
 import { asyncListComments } from "@/lib/comments-async";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ pageId: string }> };
 
 async function locked(pageId: string): Promise<boolean> {
-  return isPageLocked(pageId) && !(await hasPageUnlock(pageId));
+  return await isPageLockedAsync(pageId) && !(await hasPageUnlock(pageId));
 }
 
 export async function GET(request: Request, { params }: Params) {

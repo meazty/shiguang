@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asyncGetVersionDoc } from "@/lib/pages-async";
-import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
+import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyPageReadAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: Params) {
   const { pageId, versionId } = await params;
   const denied = await denyPageReadAsync(request, pageId);
   if (denied) return denied;
-  if (isPageLocked(pageId) && !(await hasPageUnlock(pageId))) {
+  if (await isPageLockedAsync(pageId) && !(await hasPageUnlock(pageId))) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
   const version = await asyncGetVersionDoc(versionId);

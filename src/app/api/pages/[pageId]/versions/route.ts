@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asyncCreateVersion, asyncGetDoc, asyncListVersions } from "@/lib/pages-async";
-import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
+import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ pageId: string }> };
 
 async function locked(pageId: string): Promise<boolean> {
-  return isPageLocked(pageId) && !(await hasPageUnlock(pageId));
+  return await isPageLockedAsync(pageId) && !(await hasPageUnlock(pageId));
 }
 
 export async function GET(request: Request, { params }: Params) {

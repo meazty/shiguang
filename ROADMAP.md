@@ -2129,3 +2129,11 @@
 - 版本、分享、复制接口改为异步。
 - 实测：版本 1 个、分享 token 创建成功、复制页面成功且继承工作空间。
 - 仍待：页面锁、运行时切换。
+## 第一百七十五阶段：A6 页面锁异步化
+
+### [x] 295. 页面锁读写异步
+
+- 新增 `isPageLockedAsync`、`setPageLockAsync`、`verifyPagePasswordAsync`、`verifyRecoveryCodeAsync`、`clearPageLockAsync`、`issuePageUnlockAsync`、`verifyPageUnlockAsync`。
+- 页面路由、文档、评论、版本、锁接口全部改用异步锁检查。
+- 实测锁定 200、锁定后读取文档 423、解锁 200。
+- 仍待：解锁 Cookie 后续请求回归、运行时切换。

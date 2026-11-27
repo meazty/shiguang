@@ -11,7 +11,7 @@ import {
 import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
 import {
   pageUnlockCookieName,
-  verifyPageUnlock,
+  verifyPageUnlockAsync,
 } from "@/lib/page-lock";
 import { accountForTokenAsync } from "@/lib/accounts";
 import { roleForPageAsync } from "@/lib/permissions";
@@ -39,7 +39,7 @@ export default async function PageRoute({ params }: Params) {
 
   if (page.locked) {
     const store = await cookies();
-    const unlocked = verifyPageUnlock(
+    const unlocked = await verifyPageUnlockAsync(
       pageId,
       store.get(pageUnlockCookieName(pageId))?.value,
     );
