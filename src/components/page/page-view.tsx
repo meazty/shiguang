@@ -394,6 +394,7 @@ export function PageView({ data }: { data: PageViewData }) {
       ).sort((a, b) => a.localeCompare(b, "zh-CN")),
     [navPages, tags],
   );
+  const [aiReady, setAIReady] = useState(false);
   const [aiAction, setAIAction] = useState<AIAction | null>(null);
   const [aiBlockId, setAIBlockId] = useState<string | null>(null);
   const [aiSelectedText, setAISelectedText] = useState("");
@@ -556,6 +557,15 @@ export function PageView({ data }: { data: PageViewData }) {
     return () =>
       window.removeEventListener("lumen:comment-selection", onComment);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/ai/config")
+      .then((response) => response.json())
+      .then((data: { config?: { enabled?: boolean; hasKey?: boolean } }) => {
+        setAIReady(Boolean(data.config?.enabled && data.config?.hasKey));
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -1393,9 +1403,11 @@ export function PageView({ data }: { data: PageViewData }) {
               className={cn(pinned && "fill-[#DFAB01] text-[#DFAB01]")}
             />
           </IconButton>
-          <IconButton title="问这篇" onClick={() => setAskOpen(true)}>
-            <Sparkles size={17} />
-          </IconButton>
+          {aiReady && (
+            <IconButton title="问这篇" onClick={() => setAskOpen(true)}>
+              <Sparkles size={17} />
+            </IconButton>
+          )}
           <IconButton
             title="页内查找"
             onClick={() => setFindOpen(true)}

@@ -9,6 +9,8 @@ export function ReviewAI() {
   const [config, setConfig] = useState<Config | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [weekly, setWeekly] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,11 +22,16 @@ export function ReviewAI() {
       .catch(() => setError("读取 AI 配置失败"));
   }, []);
 
-  async function generate() {
+  async function generate(nextWeekly: boolean) {
     setBusy(true);
     setError(null);
+    setSaved(false);
+    setWeekly(nextWeekly);
     try {
-      const response = await fetch("/api/ai/review", { method: "POST" });
+      const response = await fetch(
+        nextWeekly ? "/api/ai/weekly" : "/api/ai/review",
+        { method: "POST" },
+      );
       const data = (await response.json()) as { text?: string; error?: string };
       if (!response.ok || !data.text) {
         throw new Error(data.error ?? "AI 回顾失败");
@@ -37,6 +44,16 @@ export function ReviewAI() {
     }
   }
 
+  async function saveToInbox() {
+    if (!text) return;
+    await fetch("/api/inbox", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ content: text }),
+    });
+    setSaved(true);
+  }
+
   const configured = Boolean(config?.enabled && config?.hasKey);
 
   return (
@@ -47,14 +64,24 @@ export function ReviewAI() {
           AI 回顾
         </div>
         {configured && (
-          <button
-            type="button"
-            onClick={generate}
-            disabled={busy}
-            className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-          >
-            {busy ? "生成中…" : text ? "重新生成" : "生成 AI 回顾"}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void generate(false)}
+              disabled={busy}
+              className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            >
+              {busy && !weekly ? "生成中…" : "今日回顾"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void generate(true)}
+              disabled={busy}
+              className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            >
+              {busy && weekly ? "生成中…" : "本周回顾"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -71,14 +98,25 @@ export function ReviewAI() {
 
       {configured && !text && !busy && (
         <p className="mt-3 text-[12px] leading-relaxed text-faint">
-          使用 {config?.model} 总结今天编辑的页面和未完成待办。
+          使用 {config?.model} 总结今天或本周的内容。
         </p>
       )}
 
       {text && (
-        <p className="mt-3 whitespace-pre-wrap text-[13px] leading-[1.8] text-muted">
-          {text}
-        </p>
+        <>
+          <p className="mt-3 whitespace-pre-wrap text-[13px] leading-[1.8] text-muted">
+            {text}
+          </p>
+          <div className="mt-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => void saveToInbox()}
+              className="h-7 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            >
+              {saved ? "已存入收集箱" : "存入收集箱"}
+            </button>
+          </div>
+        </>
       )}
 
       {error && (
