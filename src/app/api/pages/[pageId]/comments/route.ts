@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { addComment, listComments } from "@/lib/pages";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyComment, denyPageRead } from "@/lib/permissions";
+import { asyncListComments } from "@/lib/comments-async";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET(request: Request, { params }: Params) {
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  return NextResponse.json({ comments: listComments(pageId) });
+  return NextResponse.json({ comments: await asyncListComments(pageId) });
 }
 
 export async function POST(request: Request, { params }: Params) {

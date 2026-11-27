@@ -1871,3 +1871,11 @@
 - 应用布局与 `/api/pages` GET 改为异步读取。
 - 实测 `/api/pages` 200、首页 200。
 - 仍待：页面创建/保存/详情/评论/版本异步化。
+## 第一百四十五阶段：A6 评论读取异步化
+
+### [x] 265. 评论列表异步读取
+
+- 新增 `asyncListComments(pageId)`，通过 AsyncDbAdapter 查询并映射 Comment。
+- `/api/pages/[pageId]/comments` GET 改为异步。
+- 实测账号自建页面评论列表 200。
+- 仍待：评论写入、页面保存、页面详情异步化。
