@@ -1906,3 +1906,12 @@
 - 页面 API GET/PATCH/DELETE 全部改为异步；移动防环校验异步。
 - 实测：改名、置顶、归档成功；彻底删除 200，再查 404。
 - 仍待：页面树批量归档、评论写入、通知写入、账号设置异步化。
+## 第一百四十九阶段：A6 评论写入异步化
+
+### [x] 269. 评论创建/已解决/删除异步
+
+- 新增 `asyncAddComment`、`asyncCommentPageId`、`asyncSetCommentResolved`、`asyncDeleteComment`。
+- 评论 POST 改为异步创建。
+- 评论 PATCH/DELETE 先查所属页面并校验权限，再异步更新/删除。
+- 实测创建评论、标记已解决、删除均成功，列表归零。
+- 仍待：通知写入、账号设置、页面树批量归档异步化。

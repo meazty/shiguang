@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { addComment, listComments } from "@/lib/pages";
+import { listComments } from "@/lib/pages";
+import { asyncAddComment } from "@/lib/comments-async";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyComment, denyPageRead } from "@/lib/permissions";
 import { asyncListComments } from "@/lib/comments-async";
@@ -36,7 +37,7 @@ export async function POST(request: Request, { params }: Params) {
   };
   const text = (body.body ?? "").trim();
   if (!text) return NextResponse.json({ error: "内容为空" }, { status: 400 });
-  const comment = addComment({
+  const comment = await asyncAddComment({
     pageId,
     body: text.slice(0, 4000),
     blockId: body.blockId ?? null,
