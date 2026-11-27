@@ -14,6 +14,7 @@ import {
   Clock,
   Copy,
   Download,
+  DotsSixVertical,
   FileText,
   GearSix,
   House,
@@ -140,6 +141,10 @@ function SidebarComponent({
     fired: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
+  const touchDrag = useRef<{
+    id: string;
+    target: { id: string; mode: "before" | "after" | "inside" } | null;
+  } | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     id: string;
     mode: "before" | "after" | "inside";
@@ -425,19 +430,13 @@ function SidebarComponent({
     return false;
   }
 
-  async function finishDrag(
-    event: React.DragEvent,
+  async function performMove(
+    id: string,
     node: Node,
     mode: "before" | "after" | "inside",
+    ids: string[] = [id],
   ) {
-    event.preventDefault();
-    event.stopPropagation();
-    const id = dragId;
-    const ids = dragIds.length > 0 ? dragIds : id ? [id] : [];
-    setDragId(null);
-    setDragIds([]);
-    setDropTarget(null);
-    if (!id || id === node.id) return;
+    if (id === node.id) return;
     if (isWithin(node.id, id)) return;
     if (mode === "inside") {
       setCollapsed((prev) => {
@@ -483,6 +482,21 @@ function SidebarComponent({
     router.refresh();
   }
 
+  async function finishDrag(
+    event: React.DragEvent,
+    node: Node,
+    mode: "before" | "after" | "inside",
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = dragId;
+    const ids = dragIds.length > 0 ? dragIds : id ? [id] : [];
+    setDragId(null);
+    setDragIds([]);
+    setDropTarget(null);
+    if (!id) return;
+    await performMove(id, node, mode, ids);
+  }
   function toggleSelected(id: string) {
     setSelected((current) => {
       const next = new Set(current);
@@ -558,6 +572,70 @@ function SidebarComponent({
       danger: true,
     });
     if (ok) await bulkAction("archive");
+  }
+
+  function beginTouchDrag(event: React.PointerEvent, node: Node) {
+    if (event.pointerType !== "touch") return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick.current = true;
+    const state = { id: node.id, target: null as {
+      id: string;
+      mode: "before" | "after" | "inside";
+    } | null };
+    touchDrag.current = state;
+    setDragId(node.id);
+    setDragIds([node.id]);
+    setDropTarget(null);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      moveEvent.preventDefault();
+      const row = (
+        document.elementFromPoint(
+          moveEvent.clientX,
+          moveEvent.clientY,
+        ) as HTMLElement | null
+      )?.closest<HTMLElement>("[data-page-row]");
+      const id = row?.dataset.pageRow;
+      if (!row || !id || id === node.id || isWithin(id, node.id)) {
+        state.target = null;
+        setDropTarget(null);
+        return;
+      }
+      const rect = row.getBoundingClientRect();
+      const ratio = (moveEvent.clientY - rect.top) / rect.height;
+      const mode =
+        ratio < 0.3 ? "before" : ratio > 0.7 ? "after" : "inside";
+      state.target = { id, mode };
+      setDropTarget({ id, mode });
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      touchDrag.current = null;
+      setDragId(null);
+      setDragIds([]);
+      setDropTarget(null);
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 300);
+    };
+
+    const onUp = () => {
+      const target = state.target;
+      cleanup();
+      if (!target) return;
+      const targetPage = pages.find((page) => page.id === target.id);
+      if (targetPage) {
+        void performMove(node.id, { ...targetPage, children: [] }, target.mode);
+      }
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   }
 
   function renderNode(node: Node, depth: number) {
@@ -752,6 +830,17 @@ function SidebarComponent({
           )}
           {!selectMode && (
             <>
+              <button
+                type="button"
+                onPointerDown={(event) => beginTouchDrag(event, node)}
+                onClick={(event) => event.preventDefault()}
+                className="sidebar-grip flex h-6 w-5 shrink-0 items-center justify-center rounded text-faint md:hidden"
+                style={{ touchAction: "none" }}
+                aria-label="拖动页面"
+                title="按住拖动排序"
+              >
+                <DotsSixVertical size={16} />
+              </button>
               <button
                 onClick={() => createPage(node.id)}
                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-faint opacity-0 transition hover:bg-canvas hover:text-ink group-hover:opacity-100"
