@@ -1,4 +1,5 @@
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { newId, nowIso } from "@/lib/db";
 import type { Page } from "@/lib/types";
 
 function parseTags(value: unknown): string[] {
@@ -44,4 +45,56 @@ export async function asyncListPages(workspaceId?: string): Promise<Page[]> {
     workspaceId ? [workspaceId] : [],
   );
   return rows.map(asPage);
+}
+
+export async function asyncGetPage(id: string): Promise<Page | null> {
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE id = ?",
+    [id],
+  );
+  return row ? asPage(row) : null;
+}
+
+export async function asyncGetDoc(pageId: string): Promise<string | null> {
+  const row = await getAsyncDbAdapter().get<{ doc?: string }>(
+    "SELECT doc FROM page_docs WHERE page_id = ?",
+    [pageId],
+  );
+  return row?.doc ?? null;
+}
+
+export async function asyncCreatePage(input: {
+  title?: string;
+  parentId?: string | null;
+  icon?: string | null;
+  workspaceId?: string | null;
+}): Promise<Page> {
+  const db = getAsyncDbAdapter();
+  const last = await db.get<{ position?: string }>(
+    input.parentId
+      ? "SELECT position FROM pages WHERE parent_id = ? ORDER BY position DESC LIMIT 1"
+      : "SELECT position FROM pages WHERE parent_id IS NULL ORDER BY position DESC LIMIT 1",
+    input.parentId ? [input.parentId] : [],
+  );
+  const position = String(
+    Number.parseInt(last?.position ?? "0", 10) + 1000,
+  ).padStart(8, "0");
+  const id = newId();
+  const now = nowIso();
+  await db.run(
+    `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at, workspace_id)
+     VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.parentId ?? null,
+      input.title ?? "",
+      input.icon ?? null,
+      position,
+      0,
+      now,
+      now,
+      input.workspaceId ?? null,
+    ],
+  );
+  return (await asyncGetPage(id))!;
 }

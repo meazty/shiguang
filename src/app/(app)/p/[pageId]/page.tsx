@@ -5,11 +5,10 @@ import { PageClient } from "@/components/page/page-client";
 import { PageLockScreen } from "@/components/page/page-lock-screen";
 import {
   getAncestors,
-  getDoc,
-  getPage,
   listBacklinks,
   listComments,
 } from "@/lib/pages";
+import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
 import {
   pageUnlockCookieName,
   verifyPageUnlock,
@@ -23,7 +22,7 @@ type Params = { params: Promise<{ pageId: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { pageId } = await params;
-  const page = getPage(pageId);
+  const page = await asyncGetPage(pageId);
   return {
     title: page?.locked
       ? `已锁定 · ${page.title.trim() || "未命名"}`
@@ -33,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PageRoute({ params }: Params) {
   const { pageId } = await params;
-  const page = getPage(pageId);
+  const page = await asyncGetPage(pageId);
   if (!page) notFound();
   const account = accountForToken((await cookies()).get("sg_session")?.value);
   if (account && !roleForPage(account, pageId)) notFound();
@@ -56,7 +55,7 @@ export default async function PageRoute({ params }: Params) {
     }
   }
 
-  const doc = getDoc(pageId);
+  const doc = await asyncGetDoc(pageId);
   const lazyDoc = (doc?.length ?? 0) > 120_000;
   const data = {
     page,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { createPage, listArchivedPages, saveDoc } from "@/lib/pages";
-import { asyncListPages } from "@/lib/pages-async";
+import { listArchivedPages } from "@/lib/pages";
+import { asyncCreatePage, asyncListPages } from "@/lib/pages-async";
+import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { accountForRequest } from "@/lib/accounts";
 import { defaultWorkspaceFor, visiblePagesAsync } from "@/lib/isolation";
 import { canEdit, roleForWorkspace } from "@/lib/permissions";
@@ -38,14 +39,20 @@ export async function POST(request: Request) {
   const workspaceId =
     body.workspaceId ??
     (account ? defaultWorkspaceFor(account).id : undefined);
-  const page = createPage({
+  if (!account || !canEdit(roleForWorkspace(account, workspaceId ?? null))) {
+    return NextResponse.json(
+      { error: "当前账号没有写入权限" },
+      { status: 403 },
+    );
+  }
+  const page = await asyncCreatePage({
     title: body.title ?? "",
     parentId: body.parentId ?? null,
     icon: body.icon ?? null,
     workspaceId,
   });
   if (Array.isArray(body.doc)) {
-    saveDoc(page.id, JSON.stringify(body.doc));
+    await asyncSaveDoc(page.id, JSON.stringify(body.doc));
   }
   return NextResponse.json({ page }, { status: 201 });
 }

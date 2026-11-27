@@ -1889,3 +1889,12 @@
 - `/api/pages/[pageId]/doc` PUT 改用 `asyncSaveDoc`，审计异步写入。
 - 实测保存 200，保存内容可被搜索命中。
 - 仍待：页面详情读取、创建、评论写入异步化。
+## 第一百四十七阶段：A6 页面读取与创建异步化
+
+### [x] 267. 页面详情/创建异步
+
+- 新增 `asyncGetPage`、`asyncGetDoc`、`asyncCreatePage`。
+- 页面路由读取页面与文档改为异步；文档 GET 改为异步。
+- `/api/pages` POST 改用 `asyncCreatePage` + `asyncSaveDoc`，并恢复工作空间写权限校验。
+- 实测创建页面 201、文档读取正常、页面路由 200。
+- 仍待：页面更新/删除、评论写入、通知写入、账号设置异步化。

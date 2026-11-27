@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDoc } from "@/lib/pages";
+import { asyncGetDoc } from "@/lib/pages-async";
 import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyPageRead, denyWrite } from "@/lib/permissions";
@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: Params) {
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  return NextResponse.json({ doc: getDoc(pageId) });
+  return NextResponse.json({ doc: await asyncGetDoc(pageId) });
 }
 
 export async function PUT(request: Request, { params }: Params) {
