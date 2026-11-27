@@ -84,3 +84,33 @@ PostgreSQL：
 - 同一套账号 A/B 隔离测试在 PostgreSQL 通过；
 - 1000 页面、5 万字页面基线不退化；
 - 迁移文档中的每个专有点都有适配器实现，不在业务代码里直接判断数据库类型。
+
+## 关键阻塞：同步数据层
+
+当前 `getDb()`、`searchPages()`、`listPages()` 等均为同步函数。`pg` 驱动是异步 API，不能直接把 SQLite 适配器替换成 PostgreSQL 适配器。
+
+因此迁移 PostgreSQL 前必须先做一次**异步数据层改造**：
+
+1. 新增 `AsyncDbAdapter`：
+   ```ts
+   interface AsyncDbAdapter {
+     all<T>(sql: string, params?: unknown[]): Promise<T[]>;
+     get<T>(sql: string, params?: unknown[]): Promise<T | null>;
+     run(sql: string, params?: unknown[]): Promise<{ changes: number }>;
+     transaction<T>(work: (tx: AsyncDbAdapter) => Promise<T>): Promise<T>;
+   }
+   ```
+2. 把页面、搜索、通知、账号设置等读取函数改为 `async`；
+3. 服务端组件、Route Handler 统一 `await`；
+4. 客户端不受影响；
+5. SQLite 适配器也实现异步接口，保证双数据库同构；
+6. 最后再接入 `pg.Pool`。
+
+**这一步不能省略。** 直接写一个 PostgreSQL 适配器会因同步接口返回 Promise 而全站失效。
+
+## 当前环境限制
+
+- 项目未安装 `pg` / `@types/pg`；
+- 本机没有可用 PostgreSQL 实例；
+- 因此 A6 目前只完成 schema、迁移说明、SQLite 适配器与两个业务模块接入；
+- 真实 PostgreSQL 适配器与迁移测试尚未执行。

@@ -1810,3 +1810,11 @@
 - `account_settings` 读写与 `audit` 写入/查询改用适配器。
 - 实测存储配置 GET 200、审计 GET 200，行为不变。
 - 仍待：页面、搜索、通知等高频模块迁移；PostgreSQL 适配器与真实迁移测试。
+## 第一百三十八阶段：A6 异步数据层约束
+
+### [x] 258. PostgreSQL 迁移阻塞梳理
+
+- 明确 `pg` 为异步驱动，当前同步 `getDb()` / `searchPages()` / `listPages()` 不能直接替换。
+- 迁移说明新增 `AsyncDbAdapter` 设计与改造顺序。
+- 记录当前环境未安装 pg、无 PostgreSQL 实例，A6 不能宣称完成。
+- 下一步：先做异步数据层改造，再接 PostgreSQL。
