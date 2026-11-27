@@ -89,7 +89,7 @@ export function AccentPicker({
 
       {settings.accentCustom ? (
         <div className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2">
-          <label className="flex items-center justify-between gap-2 text-[11px] text-faint">
+          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
             起始颜色
             <input
               type="color"
@@ -98,7 +98,7 @@ export function AccentPicker({
               className="h-7 w-10 rounded border border-line bg-transparent"
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-[11px] text-faint">
+          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
             结束颜色
             <input
               type="color"
@@ -107,7 +107,7 @@ export function AccentPicker({
               className="h-7 w-10 rounded border border-line bg-transparent"
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-[11px] text-faint">
+          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
             渐变角度
             <input
               type="number"
@@ -120,7 +120,7 @@ export function AccentPicker({
               className="lm-field h-7 w-16 px-2 text-[11px] outline-none"
             />
           </label>
-          <label className="flex items-center gap-2 text-[11px] text-faint">
+          <label className="flex items-center gap-2 whitespace-nowrap text-[11px] text-faint sm:col-span-2">
             透明度
             <input
               type="range"
@@ -130,7 +130,7 @@ export function AccentPicker({
               onChange={(event) =>
                 update({ accentOpacity: Number(event.target.value) })
               }
-              className="lm-range w-full"
+              className="lm-range min-w-0 flex-1"
             />
             <span className="w-8 text-right tabular-nums">
               {settings.accentOpacity}%
