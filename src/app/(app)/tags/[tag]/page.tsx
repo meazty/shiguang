@@ -145,7 +145,7 @@ export default async function TagDetailPage({
         </div>
         <button
           type="submit"
-          className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="lm-btn-secondary"
         >
           搜索
         </button>
