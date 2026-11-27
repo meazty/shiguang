@@ -42,6 +42,7 @@ const MATERIALS: Array<{ value: Settings["accentMaterial"]; label: string }> = [
   { value: "glass", label: "玻璃" },
   { value: "emboss", label: "浮雕" },
   { value: "pearl", label: "珠光" },
+  { value: "ceramic", label: "陶瓷" },
 ];
 
 function contrastFor(from: string, to: string): string {

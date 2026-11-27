@@ -19,7 +19,7 @@ export type Accent =
   | "plum"
   | "bronze";
 export type AccentFill = "solid" | "gradient";
-export type AccentMaterial = "flat" | "glass" | "emboss" | "pearl";
+export type AccentMaterial = "flat" | "glass" | "emboss" | "pearl" | "ceramic";
 export type AccentFinish = "solid" | "gradient" | "glass";
 export type BackgroundType = "none" | "image" | "video" | "gradient";
 export type PaperTone =
