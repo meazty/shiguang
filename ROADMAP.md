@@ -2109,3 +2109,13 @@
 - 新增 `listAccountsAsync`。
 - `/api/workspaces` 与 `/api/accounts` 改为异步。
 - 仍待：成员管理路由、运行时 adapter 切换。
+## 第一百七十三阶段：A6 成员管理异步化
+
+### [x] 293. 成员增删改查异步
+
+- 新增 `updateMemberAsync`、`removeMemberAsync`。
+- 成员列表/新增/修改/删除全部异步。
+- 增加空间 manager/owner 权限校验。
+- `visiblePagesAsync` 改为异步查询成员工作空间。
+- 实测新账号工作空间 1 个、成员 1 个。
+- 仍待：版本、分享、页面锁、复制仍同步。

@@ -142,3 +142,53 @@ export async function addMemberAsync(
   );
   return asMember(row!);
 }
+export async function updateMemberAsync(
+  workspaceId: string,
+  id: string,
+  patch: {
+    name?: string;
+    email?: string;
+    role?: MemberRole;
+    accountId?: string | null;
+  },
+): Promise<WorkspaceMember | null> {
+  const sets: string[] = [];
+  const values: Array<string | null> = [];
+  if (patch.name !== undefined) {
+    sets.push("name = ?");
+    values.push(patch.name.trim() || "未命名成员");
+  }
+  if (patch.email !== undefined) {
+    sets.push("email = ?");
+    values.push(patch.email.trim());
+  }
+  if (patch.role !== undefined && ROLES.has(patch.role)) {
+    sets.push("role = ?");
+    values.push(patch.role);
+  }
+  if (patch.accountId !== undefined) {
+    sets.push("account_id = ?");
+    values.push(patch.accountId ?? "");
+  }
+  if (sets.length > 0) {
+    await getAsyncDbAdapter().run(
+      `UPDATE workspace_members SET ${sets.join(", ")} WHERE id = ? AND workspace_id = ?`,
+      [...values, id, workspaceId],
+    );
+  }
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM workspace_members WHERE id = ? AND workspace_id = ?",
+    [id, workspaceId],
+  );
+  return row ? asMember(row) : null;
+}
+
+export async function removeMemberAsync(
+  workspaceId: string,
+  id: string,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "DELETE FROM workspace_members WHERE id = ? AND workspace_id = ?",
+    [id, workspaceId],
+  );
+}
