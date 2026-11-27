@@ -270,8 +270,9 @@ export async function putObject(
   body: Buffer,
   contentType: string,
   signal?: AbortSignal,
+  configOverride?: S3Config,
 ): Promise<{ key: string; url: string }> {
-  const config = readStorageConfig().s3;
+  const config = configOverride ?? readStorageConfig().s3;
   const response = await request(config, "PUT", key, {
     body,
     contentType,

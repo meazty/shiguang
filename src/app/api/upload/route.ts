@@ -6,7 +6,7 @@ import { invalidateGalleryCache } from "@/lib/gallery-cache";
 import {
   makeObjectKey,
   putObject,
-  readStorageConfig,
+  readStorageConfigAsync,
   s3Ready,
 } from "@/lib/s3";
 import { accountForRequest } from "@/lib/accounts";
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const storage = readStorageConfig(account?.id);
+  const storage = await readStorageConfigAsync(account?.id);
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (s3Ready(storage)) {
@@ -59,6 +59,8 @@ export async function POST(request: Request) {
         account ? `accounts/${account.id}/${key}` : key,
         buffer,
         file.type || "application/octet-stream",
+        undefined,
+        storage.s3,
       );
       return NextResponse.json({
         url: `${uploaded.url}${account ? `?account=${account.id}` : ""}`,
