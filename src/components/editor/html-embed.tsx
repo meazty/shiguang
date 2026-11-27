@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { createReactBlockSpec } from "@blocknote/react";
 
 function documentFor(html: string): string {
@@ -13,6 +14,117 @@ function documentFor(html: string): string {
   </style></head><body>${html}</body></html>`;
 }
 
+function HtmlEmbedView({
+  block,
+  editor,
+}: {
+  block: { props: { html?: string; height?: number } };
+  editor: {
+    updateBlock: (...args: any[]) => void;
+  };
+}) {
+  const html = String(block.props.html ?? "");
+  const height = Number(block.props.height ?? 260);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(html);
+  const [draftHeight, setDraftHeight] = useState(height);
+
+  function save() {
+    editor.updateBlock(block, {
+      props: { html: draft, height: draftHeight },
+    });
+    setEditing(false);
+  }
+
+  return (
+    <div className="lm-html-embed my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
+        <span>HTML 片段</span>
+        <div className="flex items-center gap-2 normal-case tracking-normal">
+          {editing ? (
+            <>
+              <label className="flex items-center gap-1">
+                高度
+                <input
+                  type="range"
+                  min={120}
+                  max={800}
+                  step={20}
+                  value={draftHeight}
+                  onChange={(event) =>
+                    setDraftHeight(Number(event.target.value))
+                  }
+                  className="lm-range w-20"
+                />
+                <span className="w-8 text-right tabular-nums">
+                  {draftHeight}
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="lm-btn-ghost h-6 px-2 text-[10.5px]"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={save}
+                className="lm-btn-accent h-6 rounded px-2 text-[10.5px]"
+              >
+                保存
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="text-[10px] text-faint">沙箱预览</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(html);
+                  setDraftHeight(height);
+                  setEditing(true);
+                }}
+                className="lm-btn-ghost h-6 px-2 text-[10.5px]"
+              >
+                编辑源码
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      {editing ? (
+        <div className="space-y-2 p-2">
+          <textarea
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            spellCheck={false}
+            className="lm-field h-56 w-full resize-y rounded p-2.5 font-mono text-[11.5px] leading-relaxed outline-none"
+            placeholder="<div>HTML</div>"
+          />
+          <p className="text-[10.5px] text-faint">
+            脚本不会执行；保存后立即更新沙箱预览。
+          </p>
+        </div>
+      ) : html.trim() ? (
+        <iframe
+          title="HTML 片段预览"
+          sandbox=""
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          srcDoc={documentFor(html)}
+          style={{ height: Math.max(80, Math.min(1200, height)) }}
+          className="block w-full border-0 bg-white"
+        />
+      ) : (
+        <div className="px-4 py-6 text-center text-[12px] text-faint">
+          空 HTML 块，点击「编辑源码」开始。
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const HtmlEmbed = createReactBlockSpec(
   {
     type: "htmlEmbed",
@@ -23,32 +135,8 @@ export const HtmlEmbed = createReactBlockSpec(
     content: "none",
   },
   {
-    render: ({ block }) => {
-      const html = block.props.html;
-      if (!html.trim()) {
-        return (
-          <div className="my-2 rounded-[var(--lm-radius-card)] border border-dashed border-line-strong px-4 py-6 text-center text-[12px] text-faint">
-            空 HTML 块
-          </div>
-        );
-      }
-      return (
-        <div className="lm-html-embed my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
-          <div className="flex items-center justify-between border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
-            <span>HTML 片段</span>
-            <span className="normal-case tracking-normal">沙箱预览</span>
-          </div>
-          <iframe
-            title="HTML 片段预览"
-            sandbox=""
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            srcDoc={documentFor(html)}
-            style={{ height: Math.max(80, Math.min(1200, block.props.height)) }}
-            className="block w-full border-0 bg-white"
-          />
-        </div>
-      );
-    },
+    render: ({ block, editor }) => (
+      <HtmlEmbedView block={block} editor={editor} />
+    ),
   },
 );
