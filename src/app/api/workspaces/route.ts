@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import {
-  createWorkspace,
-  getActiveWorkspaceId,
-  listWorkspaces,
+  createWorkspaceAsync,
+  getActiveWorkspaceIdAsync,
 } from "@/lib/workspaces";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { accessibleWorkspaces } from "@/lib/isolation";
-import { addMember } from "@/lib/members";
+import { accessibleWorkspacesAsync } from "@/lib/isolation";
+import { addMemberAsync } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +14,12 @@ export async function GET(request: Request) {
   if (!account) {
     return NextResponse.json({ workspaces: [], activeId: null });
   }
-  const workspaces = accessibleWorkspaces(account);
+  const workspaces = await accessibleWorkspacesAsync(account);
   return NextResponse.json({
     workspaces,
     activeId:
       account.role === "owner"
-        ? getActiveWorkspaceId()
+        ? await getActiveWorkspaceIdAsync()
         : (workspaces[0]?.id ?? null),
   });
 }
@@ -32,13 +31,13 @@ export async function POST(request: Request) {
     description?: string;
   };
   const account = await accountForRequestAsync(request);
-  const workspace = createWorkspace({
+  const workspace = await createWorkspaceAsync({
     name: body.name ?? "未命名空间",
     icon: body.icon ?? null,
     description: body.description ?? "",
   });
   if (account) {
-    addMember(workspace.id, {
+    await addMemberAsync(workspace.id, {
       name: account.displayName || account.username,
       role: "manager",
       accountId: account.id,

@@ -1,4 +1,5 @@
 import { getDb, newId, nowIso } from "./db";
+import { getAsyncDbAdapter } from "./db/client";
 
 export type Workspace = {
   id: string;
@@ -107,4 +108,49 @@ export function setActiveWorkspace(id: string): Workspace | null {
     )
     .run(ACTIVE_KEY, id);
   return workspace;
+}
+export async function listWorkspacesAsync(): Promise<Workspace[]> {
+  const rows = await getAsyncDbAdapter().all<Row>(
+    "SELECT * FROM workspaces ORDER BY created_at ASC",
+  );
+  return rows.map(asWorkspace);
+}
+
+export async function createWorkspaceAsync(input: {
+  name: string;
+  icon?: string | null;
+  description?: string;
+}): Promise<Workspace> {
+  const id = newId();
+  await getAsyncDbAdapter().run(
+    "INSERT INTO workspaces (id, name, icon, description, created_at) VALUES (?, ?, ?, ?, ?)",
+    [
+      id,
+      input.name.trim() || "未命名空间",
+      input.icon ?? null,
+      input.description ?? "",
+      nowIso(),
+    ],
+  );
+  const row = await getAsyncDbAdapter().get<Row>(
+    "SELECT * FROM workspaces WHERE id = ?",
+    [id],
+  );
+  return asWorkspace(row!);
+}
+
+export async function getActiveWorkspaceIdAsync(): Promise<string | null> {
+  const db = getAsyncDbAdapter();
+  const row = await db.get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    [ACTIVE_KEY],
+  );
+  if (row?.value) return row.value;
+  const first = (await listWorkspacesAsync())[0];
+  if (!first) return null;
+  await db.run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [ACTIVE_KEY, first.id],
+  );
+  return first.id;
 }

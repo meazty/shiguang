@@ -1,10 +1,11 @@
 import { getDb } from "./db";
+import { getAsyncDbAdapter } from "./db/client";
 import type { Account } from "./accounts";
-import { addMember } from "./members";
+import { addMember, addMemberAsync } from "./members";
 import { listPages } from "./pages";
 import { asyncListPages } from "./pages-async";
 import type { Page } from "./types";
-import { createWorkspace, listWorkspaces, type Workspace } from "./workspaces";
+import { createWorkspace, createWorkspaceAsync, listWorkspaces, listWorkspacesAsync, type Workspace } from "./workspaces";
 
 export function accessibleWorkspaceIds(account: Account): string[] {
   if (account.role === "owner") return listWorkspaces().map((item) => item.id);
@@ -67,4 +68,27 @@ export async function visiblePagesAsync(account: Account): Promise<Page[]> {
     return [];
   }
   return pages.filter((page) => page.workspaceId && ids.has(page.workspaceId));
+}
+export async function accessibleWorkspacesAsync(
+  account: Account,
+): Promise<Workspace[]> {
+  if (account.role === "owner") return listWorkspacesAsync();
+  const rows = await getAsyncDbAdapter().all<{ workspace_id: string }>(
+    "SELECT workspace_id FROM workspace_members WHERE account_id = ?",
+    [account.id],
+  );
+  const ids = new Set(rows.map((row) => row.workspace_id));
+  if (ids.size === 0) {
+    const workspace = await createWorkspaceAsync({
+      name: `${account.displayName || account.username} 的空间`,
+    });
+    await addMemberAsync(workspace.id, {
+      name: account.displayName || account.username,
+      role: "manager",
+      accountId: account.id,
+    });
+    return [workspace];
+  }
+  const all = await listWorkspacesAsync();
+  return all.filter((workspace) => ids.has(workspace.id));
 }

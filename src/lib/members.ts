@@ -1,4 +1,5 @@
 import { getDb, newId, nowIso } from "./db";
+import { getAsyncDbAdapter } from "./db/client";
 
 export type MemberRole = "viewer" | "commenter" | "editor" | "manager";
 export type WorkspaceMember = {
@@ -101,4 +102,43 @@ export function removeMember(workspaceId: string, id: string): void {
       "DELETE FROM workspace_members WHERE id = ? AND workspace_id = ?",
     )
     .run(id, workspaceId);
+}
+
+export async function listMembersAsync(
+  workspaceId: string,
+): Promise<WorkspaceMember[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM workspace_members WHERE workspace_id = ? ORDER BY created_at ASC",
+    [workspaceId],
+  );
+  return rows.map(asMember);
+}
+
+export async function addMemberAsync(
+  workspaceId: string,
+  input: {
+    name: string;
+    email?: string;
+    role?: MemberRole;
+    accountId?: string | null;
+  },
+): Promise<WorkspaceMember> {
+  const id = newId();
+  await getAsyncDbAdapter().run(
+    "INSERT INTO workspace_members (id, workspace_id, name, email, role, account_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      workspaceId,
+      input.name.trim() || "未命名成员",
+      input.email?.trim() ?? "",
+      input.role && ROLES.has(input.role) ? input.role : "viewer",
+      input.accountId ?? null,
+      nowIso(),
+    ],
+  );
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM workspace_members WHERE id = ?",
+    [id],
+  );
+  return asMember(row!);
 }

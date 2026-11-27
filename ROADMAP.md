@@ -2099,3 +2099,13 @@
 - `/api/auth` 登录、状态、会话签发改为异步。
 - 实测用户名密码登录 200，账号返回正确，首页 200。
 - 仍待：工作空间/成员接口、运行时 adapter 切换。
+## 第一百七十二阶段：A6 工作空间与账号列表异步化
+
+### [x] 292. 工作空间/成员/账号列表异步
+
+- 新增 `listWorkspacesAsync`、`createWorkspaceAsync`、`getActiveWorkspaceIdAsync`。
+- 新增 `listMembersAsync`、`addMemberAsync`。
+- 新增 `accessibleWorkspacesAsync`，无空间时异步创建个人空间。
+- 新增 `listAccountsAsync`。
+- `/api/workspaces` 与 `/api/accounts` 改为异步。
+- 仍待：成员管理路由、运行时 adapter 切换。

@@ -319,3 +319,9 @@ export async function createAccountAsync(input: {
   );
   return (await getAccountAsync(id))!;
 }
+export async function listAccountsAsync(): Promise<Account[]> {
+  const rows = await getAsyncDbAdapter().all<Row>(
+    "SELECT * FROM accounts ORDER BY created_at ASC",
+  );
+  return rows.map(asAccount);
+}
