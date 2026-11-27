@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type AuthConfig = {
   enabled: boolean;
@@ -261,4 +262,65 @@ export function recordAuthFailure(ip: string): void {
 
 export function clearAuthFailures(ip: string): void {
   getDb().prepare("DELETE FROM auth_attempts WHERE ip = ?").run(ip);
+}
+
+async function readAuthAsync(): Promise<AuthConfig> {
+  const row = await getAsyncDbAdapter().get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    [META_KEY],
+  );
+  if (!row?.value) return defaults();
+  try {
+    return { ...defaults(), ...(JSON.parse(row.value) as Partial<AuthConfig>) };
+  } catch {
+    return defaults();
+  }
+}
+
+export async function verifySessionAsync(
+  value: string | undefined,
+): Promise<boolean> {
+  if (!value) return false;
+  const config = await readAuthAsync();
+  if (!config.secret) return false;
+  const parts = value.split(".");
+  if (parts.length === 2) {
+    const [expiresRaw, signature] = parts;
+    const expires = Number(expiresRaw);
+    if (!Number.isFinite(expires) || expires < Date.now()) return false;
+    const expected = crypto
+      .createHmac("sha256", config.secret)
+      .update(`v1:${expires}`)
+      .digest("hex");
+    return (
+      signature.length === expected.length &&
+      crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+    );
+  }
+  if (parts.length !== 3) return false;
+  const [id, expiresRaw, signature] = parts;
+  const expires = Number(expiresRaw);
+  if (!Number.isFinite(expires) || expires < Date.now()) return false;
+  const expected = crypto
+    .createHmac("sha256", config.secret)
+    .update(`v2:${id}:${expires}`)
+    .digest("hex");
+  if (
+    signature.length !== expected.length ||
+    !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+  ) {
+    return false;
+  }
+  const row = await getAsyncDbAdapter().get<{
+    revoked_at?: string | null;
+    expires_at?: string;
+  }>("SELECT revoked_at, expires_at FROM auth_sessions WHERE id = ?", [id]);
+  if (!row || row.revoked_at) return false;
+  if (new Date(row.expires_at ?? "").getTime() < Date.now()) return false;
+  const stale = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  await getAsyncDbAdapter().run(
+    "UPDATE auth_sessions SET last_seen_at = ? WHERE id = ? AND last_seen_at < ?",
+    [new Date().toISOString(), id, stale],
+  );
+  return true;
 }

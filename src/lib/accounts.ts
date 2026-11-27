@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { getDb, newId, nowIso } from "./db";
-import { sessionIdFromToken, verifySession } from "./auth";
+import { sessionIdFromToken, verifySession, verifySessionAsync } from "./auth";
+import { getAsyncDbAdapter } from "./db/client";
 import { createWorkspace } from "./workspaces";
 import { addMember } from "./members";
 
@@ -173,6 +174,37 @@ export function accountForToken(token: string | undefined): Account | null {
 
 export function accountForRequest(request: Request): Account | null {
   return accountForToken(
+    request.headers
+      .get("cookie")
+      ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1],
+  );
+}
+export async function getAccountAsync(id: string): Promise<Account | null> {
+  const row = await getAsyncDbAdapter().get<Row>(
+    "SELECT * FROM accounts WHERE id = ?",
+    [id],
+  );
+  return row ? asAccount(row) : null;
+}
+
+export async function accountForTokenAsync(
+  token: string | undefined,
+): Promise<Account | null> {
+  if (!token || !(await verifySessionAsync(token))) return null;
+  const id = sessionIdFromToken(token);
+  if (!id) return null;
+  const row = await getAsyncDbAdapter().get<{ account_id?: string | null }>(
+    "SELECT account_id FROM auth_sessions WHERE id = ?",
+    [id],
+  );
+  if (row?.account_id) return getAccountAsync(row.account_id);
+  return ensureOwnerAccount();
+}
+
+export async function accountForRequestAsync(
+  request: Request,
+): Promise<Account | null> {
+  return accountForTokenAsync(
     request.headers
       .get("cookie")
       ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1],

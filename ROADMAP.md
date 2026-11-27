@@ -2057,3 +2057,11 @@
 - `/setup` 展示 PostgreSQL 迁移清单：页面/搜索/评论/通知/标签/AI 已异步；登录会话、同步、备份仍未迁移。
 - 明确运行时切换的最后阻塞是登录会话。
 - 仍待：登录/会话异步化、同步/备份分支、正式切换。
+## 第一百六十七阶段：A6 异步会话与账号查询
+
+### [x] 287. verifySessionAsync / accountForRequestAsync
+
+- 新增 `readAuthAsync`、`verifySessionAsync`：异步读取 auth 配置与会话状态。
+- 新增 `getAccountAsync`、`accountForTokenAsync`、`accountForRequestAsync`。
+- 保留同步版本，现有路由行为不变。
+- 实测待下一步路由替换后回归；构建与类型检查通过。
