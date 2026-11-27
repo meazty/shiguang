@@ -1114,7 +1114,18 @@ function SidebarComponent({
             className="mt-1 w-full justify-center rounded-md border border-dashed border-line-strong px-3 py-6 text-[12.5px] text-faint transition-colors hover:border-accent hover:text-accent"
           />
         ) : (
-          tree.map((node) => renderNode(node, 0))
+          <>
+            {visibleTree.map((node) => renderNode(node, 0))}
+            {tree.length > pageLimit && (
+              <button
+                type="button"
+                onClick={() => setPageLimit((count) => count + 80)}
+                className="mt-1 flex h-8 w-full items-center justify-center rounded-[var(--lm-radius-control)] text-[12px] text-faint transition-colors hover:bg-hover hover:text-muted"
+              >
+                显示更多页面（剩余 {tree.length - pageLimit}）
+              </button>
+            )}
+          </>
         )}
       </nav>
 
