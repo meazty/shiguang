@@ -157,7 +157,7 @@ export function AccountSettings() {
               <button
                 type="button"
                 onClick={logout}
-                className="h-8 rounded-md border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                className="lm-btn-secondary transition-colors"
               >
                 退出登录
               </button>

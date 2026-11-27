@@ -92,14 +92,14 @@ export function AIActionDialog({
             type="button"
             onClick={() => setNonce((value) => value + 1)}
             disabled={busy}
-            className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover disabled:opacity-50"
+            className="lm-btn-secondary transition-colors disabled:opacity-50"
           >
             重试
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover"
+            className="lm-btn-secondary transition-colors"
           >
             取消
           </button>

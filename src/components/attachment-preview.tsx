@@ -223,7 +223,7 @@ export function AttachmentPreview({
             <a
               href={item.url}
               download={item.name}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              className="lm-btn-secondary inline-flex items-center gap-1.5 transition-colors"
             >
               <Download size={13} />
               下载
@@ -232,7 +232,7 @@ export function AttachmentPreview({
           <button
             type="button"
             onClick={openExternal}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="lm-btn-secondary inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowUpRight size={13} />
             在新标签打开

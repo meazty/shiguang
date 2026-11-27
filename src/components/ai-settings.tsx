@@ -196,7 +196,7 @@ export function AISettings() {
                 type="button"
                 onClick={() => void loadModels()}
                 disabled={loadingModels || !config.hasKey}
-                className="h-8 shrink-0 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover disabled:opacity-40"
+                className="lm-btn-secondary shrink-0 transition-colors disabled:opacity-40"
               >
                 {loadingModels ? "获取中…" : "获取模型"}
               </button>
@@ -245,7 +245,7 @@ export function AISettings() {
             type="button"
             onClick={test}
             disabled={testing || !config.hasKey}
-            className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover disabled:opacity-40"
+            className="lm-btn-secondary transition-colors disabled:opacity-40"
           >
             {testing ? "测试中…" : "测试连接"}
           </button>

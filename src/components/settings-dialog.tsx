@@ -580,7 +580,7 @@ export function SettingsDialog({
                         <button
                           type="button"
                           onClick={() => setBgPickerOpen(true)}
-                          className="h-8 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                          className="lm-btn-secondary transition-colors"
                         >
                           选择图片
                         </button>
@@ -612,7 +612,7 @@ export function SettingsDialog({
                             placeholder="https://… 或 /api/files/…"
                             className="lm-field h-8 min-w-0 flex-1 px-2 text-[12px] outline-none placeholder:text-faint"
                           />
-                          <label className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink">
+                          <label className="lm-btn-secondary flex shrink-0 cursor-pointer items-center gap-1 transition-colors">
                             <Upload size={12} />
                             {bgUploading ? "上传中…" : "上传"}
                             <input
@@ -1199,7 +1199,7 @@ export function SettingsDialog({
                   <Row label="今天的回顾" desc="手动打开，不受提醒时间限制">
                     <Link
                       href="/review"
-                      className="inline-flex h-8 items-center rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="lm-btn-secondary inline-flex items-center transition-colors"
                     >
                       打开回顾
                     </Link>
@@ -1224,7 +1224,7 @@ export function SettingsDialog({
                         );
                         setTimeout(() => setTestSent(false), 2000);
                       }}
-                      className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="lm-btn-secondary transition-colors"
                     >
                       {testSent ? "已发送" : "发送测试"}
                     </button>

@@ -85,7 +85,7 @@ export function PwaSettings() {
               type="button"
               disabled={busy}
               onClick={() => void install()}
-              className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+              className="lm-btn-secondary flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <Download size={14} />
               {busy ? "安装中…" : "安装到桌面"}

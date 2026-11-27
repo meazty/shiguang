@@ -166,7 +166,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
         <select
           value={role}
           onChange={(event) => setRole(event.target.value as Role)}
-          className="h-8 shrink-0 rounded-[var(--lm-radius-control)] border border-line bg-canvas px-2 text-[12px] text-muted outline-none"
+          className="lm-btn-secondary shrink-0 bg-canvas outline-none"
         >
           {ROLES.map((item) => (
             <option key={item.value} value={item.value}>

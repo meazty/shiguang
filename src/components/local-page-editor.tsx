@@ -150,7 +150,7 @@ export function LocalPageEditor({
             type="button"
             onClick={() => void migrate()}
             disabled={busy}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            className="lm-btn-secondary flex shrink-0 items-center gap-1.5 transition-colors disabled:opacity-50"
           >
             <Upload size={13} />
             {busy ? "同步中…" : "同步到云端"}

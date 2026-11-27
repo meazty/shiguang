@@ -56,7 +56,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => finish(false)}
-              className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              className="lm-btn-secondary transition-colors"
             >
               {state?.options.cancelLabel ?? "取消"}
             </button>

@@ -308,7 +308,7 @@ export function InboxView() {
             type="button"
             onClick={() => void organizeWithAI()}
             disabled={items.length === 0 || aiBusy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+            className="lm-btn-secondary inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
           >
             <Sparkles size={13} />
             AI 整理

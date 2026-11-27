@@ -349,7 +349,7 @@ export function BackupPanel() {
             type="button"
             disabled={checking}
             onClick={() => void checkHealth()}
-            className="flex h-8 items-center rounded-[var(--lm-radius-control)] border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            className="lm-btn-secondary flex items-center transition-colors disabled:opacity-50"
           >
             {checking ? "检查中…" : "检查数据"}
           </button>

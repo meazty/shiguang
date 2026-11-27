@@ -3187,3 +3187,40 @@ html[data-accent-finish="glass"] .lm-btn-accent {
   color: var(--lm-accent);
   border-color: color-mix(in srgb, var(--lm-accent) 34%, transparent);
 }
+/* Secondary and ghost actions share one height and hover language. */
+.lm-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-control);
+  background: var(--lm-bg);
+  color: var(--lm-fg-muted);
+  font-size: 12.5px;
+  line-height: 1;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.lm-btn-secondary:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+  border-color: var(--lm-border-strong);
+}
+.lm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--lm-radius-control);
+  color: var(--lm-fg-faint);
+  font-size: 12px;
+  transition: background 140ms ease, color 140ms ease;
+}
+.lm-btn-ghost:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}
