@@ -2,6 +2,7 @@ import type { AsyncDbAdapter, DbAdapter } from "./adapter";
 import { createAsyncSqliteAdapter } from "./async-sqlite-adapter";
 import { createSqliteAdapter } from "./sqlite-adapter";
 import { createPostgresAdapter } from "./postgres-adapter";
+import { databaseProvider, postgresRuntimeEnabled } from "@/lib/database-config";
 import { getPostgresPool } from "./postgres-pool";
 
 

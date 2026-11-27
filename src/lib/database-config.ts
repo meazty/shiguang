@@ -1,11 +1,54 @@
+import fs from "node:fs";
+import path from "node:path";
 import { getDb, getDbPath } from "./db";
 
 export type DatabaseProvider = "sqlite" | "postgres";
 
+export type InstallConfig = {
+  provider?: DatabaseProvider;
+  databaseUrl?: string;
+  pgEnabled?: boolean;
+};
+
+export function installConfigPath(): string {
+  return path.join(path.dirname(getDbPath()), "install.json");
+}
+
+export function readInstallConfig(): InstallConfig {
+  try {
+    const raw = fs.readFileSync(installConfigPath(), "utf8");
+    const parsed = JSON.parse(raw) as InstallConfig;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeInstallConfig(config: InstallConfig): void {
+  const file = installConfigPath();
+  fs.writeFileSync(file, JSON.stringify(config, null, 2), { mode: 0o600 });
+  try {
+    fs.chmodSync(file, 0o600);
+  } catch {
+    /* windows best effort */
+  }
+}
+
+export function databaseUrl(): string | null {
+  return process.env.DATABASE_URL ?? readInstallConfig().databaseUrl ?? null;
+}
+
+export function postgresRuntimeEnabled(): boolean {
+  return (
+    process.env.SHIGUANG_PG_ENABLE === "1" ||
+    readInstallConfig().pgEnabled === true
+  );
+}
+
 export function databaseProvider(): DatabaseProvider {
-  return process.env.SHIGUANG_DB_PROVIDER === "postgres"
-    ? "postgres"
-    : "sqlite";
+  const configured =
+    process.env.SHIGUANG_DB_PROVIDER ?? readInstallConfig().provider;
+  return configured === "postgres" ? "postgres" : "sqlite";
 }
 
 export function databaseStatus() {
@@ -13,11 +56,15 @@ export function databaseStatus() {
   return {
     provider,
     sqlitePath: provider === "sqlite" ? getDbPath() : null,
-    postgresConfigured: Boolean(process.env.DATABASE_URL),
-    runtime: "sqlite",
+    postgresConfigured: Boolean(databaseUrl()),
+    runtime:
+      postgresRuntimeEnabled() && provider === "postgres"
+        ? "postgres"
+        : "sqlite",
     warning:
-      provider === "postgres"
-        ? "PostgreSQL 适配器已实现，但业务数据层尚未完成异步迁移；当前运行时仍使用 SQLite。"
+      provider === "postgres" &&
+      !(postgresRuntimeEnabled() && databaseUrl())
+        ? "PostgreSQL 已配置，但缺少 DATABASE_URL 或未启用运行时开关；当前仍使用 SQLite。"
         : null,
   };
 }
@@ -28,7 +75,7 @@ export async function checkDatabase(): Promise<{
   schema: { accounts: boolean; pages: boolean; pageSearch: boolean };
 }> {
   if (databaseProvider() === "postgres") {
-    if (!process.env.DATABASE_URL) {
+    if (!databaseUrl()) {
       return {
         ok: false,
         detail: "缺少 DATABASE_URL",
@@ -47,7 +94,7 @@ export async function checkDatabase(): Promise<{
       const row = tables.rows[0] as Record<string, unknown>;
       return {
         ok: Boolean(ping.rows[0]?.ok),
-        detail: "PostgreSQL 连接正常；运行时切换仍未完成",
+        detail: "PostgreSQL 连接正常",
         schema: {
           accounts: Boolean(row.accounts),
           pages: Boolean(row.pages),

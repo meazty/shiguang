@@ -2137,3 +2137,13 @@
 - 页面路由、文档、评论、版本、锁接口全部改用异步锁检查。
 - 实测锁定 200、锁定后读取文档 423、解锁 200。
 - 仍待：解锁 Cookie 后续请求回归、运行时切换。
+## 第一百七十六阶段：安装向导保存配置
+
+### [x] 296. 安装配置写入服务端文件
+
+- 新增 `install.json`（数据目录，0600）：provider、databaseUrl、pgEnabled。
+- `databaseProvider()` / `databaseUrl()` / `postgresRuntimeEnabled()` 优先环境变量，其次配置文件。
+- 新增 `/api/setup/config`：SQLite 直接保存；PostgreSQL 先连接并校验 accounts/pages/page_search 再保存。
+- `/setup` 增加保存表单，提示重启生效。
+- 实测 SQLite 保存成功，返回配置路径。
+- PostgreSQL 保存会写入连接串，需重启后验证。

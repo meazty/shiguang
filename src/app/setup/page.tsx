@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { checkDatabase, databaseStatus } from "@/lib/database-config";
+import { SetupForm } from "./setup-form";
 
 export const dynamic = "force-dynamic";
 
