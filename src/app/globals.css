@@ -51,6 +51,7 @@
   --lm-accent: #529cca;
   --lm-accent-soft: #1f2d38;
   --lm-danger: #ff7369;
+  --lm-accent-contrast: #1f1f1f;
   --lm-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.5),
     0 12px 32px rgba(0, 0, 0, 0.55);
