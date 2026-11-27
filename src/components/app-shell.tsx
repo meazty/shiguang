@@ -19,7 +19,7 @@ import { SidebarVisibilityContext } from "@/components/sidebar-visibility";
 import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { AutoSync } from "@/components/auto-sync";
 import { LocalPageEditor } from "@/components/local-page-editor";
-import { flushLocalPages } from "@/lib/local-pages";
+import { flushLocalPages, restoreLocalPage } from "@/lib/local-pages";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -56,6 +56,12 @@ export function AppShell({
 
   useEffect(() => {
     if (localPageId) return;
+    if (window.location.pathname.startsWith("/local/")) return;
+    const restored = restoreLocalPage();
+    if (restored) {
+      setLocalPageId(restored);
+      return;
+    }
     const flush = () => {
       void flushLocalPages().then((count) => {
         if (count > 0) router.refresh();

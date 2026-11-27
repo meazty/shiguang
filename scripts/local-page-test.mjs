@@ -53,6 +53,10 @@ await titleInput.type("P5 离线草稿");
 const editor = await page.$(".bn-editor");
 await editor.click();
 await page.keyboard.type("离线编辑的第一段内容");
+const tagInput = await page.$('input[placeholder="添加标签"]');
+await tagInput.click();
+await page.keyboard.type("离线标签");
+await page.keyboard.press("Enter");
 await new Promise((r) => setTimeout(r, 900));
 await page.screenshot({ path: "shots/local-page-editor.png" });
 await page.evaluate(() => {
@@ -72,6 +76,7 @@ await new Promise((r) => setTimeout(r, 700));
 const reopened = await page.evaluate(() => ({
   title: document.querySelector('input[placeholder="未命名"]')?.value,
   text: document.body.innerText.includes("离线编辑的第一段内容"),
+  tag: document.body.innerText.includes("离线标签"),
 }));
 console.log("reopened", reopened);
 await page.evaluate(() => {
@@ -82,7 +87,7 @@ await new Promise((r) => setTimeout(r, 2000));
 const pages = await fetch(`${base}/api/pages`, { headers: { cookie } });
 const data = await pages.json();
 const created = data.pages.find((item) => item.title === "P5 离线草稿");
-console.log("synced", Boolean(created));
+console.log("synced", Boolean(created), "tags", created?.tags);
 if (created) {
   await fetch(`${base}/api/pages/${created.id}`, {
     method: "DELETE",

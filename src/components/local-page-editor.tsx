@@ -11,6 +11,7 @@ import { zh } from "@blocknote/core/locales";
 import { schema } from "@/components/editor/schema";
 import { Upload, X } from "@/components/ui/icons";
 import {
+  closeLocalPage,
   flushLocalPage,
   getLocalPage,
   updateLocalPage,
@@ -39,9 +40,12 @@ export function LocalPageEditor({
   const router = useRouter();
   const page = getLocalPage(pageId);
   const [title, setTitle] = useState(page?.title ?? "");
+  const [tags, setTags] = useState<string[]>(page?.tags ?? []);
+  const [tagValue, setTagValue] = useState("");
   const [status, setStatus] = useState("仅保存在本机");
   const [busy, setBusy] = useState(false);
   const saveTimer = useRef<number | null>(null);
+  const titleTimer = useRef<number | null>(null);
   const editor = useCreateBlockNote({
     schema,
     initialContent: page ? parseLocalDoc(page.doc) : undefined,
@@ -51,6 +55,7 @@ export function LocalPageEditor({
   function persist() {
     updateLocalPage(pageId, {
       title,
+      tags,
       doc: JSON.stringify(editor.document),
     });
     setStatus("已保存到本机");
@@ -69,9 +74,26 @@ export function LocalPageEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, pageId, title]);
 
+  useEffect(() => {
+    if (!page) return;
+    if (titleTimer.current) window.clearTimeout(titleTimer.current);
+    titleTimer.current = window.setTimeout(() => {
+      updateLocalPage(pageId, { title });
+    }, 350);
+    return () => {
+      if (titleTimer.current) window.clearTimeout(titleTimer.current);
+    };
+  }, [pageId, title]);
+
+  useEffect(() => {
+    if (!page) return;
+    updateLocalPage(pageId, { tags });
+  }, [pageId, tags]);
+
   function close() {
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     persist();
+    closeLocalPage();
     onClose();
   }
 
@@ -89,9 +111,18 @@ export function LocalPageEditor({
       setStatus("同步失败，草稿仍保存在本机");
       return;
     }
+    closeLocalPage();
     onMigrated?.(created.id);
     router.push(`/p/${created.id}`);
     router.refresh();
+  }
+
+  function addTag(raw: string) {
+    const tag = raw.replace(/^#/, "").trim().slice(0, 20);
+    if (!tag || tags.includes(tag) || tags.length >= 12) return;
+    setTags((current) => [...current, tag]);
+    setTagValue("");
+    setStatus("未同步");
   }
 
   if (!page) return null;
@@ -132,6 +163,40 @@ export function LocalPageEditor({
           >
             <X size={16} />
           </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-6 py-2">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex h-6 items-center gap-1 rounded-full border border-line bg-surface px-2 text-[11px] text-muted"
+            >
+              <span className="text-faint">#</span>
+              {tag}
+              <button
+                type="button"
+                onClick={() => {
+                  setTags((current) => current.filter((item) => item !== tag));
+                  setStatus("未同步");
+                }}
+                aria-label={`移除标签 ${tag}`}
+                className="text-faint hover:text-ink"
+              >
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+          <input
+            value={tagValue}
+            onChange={(event) => setTagValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === ",") {
+                event.preventDefault();
+                addTag(tagValue);
+              }
+            }}
+            placeholder="添加标签"
+            className="h-6 w-[92px] bg-transparent px-1 text-[11.5px] text-muted outline-none placeholder:text-faint"
+          />
         </div>
         <div className="lumen-editor min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <BlockNoteView editor={editor} theme="light" />

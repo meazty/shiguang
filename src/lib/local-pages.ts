@@ -3,6 +3,7 @@ export type LocalPage = {
   title: string;
   icon: string | null;
   doc: string;
+  tags: string[];
   parentId: string | null;
   workspaceId: string | null;
   createdAt: string;
@@ -42,6 +43,7 @@ export function createLocalPage(input: {
   title: string;
   icon: string | null;
   doc: unknown[];
+  tags?: string[];
   parentId: string | null;
   workspaceId: string | null;
 }): LocalPage {
@@ -51,6 +53,7 @@ export function createLocalPage(input: {
     title: input.title,
     icon: input.icon,
     doc: JSON.stringify(input.doc),
+    tags: input.tags ?? [],
     parentId: input.parentId,
     workspaceId: input.workspaceId,
     createdAt: now,
@@ -62,7 +65,7 @@ export function createLocalPage(input: {
 
 export function updateLocalPage(
   id: string,
-  patch: Partial<Pick<LocalPage, "title" | "icon" | "doc">>,
+  patch: Partial<Pick<LocalPage, "title" | "icon" | "doc" | "tags">>,
 ): LocalPage | null {
   const pages = read();
   const index = pages.findIndex((page) => page.id === id);
@@ -82,9 +85,31 @@ export function removeLocalPage(id: string): void {
 }
 
 export function openLocalPage(id: string): void {
+  try {
+    window.localStorage.setItem("shiguang:local-editor", id);
+  } catch {
+    /* optional persistence */
+  }
   window.dispatchEvent(
     new CustomEvent("shiguang:open-local-page", { detail: { id } }),
   );
+}
+
+export function closeLocalPage(): void {
+  try {
+    window.localStorage.removeItem("shiguang:local-editor");
+  } catch {
+    /* optional persistence */
+  }
+}
+
+export function restoreLocalPage(): string | null {
+  try {
+    const id = window.localStorage.getItem("shiguang:local-editor");
+    return id && getLocalPage(id) ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function flushLocalPage(id: string): Promise<{ id: string; title: string } | null> {
@@ -117,6 +142,13 @@ export async function flushLocalPage(id: string): Promise<{ id: string; title: s
   if (!response.ok) return null;
   const data = (await response.json()) as { page?: { id: string; title: string } };
   if (!data.page) return null;
+  if (page.tags.length > 0) {
+    await fetch(`/api/pages/${data.page.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tags: page.tags }),
+    });
+  }
   removeLocalPage(id);
   return data.page;
 }
