@@ -442,3 +442,20 @@ export async function saveStorageConfigAsync(
     [META_KEY, JSON.stringify(next)],
   );
 }
+export async function deleteAccountObjects(
+  accountId: string,
+): Promise<number> {
+  const config = readStorageConfig();
+  if (!s3Ready(config)) return 0;
+  let removed = 0;
+  for (let round = 0; round < 20; round += 1) {
+    const objects = await listObjects(`accounts/${accountId}/`, 1000);
+    if (objects.length === 0) break;
+    for (const object of objects) {
+      await deleteObject(object.key);
+      removed += 1;
+    }
+    if (objects.length < 1000) break;
+  }
+  return removed;
+}
