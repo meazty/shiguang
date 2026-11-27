@@ -2008,3 +2008,12 @@
 - 使用 `SHIGUANG_DB_PROVIDER=postgres` + `DATABASE_URL` 启动测试实例。
 - 实测 PostgreSQL 健康检查返回 ok=true，accounts/pages/page_search 均存在。
 - 运行时仍标记 sqlite，未切换，避免半迁移。
+## 第一百六十一阶段：安装数据库设置页
+
+### [x] 281. /setup 数据库选择页
+
+- 新增 `/setup` 页面：展示当前 provider、运行时与连接健康状态。
+- 提供 SQLite / PostgreSQL 环境变量示例。
+- PostgreSQL 明确标记「尚未启用」，避免用户误以为已可切换。
+- 实测页面 200。
+- 仍待：通过安装向导写入配置并重启、PostgreSQL 运行时切换。
