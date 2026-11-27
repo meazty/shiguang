@@ -73,7 +73,7 @@ export function QuickCapture({
           type="button"
           onClick={() => void save()}
           disabled={!content.trim() || busy}
-          className="h-8 rounded-[var(--lm-radius-control)] bg-ink px-3.5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="h-8 rounded-[var(--lm-radius-control)] lm-btn-accent px-3.5 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           {busy ? "保存中…" : "收集"}
         </button>

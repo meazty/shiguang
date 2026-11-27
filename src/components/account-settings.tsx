@@ -145,7 +145,7 @@ export function AccountSettings() {
             type="button"
             onClick={enable}
             disabled={busy || !key}
-            className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="h-8 rounded-md lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {enabled ? "更新密钥" : "启用保护"}
           </button>

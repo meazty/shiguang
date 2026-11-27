@@ -340,7 +340,7 @@ export function BackupPanel() {
             type="button"
             disabled={busy}
             onClick={() => void backupNow()}
-            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <History size={13} />
             {busy ? "备份中…" : "立即备份"}

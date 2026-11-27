@@ -370,7 +370,7 @@ export function StorageSettings() {
           type="button"
           disabled={busy}
           onClick={save}
-          className="h-8 rounded-md bg-ink px-3.5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="h-8 rounded-md lm-btn-accent px-3.5 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           保存
         </button>

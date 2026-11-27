@@ -150,7 +150,7 @@ export function PageCleanup({
               type="button"
               onClick={() => void clean()}
               disabled={busy || loading}
-              className="h-[30px] rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="h-[30px] rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {busy ? "清理中…" : "移入回收站"}
             </button>

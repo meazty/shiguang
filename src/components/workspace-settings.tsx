@@ -246,7 +246,7 @@ export function WorkspaceSettings() {
               type="button"
               onClick={save}
               disabled={busy}
-              className="h-8 whitespace-nowrap rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="h-8 whitespace-nowrap rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               保存
             </button>
@@ -267,7 +267,7 @@ export function WorkspaceSettings() {
             type="button"
             onClick={create}
             disabled={busy}
-            className="h-8 shrink-0 whitespace-nowrap rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="h-8 shrink-0 whitespace-nowrap rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             创建
           </button>

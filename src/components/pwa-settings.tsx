@@ -109,7 +109,7 @@ export function PwaSettings() {
             type="button"
             disabled={busy}
             onClick={() => void update()}
-            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-2.5 text-[12px] text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] lm-btn-accent px-2.5 text-[12px] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <ArrowCounterClockwise size={13} />
             刷新更新

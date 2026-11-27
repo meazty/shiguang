@@ -195,7 +195,7 @@ export function ShareDialog({
               <button
                 onClick={save}
                 disabled={busy}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md lm-btn-accent px-3 text-[13px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <Link2 size={14} />
                 {share ? "保存设置" : "创建分享链接"}

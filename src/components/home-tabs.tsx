@@ -150,7 +150,7 @@ export function HomeTabs({
             className={cn(
               "h-6 rounded-full border px-2 text-[11.5px] transition-colors",
               !tagFilter
-                ? "border-ink bg-ink text-canvas"
+                ? "border-ink lm-btn-accent"
                 : "border-line text-faint hover:text-muted",
             )}
           >

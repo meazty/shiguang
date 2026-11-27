@@ -67,7 +67,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               className={
                 state?.options.danger
                   ? "h-8 rounded-[var(--lm-radius-control)] bg-danger px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
-                  : "h-8 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
+                  : "h-8 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90"
               }
             >
               {state?.options.confirmLabel ?? "确定"}

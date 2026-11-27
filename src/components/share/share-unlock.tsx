@@ -49,7 +49,7 @@ export function ShareUnlock({ token }: { token: string }) {
         <button
           type="submit"
           disabled={busy || !key}
-          className="mt-4 h-10 w-full rounded-md bg-ink text-[13px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="mt-4 h-10 w-full rounded-md lm-btn-accent text-[13px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {busy ? "验证中…" : "解锁阅读"}
         </button>

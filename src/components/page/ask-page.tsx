@@ -232,7 +232,7 @@ export function AskPage({
               key={index}
               className={
                 message.role === "user"
-                  ? "ml-auto max-w-[85%] rounded-[var(--lm-radius-card)] bg-ink px-3 py-2 text-[12.5px] leading-relaxed text-white"
+                  ? "ml-auto max-w-[85%] rounded-[var(--lm-radius-card)] lm-btn-accent px-3 py-2 text-[12.5px] leading-relaxed"
                   : "mr-auto max-w-[92%] rounded-[var(--lm-radius-card)] bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-ink"
               }
             >
@@ -293,7 +293,7 @@ export function AskPage({
             type="button"
             disabled={busy || !input.trim()}
             onClick={() => void send()}
-            className="h-8 shrink-0 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="h-8 shrink-0 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {busy ? "回答中…" : "发送"}
           </button>

@@ -107,7 +107,7 @@ export function AIActionDialog({
             type="button"
             disabled={!text || busy}
             onClick={() => action && onInsert(text, action.kind)}
-            className="h-8 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="h-8 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             插入下方
           </button>

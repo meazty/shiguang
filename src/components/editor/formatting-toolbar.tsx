@@ -403,7 +403,7 @@ export function LumenFormattingToolbar() {
             <button
               type="button"
               onClick={applyLink}
-              className="h-8 shrink-0 rounded-md bg-ink px-2.5 text-[12px] font-medium text-white"
+              className="h-8 shrink-0 rounded-md lm-btn-accent px-2.5 text-[12px] font-medium"
             >
               应用
             </button>

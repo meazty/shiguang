@@ -343,7 +343,7 @@ export function CoverPicker({
                   onChange(customGradient);
                   onClose();
                 }}
-                className="h-8 rounded-md bg-ink px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+                className="h-8 rounded-md lm-btn-accent px-3 text-[12px] font-medium transition-opacity hover:opacity-90"
               >
                 应用
               </button>
@@ -402,7 +402,7 @@ export function CoverPicker({
           />
           <button
             type="submit"
-            className="mt-4 h-9 w-full rounded-md bg-ink text-[13px] font-medium text-white transition-opacity hover:opacity-90"
+            className="mt-4 h-9 w-full rounded-md lm-btn-accent text-[13px] font-medium transition-opacity hover:opacity-90"
           >
             提交
           </button>

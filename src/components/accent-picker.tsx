@@ -148,7 +148,7 @@ export function AccentPicker({
             className={cn(
               "rounded-full px-3 py-1 text-[11px]",
               settings.accentFinish === finish.value
-                ? "border-ink bg-ink text-canvas"
+                ? "border-ink lm-btn-accent"
                 : "border-line text-faint",
             )}
           >

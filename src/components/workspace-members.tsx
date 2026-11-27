@@ -178,7 +178,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           type="button"
           onClick={() => void add()}
           disabled={busy || !name.trim()}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] bg-ink px-2.5 text-[12px] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="flex h-8 shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] lm-btn-accent px-2.5 text-[12px] transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           <Plus size={14} />
           添加

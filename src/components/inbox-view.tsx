@@ -341,7 +341,7 @@ export function InboxView() {
             type="button"
             onClick={() => void add()}
             disabled={!content.trim() || busy}
-            className="inline-flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] bg-ink px-2.5 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] lm-btn-accent px-2.5 text-[12px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             <Plus size={13} />
             收集

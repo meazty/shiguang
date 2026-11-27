@@ -63,7 +63,7 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
         <button
           type="submit"
           disabled={loading}
-          className="h-10 rounded-[var(--lm-radius-control)] bg-ink px-4 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="h-10 rounded-[var(--lm-radius-control)] lm-btn-accent px-4 text-[13px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {loading ? "搜索中…" : "搜索"}
         </button>

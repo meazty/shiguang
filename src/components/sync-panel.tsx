@@ -98,7 +98,7 @@ export function SyncPanel() {
             type="button"
             disabled={busy}
             onClick={() => void sync()}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <ArrowCounterClockwise size={13} />
             {busy ? "同步中…" : "立即同步"}

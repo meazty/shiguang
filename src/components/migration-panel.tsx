@@ -81,7 +81,7 @@ export function MigrationPanel() {
             type="button"
             disabled={busy}
             onClick={() => input.current?.click()}
-            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <Upload size={14} />
             {busy ? "导入中…" : "选择 ZIP"}

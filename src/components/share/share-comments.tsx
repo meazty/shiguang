@@ -76,7 +76,7 @@ export function ShareComments({ token }: { token: string }) {
           <button
             type="submit"
             disabled={busy || !body.trim()}
-            className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="h-8 rounded-md lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             发表评论
           </button>
