@@ -88,6 +88,17 @@ function SidebarComponent({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const currentPage = pathname.startsWith("/p/")
+    ? pages.find((item) => item.id === pathname.slice(3))
+    : null;
+  const currentParent = currentPage?.parentId
+    ? pages.find((item) => item.id === currentPage.parentId)
+    : null;
+  const dailyActive =
+    pathname === "/daily" ||
+    pathname.startsWith("/daily/") ||
+    searchParams.get("from") === "daily" ||
+    currentParent?.title.trim() === "日记";
   const router = useRouter();
   const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -1018,7 +1029,7 @@ function SidebarComponent({
             href="/daily"
             icon={<CalendarDots size={18} />}
             label="今日笔记"
-            active={pathname === "/daily" || pathname.startsWith("/daily/") || searchParams.get("from") === "daily"}
+            active={dailyActive}
             onNavigate={onNavigate}
           />
         )}
