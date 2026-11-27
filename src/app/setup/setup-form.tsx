@@ -75,7 +75,7 @@ export function SetupForm() {
         type="button"
         onClick={() => void save()}
         disabled={busy || (provider === "postgres" && !databaseUrl.trim())}
-        className="mt-4 rounded-xl bg-[var(--text)] px-4 py-2 text-xs font-medium text-[var(--bg)] disabled:opacity-40"
+        className="lm-btn-accent mt-4 h-9 rounded-xl px-4 text-xs font-medium disabled:opacity-40"
       >
         {busy ? "保存中…" : "保存并准备重启"}
       </button>

@@ -23,7 +23,7 @@ export default async function SetupPage() {
           选择数据存储方式
         </h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          自托管安装时可以选择 SQLite 或 PostgreSQL。配置写入环境变量，修改后需要重启服务。
+          自托管安装时可以选择 SQLite 或 PostgreSQL。配置写入数据目录的 install.json，修改后需要重启服务。
         </p>
 
         <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
@@ -69,7 +69,7 @@ SHIGUANG_DB=/data/shiguang.db`}
               </span>
             </div>
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
-              适合公网多人部署。连接与 schema 已可检查，但运行时切换还在迁移中。
+              适合公网多人部署。运行时切换、账号隔离、JSON 备份恢复均已支持。
             </p>
             <pre className="mt-4 overflow-x-auto rounded-xl bg-[var(--bg)] p-3 text-[11px] leading-5 text-[var(--muted)]">
 {`SHIGUANG_DB_PROVIDER=postgres
