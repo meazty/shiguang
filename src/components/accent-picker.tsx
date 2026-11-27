@@ -272,7 +272,6 @@ export function AccentPicker({
           <span className="text-[11px] text-faint">材质预览</span>
           <span
             className="lm-btn-accent inline-flex h-8 items-center rounded-lg px-3 text-[11.5px] font-medium"
-            style={{ color: contrast }}
           >
             强调色按钮
           </span>

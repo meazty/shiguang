@@ -3372,3 +3372,27 @@ html[data-accent-material="ceramic"] .lm-btn-accent:active {
     inset 0 -1px 0 rgba(255, 255, 255, 0.3),
     0 1px 2px rgba(0, 0, 0, 0.08);
 }
+/* Ceramic reads as glazed porcelain: pale ivory body, dark accent text. */
+html[data-accent-material="ceramic"] .lm-btn-accent {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lm-accent) 16%, white) 0%,
+    color-mix(in srgb, var(--lm-accent) 48%, white) 34%,
+    color-mix(in srgb, var(--lm-accent) 82%, white) 74%,
+    color-mix(in srgb, var(--lm-accent) 68%, white) 100%
+  );
+  color: color-mix(in srgb, var(--lm-accent) 74%, #1f1f1f);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.1),
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 5px 14px color-mix(in srgb, var(--lm-accent) 12%, transparent);
+}
+html[data-accent-material="ceramic"] .lm-btn-accent:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+}
