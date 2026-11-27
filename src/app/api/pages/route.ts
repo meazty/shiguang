@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createPage, listArchivedPages, listPages, saveDoc } from "@/lib/pages";
 import { accountForRequest } from "@/lib/accounts";
 import { defaultWorkspaceFor, visiblePages } from "@/lib/isolation";
-import { denyWrite } from "@/lib/permissions";
+import { canEdit, roleForWorkspace } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = denyWrite(request);
-  if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     title?: string;
     parentId?: string | null;
