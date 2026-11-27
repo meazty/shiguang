@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { createReminder } from "@/lib/notifications";
-import { buildReview } from "@/lib/review";
+import { buildReviewAsync } from "@/lib/review";
 import { todayKey } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ created: false, reason: "already-sent" });
   }
 
-  const review = buildReview(now);
+  const review = await buildReviewAsync(now);
   const notification = createReminder({
     pageId: null,
     title: `每日回顾 · ${review.dateLabel}`,

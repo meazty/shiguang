@@ -11,7 +11,10 @@ import { PageIcon } from "@/components/page-icon";
 import { ReviewTodoList } from "@/components/review-todos";
 import { ReviewAI } from "@/components/review-ai";
 import { ReviewWeekly } from "@/components/review-weekly";
-import { buildReview } from "@/lib/review";
+import { buildReviewAsync } from "@/lib/review";
+import { cookies } from "next/headers";
+import { accountForToken } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
 import { relativeTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +25,9 @@ export default async function ReviewPage({
   searchParams: Promise<{ todos?: string; random?: string }>;
 }) {
   const params = await searchParams;
-  const review = buildReview();
+  const account = accountForToken((await cookies()).get("sg_session")?.value);
+  const pages = account ? await visiblePagesAsync(account) : undefined;
+  const review = await buildReviewAsync(new Date(), pages);
   const showTodos = params.todos !== "0";
   const showRandom = params.random !== "0";
 

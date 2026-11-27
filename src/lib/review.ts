@@ -1,4 +1,5 @@
 import { getDoc, listPages, saveDoc } from "@/lib/pages";
+import { asyncGetDoc, asyncListPages } from "@/lib/pages-async";
 import type { Page } from "@/lib/types";
 import { todayKey } from "@/lib/utils";
 
@@ -90,16 +91,23 @@ function countWords(text: string): number {
 
 export function buildReview(now = new Date()): ReviewData {
   const pages = listPages();
-  const today = todayKey(now);
-  const yesterdayDate = new Date(now);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = todayKey(yesterdayDate);
-
   const docs = new Map<string, string>();
   for (const page of pages) {
     const doc = getDoc(page.id);
     if (doc) docs.set(page.id, doc);
   }
+  return buildReviewFrom(pages, docs, now);
+}
+
+function buildReviewFrom(
+  pages: Page[],
+  docs: Map<string, string>,
+  now: Date,
+): ReviewData {
+  const today = todayKey(now);
+  const yesterdayDate = new Date(now);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = todayKey(yesterdayDate);
 
   const texts = new Map<string, string>();
   for (const [pageId, doc] of docs) {
@@ -221,4 +229,16 @@ export function completeReviewTodo(
   blockId: string,
 ): boolean {
   return setReviewTodoChecked(pageId, blockId, true);
+}
+export async function buildReviewAsync(
+  now = new Date(),
+  pagesOverride?: Page[],
+): Promise<ReviewData> {
+  const pages = pagesOverride ?? (await asyncListPages());
+  const docs = new Map<string, string>();
+  for (const page of pages) {
+    const doc = await asyncGetDoc(page.id);
+    if (doc) docs.set(page.id, doc);
+  }
+  return buildReviewFrom(pages, docs, now);
 }

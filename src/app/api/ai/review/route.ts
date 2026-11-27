@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { accountForRequest } from "@/lib/accounts";
-import { buildReview } from "@/lib/review";
+import { buildReviewAsync } from "@/lib/review";
+import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const account = accountForRequest(request);
   try {
-    const review = buildReview();
+    const pages = account ? await visiblePagesAsync(account) : undefined;
+    const review = await buildReviewAsync(new Date(), pages);
     const context = [
       `日期：${review.dateLabel}`,
       `今天编辑了 ${review.stats.todayCount} 篇：${review.todayEdited.map((page) => page.title.trim() || "未命名").join("、") || "无"}`,
