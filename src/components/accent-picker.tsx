@@ -32,10 +32,16 @@ const PRESETS: Array<{ value: Settings["accent"]; label: string; color: string }
   },
 ];
 
-const FINISHES: Array<{ value: Settings["accentFinish"]; label: string }> = [
-  { value: "solid", label: "纯色" },
+const FILLS: Array<{ value: Settings["accentFill"]; label: string }> = [
+  { value: "solid", label: "单色" },
   { value: "gradient", label: "渐变" },
+];
+
+const MATERIALS: Array<{ value: Settings["accentMaterial"]; label: string }> = [
+  { value: "flat", label: "平涂" },
   { value: "glass", label: "玻璃" },
+  { value: "emboss", label: "浮雕" },
+  { value: "pearl", label: "珠光" },
 ];
 
 function contrastFor(from: string, to: string): string {
@@ -90,6 +96,7 @@ export function AccentPicker({
   update: (patch: Partial<Settings>) => void;
 }) {
   const preview = `linear-gradient(${settings.accentAngle}deg, ${settings.accentFrom}, ${settings.accentTo})`;
+  const contrast = contrastFor(settings.accentFrom, settings.accentTo);
 
   return (
     <div className="w-[420px] max-w-full space-y-3">
@@ -134,41 +141,62 @@ export function AccentPicker({
 
       {settings.accentCustom ? (
         <div className="space-y-2.5 rounded-xl border border-line bg-surface/70 p-3">
-          <div
-            className="h-9 rounded-lg ring-1 ring-inset ring-black/5"
-            style={{
-              backgroundImage: preview,
-              opacity: settings.accentOpacity / 100,
-            }}
-            aria-hidden
-          />
+          <div className="relative h-9 overflow-hidden rounded-lg ring-1 ring-inset ring-black/5">
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  settings.accentFill === "solid" ? undefined : preview,
+                backgroundColor:
+                  settings.accentFill === "solid"
+                    ? settings.accentFrom
+                    : undefined,
+              }}
+              aria-hidden
+            />
+            <div
+              className="absolute inset-0 bg-canvas"
+              style={{ opacity: 1 - settings.accentOpacity / 100 }}
+              aria-hidden
+            />
+            <span
+              className="absolute inset-0 flex items-center justify-center text-[11px] font-medium tracking-wide"
+              style={{ color: contrast }}
+            >
+              强调色 · Aa
+            </span>
+          </div>
           <div className="flex items-center gap-2">
             <ColorField
               label="起始"
               value={settings.accentFrom}
               onChange={(value) => update({ accentFrom: value })}
             />
-            <ColorField
-              label="结束"
-              value={settings.accentTo}
-              onChange={(value) => update({ accentTo: value })}
-            />
+            {settings.accentFill === "gradient" ? (
+              <ColorField
+                label="结束"
+                value={settings.accentTo}
+                onChange={(value) => update({ accentTo: value })}
+              />
+            ) : null}
           </div>
           <div className="flex items-center gap-3">
-            <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-faint">
-              角度
-              <input
-                type="number"
-                min={0}
-                max={360}
-                value={settings.accentAngle}
-                onChange={(event) =>
-                  update({ accentAngle: Number(event.target.value) })
-                }
-                className="lm-field h-7 w-14 px-2 text-[11px] outline-none"
-              />
-              <span className="text-[10px] text-faint">°</span>
-            </label>
+            {settings.accentFill === "gradient" ? (
+              <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-faint">
+                角度
+                <input
+                  type="number"
+                  min={0}
+                  max={360}
+                  value={settings.accentAngle}
+                  onChange={(event) =>
+                    update({ accentAngle: Number(event.target.value) })
+                  }
+                  className="lm-field h-7 w-14 px-2 text-[11px] outline-none"
+                />
+                <span className="text-[10px] text-faint">°</span>
+              </label>
+            ) : null}
             <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-faint">
               透明度
               <input
@@ -189,22 +217,65 @@ export function AccentPicker({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-end gap-1.5">
-        {FINISHES.map((finish) => (
-          <button
-            key={finish.value}
-            type="button"
-            onClick={() => update({ accentFinish: finish.value })}
-            className={cn(
-              "rounded-full px-3 py-1 text-[11px]",
-              settings.accentFinish === finish.value
-                ? "lm-chip-active"
-                : "lm-chip",
-            )}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] text-faint">填充</span>
+          <div className="flex items-center gap-1.5">
+            {FILLS.map((fill) => (
+              <button
+                key={fill.value}
+                type="button"
+                onClick={() => update({ accentFill: fill.value })}
+                className={cn(
+                  "rounded-full px-3 py-1 text-[11px]",
+                  settings.accentFill === fill.value
+                    ? "lm-chip-active"
+                    : "lm-chip",
+                )}
+              >
+                {fill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] text-faint">材质</span>
+          <div className="flex items-center gap-1.5">
+            {MATERIALS.map((material) => (
+              <button
+                key={material.value}
+                type="button"
+                onClick={() => update({ accentMaterial: material.value })}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[11px]",
+                  settings.accentMaterial === material.value
+                    ? "lm-chip-active"
+                    : "lm-chip",
+                )}
+              >
+                {material.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="rounded-xl border border-line p-3"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 18% 20%, color-mix(in srgb, var(--lm-accent) 22%, transparent), transparent 42%), radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--lm-accent) 14%, transparent), transparent 46%), linear-gradient(120deg, var(--lm-bg-subtle), var(--lm-bg))",
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] text-faint">材质预览</span>
+          <span
+            className="lm-btn-accent inline-flex h-8 items-center rounded-lg px-3 text-[11.5px] font-medium"
+            style={{ color: contrast }}
           >
-            {finish.label}
-          </button>
-        ))}
+            强调色按钮
+          </span>
+        </div>
       </div>
     </div>
   );

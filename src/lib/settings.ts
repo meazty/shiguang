@@ -18,6 +18,8 @@ export type Accent =
   | "celadon"
   | "plum"
   | "bronze";
+export type AccentFill = "solid" | "gradient";
+export type AccentMaterial = "flat" | "glass" | "emboss" | "pearl";
 export type AccentFinish = "solid" | "gradient" | "glass";
 export type BackgroundType = "none" | "image" | "video" | "gradient";
 export type PaperTone =
@@ -45,7 +47,10 @@ export type NumberFormat = "grouped" | "plain";
 export type Settings = {
   theme: ThemeMode;
   accent: Accent;
-  accentFinish: AccentFinish;
+  accentFill: AccentFill;
+  accentMaterial: AccentMaterial;
+  /** Legacy value kept for migrating older local settings. */
+  accentFinish?: AccentFinish;
   accentCustom: boolean;
   accentFrom: string;
   accentTo: string;
@@ -96,7 +101,8 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "signature",
-  accentFinish: "gradient",
+  accentFill: "gradient",
+  accentMaterial: "flat",
   accentCustom: false,
   accentFrom: "#2f6f63",
   accentTo: "#78b3a4",
@@ -165,6 +171,11 @@ export function loadSettings(): Settings {
     }
     const parsed = JSON.parse(raw) as Partial<Settings> & { radius?: Radius };
     const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    if (!parsed.accentFill || !parsed.accentMaterial) {
+      const legacy = parsed.accentFinish ?? "gradient";
+      merged.accentFill = legacy === "solid" ? "solid" : "gradient";
+      merged.accentMaterial = legacy === "glass" ? "glass" : "flat";
+    }
     if (["sand", "linen", "butter"].includes(merged.paper)) {
       merged.paper = "warm";
     }
@@ -191,7 +202,8 @@ export function applySettings(settings: Settings): void {
   const root = document.documentElement;
   root.classList.toggle("dark", isDark(settings.theme));
   root.dataset.accent = settings.accentCustom ? "custom" : settings.accent;
-  root.dataset.accentFinish = settings.accentFinish;
+  root.dataset.accentFill = settings.accentFill;
+  root.dataset.accentMaterial = settings.accentMaterial;
   root.style.setProperty("--lm-accent-angle", `${settings.accentAngle}deg`);
   if (settings.accentCustom) {
     const alpha = Math.max(0, Math.min(100, settings.accentOpacity)) / 100;

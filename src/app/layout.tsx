@@ -32,7 +32,7 @@ var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme:
 if(d)document.documentElement.classList.add('dark');
 var root=document.documentElement;
 root.dataset.accent=s.accentCustom?'custom':(s.accent||'signature');
-root.dataset.accentFinish=s.accentFinish||'gradient';
+var fill=s.accentFill||(s.accentFinish==='solid'?'solid':'gradient');var material=s.accentMaterial||(s.accentFinish==='glass'?'glass':'flat');root.dataset.accentFill=fill;root.dataset.accentMaterial=material;
 root.dataset.customBg=s.backgroundType&&s.backgroundType!=='none'?'1':'0';
 var p=s.paper;if(p==='sand'||p==='linen'||p==='butter')p='warm';
 root.dataset.paper=p||'rice';
