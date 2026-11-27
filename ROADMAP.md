@@ -1932,3 +1932,13 @@
 - `/api/pages/bulk` 全部改为异步：归档树、彻底删除、批量标签、批量移动。
 - 实测批量标签 2 个、归档 1 个，归档时间与标签写入正确。
 - 仍待：账号设置异步化、运行时切换。
+## 第一百五十二阶段：A6 账号设置与应用身份异步化
+
+### [x] 272. 账号设置读取异步
+
+- 新增 `getAccountSettingAsync` / `setAccountSettingAsync`。
+- 新增 `asyncReadAppIdentity`：账号设置 + meta 回退均异步。
+- `/api/app-identity` GET 与首页改为异步读取。
+- 首页页面统计改用 `asyncListPages`。
+- 实测应用身份返回「拾光」，首页 200。
+- 仍待：存储/AI 配置读取异步化，运行时切换。

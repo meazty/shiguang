@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
-import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
+import { getAccountSetting, getAccountSettingAsync, setAccountSetting } from "@/lib/account-settings";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type AppIdentity = {
   name: string;
@@ -51,4 +52,35 @@ export function writeAppIdentity(patch: Partial<AppIdentity>): AppIdentity {
     )
     .run(KEY, JSON.stringify(next));
   return next;
+}
+
+export async function asyncReadAppIdentity(
+  accountId?: string,
+): Promise<AppIdentity> {
+  if (accountId) {
+    const scoped = await getAccountSettingAsync(accountId, KEY);
+    if (scoped) {
+      try {
+        return {
+          ...DEFAULT_APP_IDENTITY,
+          ...(JSON.parse(scoped) as Partial<AppIdentity>),
+        };
+      } catch {
+        /* fall through */
+      }
+    }
+  }
+  const row = await getAsyncDbAdapter().get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    [KEY],
+  );
+  if (!row?.value) return { ...DEFAULT_APP_IDENTITY };
+  try {
+    return {
+      ...DEFAULT_APP_IDENTITY,
+      ...(JSON.parse(row.value) as Partial<AppIdentity>),
+    };
+  } catch {
+    return { ...DEFAULT_APP_IDENTITY };
+  }
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { CalendarDays, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
-import { getDoc, listPages } from "@/lib/pages";
-import { readAppIdentity } from "@/lib/app-identity";
+import { getDoc } from "@/lib/pages";
+import { asyncListPages } from "@/lib/pages-async";
+import { asyncReadAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
 import { HomeTabs } from "@/components/home-tabs";
 
@@ -58,8 +59,8 @@ export default async function HomePage({
   searchParams: Promise<{ tag?: string }>;
 }) {
   const params = await searchParams;
-  const app = readAppIdentity();
-  const pages = listPages();
+  const app = await asyncReadAppIdentity();
+  const pages = await asyncListPages();
   const totalWords = pages.reduce(
     (total, page) => total + countWords(getDoc(page.id)),
     0,
