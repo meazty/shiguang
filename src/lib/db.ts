@@ -181,6 +181,16 @@ CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS workspace_members (
+  id           TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  email        TEXT NOT NULL DEFAULT '',
+  role         TEXT NOT NULL DEFAULT 'viewer',
+  created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_members_workspace ON workspace_members(workspace_id, created_at);
+
 CREATE TABLE IF NOT EXISTS ai_cache (
   key        TEXT PRIMARY KEY,
   value      TEXT NOT NULL,

@@ -1,0 +1,97 @@
+import { getDb, newId, nowIso } from "./db";
+
+export type MemberRole = "viewer" | "commenter" | "editor" | "manager";
+export type WorkspaceMember = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+  createdAt: string;
+};
+
+const ROLES = new Set<MemberRole>([
+  "viewer",
+  "commenter",
+  "editor",
+  "manager",
+]);
+
+function asMember(row: Record<string, unknown>): WorkspaceMember {
+  return {
+    id: String(row.id),
+    workspaceId: String(row.workspace_id),
+    name: String(row.name ?? ""),
+    email: String(row.email ?? ""),
+    role: ROLES.has(String(row.role) as MemberRole)
+      ? (String(row.role) as MemberRole)
+      : "viewer",
+    createdAt: String(row.created_at),
+  };
+}
+
+export function listMembers(workspaceId: string): WorkspaceMember[] {
+  const rows = getDb()
+    .prepare(
+      "SELECT * FROM workspace_members WHERE workspace_id = ? ORDER BY created_at ASC",
+    )
+    .all(workspaceId) as Record<string, unknown>[];
+  return rows.map(asMember);
+}
+
+export function addMember(
+  workspaceId: string,
+  input: { name: string; email?: string; role?: MemberRole },
+): WorkspaceMember {
+  const id = newId();
+  getDb()
+    .prepare(
+      "INSERT INTO workspace_members (id, workspace_id, name, email, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      id,
+      workspaceId,
+      input.name.trim() || "未命名成员",
+      input.email?.trim() ?? "",
+      input.role && ROLES.has(input.role) ? input.role : "viewer",
+      nowIso(),
+    );
+  return listMembers(workspaceId).find((member) => member.id === id)!;
+}
+
+export function updateMember(
+  workspaceId: string,
+  id: string,
+  patch: { name?: string; email?: string; role?: MemberRole },
+): WorkspaceMember | null {
+  const sets: string[] = [];
+  const values: string[] = [];
+  if (patch.name !== undefined) {
+    sets.push("name = ?");
+    values.push(patch.name.trim() || "未命名成员");
+  }
+  if (patch.email !== undefined) {
+    sets.push("email = ?");
+    values.push(patch.email.trim());
+  }
+  if (patch.role !== undefined && ROLES.has(patch.role)) {
+    sets.push("role = ?");
+    values.push(patch.role);
+  }
+  if (sets.length > 0) {
+    getDb()
+      .prepare(
+        `UPDATE workspace_members SET ${sets.join(", ")} WHERE id = ? AND workspace_id = ?`,
+      )
+      .run(...values, id, workspaceId);
+  }
+  return listMembers(workspaceId).find((member) => member.id === id) ?? null;
+}
+
+export function removeMember(workspaceId: string, id: string): void {
+  getDb()
+    .prepare(
+      "DELETE FROM workspace_members WHERE id = ? AND workspace_id = ?",
+    )
+    .run(id, workspaceId);
+}
