@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   AUTH_COOKIE,
   disableAuth,
+  disableAuthAsync,
   clearAuthFailures,
   clearAuthFailuresAsync,
   issueSession,
@@ -13,9 +14,12 @@ import {
   recordAuthFailure,
   recordAuthFailureAsync,
   revokeAllSessions,
+  revokeAllSessionsAsync,
   revokeSession,
+  revokeSessionAsync,
   sessionIdFromToken,
   setAccessKey,
+  setAccessKeyAsync,
   verifyKey,
   verifyKeyAsync,
   verifySession,
@@ -113,7 +117,7 @@ export async function PUT(request: Request) {
   const config = await readAuthAsync();
   if (config.enabled) {
     const cookie = cookieToken(request);
-    if (!verifySession(cookie)) {
+    if (!(await verifySessionAsync(cookie))) {
       return NextResponse.json({ error: "需要登录" }, { status: 401 });
     }
   }
@@ -156,8 +160,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "请先设置访问密钥" }, { status: 400 });
     }
     const next = { ...config, enabled: true };
-    const { saveAuth } = await import("@/lib/auth");
-    saveAuth(next);
+    const { saveAuthAsync } = await import("@/lib/auth");
+    await saveAuthAsync(next);
     return NextResponse.json({ ok: true, enabled: true });
   }
   return NextResponse.json({ error: "缺少参数" }, { status: 400 });
@@ -165,7 +169,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   const sid = sessionIdFromToken(cookieToken(request));
-  if (sid) revokeSession(sid);
+  if (sid) await revokeSessionAsync(sid);
   const response = NextResponse.json({ ok: true });
   response.cookies.set(AUTH_COOKIE, "", { path: "/", maxAge: 0 });
   return response;

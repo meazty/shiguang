@@ -398,3 +398,40 @@ export async function recordAuthFailureAsync(ip: string): Promise<void> {
 export async function clearAuthFailuresAsync(ip: string): Promise<void> {
   await getAsyncDbAdapter().run("DELETE FROM auth_attempts WHERE ip = ?", [ip]);
 }
+export async function saveAuthAsync(config: AuthConfig): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [META_KEY, JSON.stringify(config)],
+  );
+}
+
+export async function setAccessKeyAsync(key: string): Promise<void> {
+  const current = await readAuthAsync();
+  const salt = current.salt || crypto.randomBytes(16).toString("hex");
+  const secret = current.secret || crypto.randomBytes(32).toString("hex");
+  await saveAuthAsync({
+    enabled: true,
+    salt,
+    secret,
+    hash: hashKey(key, salt),
+  });
+}
+
+export async function disableAuthAsync(): Promise<void> {
+  const config = await readAuthAsync();
+  await saveAuthAsync({ ...config, enabled: false });
+}
+
+export async function revokeAllSessionsAsync(): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "UPDATE auth_sessions SET revoked_at = ? WHERE revoked_at IS NULL",
+    [new Date().toISOString()],
+  );
+}
+
+export async function revokeSessionAsync(id: string): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "UPDATE auth_sessions SET revoked_at = ? WHERE id = ?",
+    [new Date().toISOString(), id],
+  );
+}
