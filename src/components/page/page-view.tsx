@@ -1623,12 +1623,12 @@ export function PageView({ data }: { data: PageViewData }) {
             </button>
           </div>
         )}
-        <div className={cn("flex h-7 items-center gap-1 text-[12px] text-faint opacity-0 transition-opacity duration-100 group-focus-within/head:opacity-100 group-hover/head:opacity-100", icon && "mt-4")}>
+        <div className={cn("flex h-8 items-center gap-1 text-[12px] text-faint opacity-0 transition-opacity duration-100 group-focus-within/head:opacity-100 group-hover/head:opacity-100", icon && "mt-4")}>
           {!icon && (
             <button
               type="button"
               onClick={() => setIconPickerOpen(true)}
-              className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
             >
               <Smiley size={16} />
               添加图标
@@ -1638,7 +1638,7 @@ export function PageView({ data }: { data: PageViewData }) {
             <button
               type="button"
               onClick={() => setCoverPickerOpen(true)}
-              className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
             >
               <ImageIcon size={16} />
               添加封面
@@ -1647,7 +1647,7 @@ export function PageView({ data }: { data: PageViewData }) {
           <button
             type="button"
             onClick={() => setCommentsOpen(true)}
-            className="flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-1.5 transition-colors hover:bg-hover hover:text-ink"
+            className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
           >
             <MessageSquare size={16} />
             添加评论

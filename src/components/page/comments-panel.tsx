@@ -186,7 +186,7 @@ export function CommentsPanel({
           <button
             onClick={add}
             disabled={busy || !body.trim()}
-            className="inline-flex h-7 items-center rounded-md lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             发送
           </button>
