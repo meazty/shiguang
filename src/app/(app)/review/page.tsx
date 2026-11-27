@@ -78,7 +78,7 @@ export default async function ReviewPage({
             <p className="text-[13px] text-muted">今天还没有写日记</p>
             <Link
               href="/daily"
-              className="inline-flex h-7 items-center rounded-[var(--lm-radius-control)] bg-ink px-2.5 text-[12px] text-white"
+              className="lm-btn-accent inline-flex h-8 items-center rounded-[var(--lm-radius-control)] px-3 text-[12.5px] font-medium"
             >
               写今日笔记
             </Link>

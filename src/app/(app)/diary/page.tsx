@@ -143,7 +143,7 @@ export default async function DiaryPage({
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] tabular-nums transition-colors ${
                   isToday
-                    ? "bg-accent font-medium text-white"
+                    ? "bg-accent lm-on-accent font-medium"
                     : page
                       ? "font-medium text-ink"
                       : "text-muted group-hover:text-ink"

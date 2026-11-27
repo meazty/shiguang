@@ -106,7 +106,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={busy || (accountMode ? !username || !password : !key)}
-          className="mt-4 h-10 w-full rounded-md bg-ink text-[13px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="lm-btn-accent mt-4 h-10 w-full rounded-md text-[13px] font-medium"
         >
           {busy ? "验证中…" : "进入"}
         </button>
