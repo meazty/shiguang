@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
-import { deleteTag, listTagStats, renameTag } from "@/lib/tags";
+import { deleteTagAsync, listTagStatsAsync, renameTagAsync } from "@/lib/tags";
+import { accountForRequest } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  return NextResponse.json({ tags: listTagStats() });
+async function scopedPages(request: Request) {
+  const account = accountForRequest(request);
+  return account ? visiblePagesAsync(account) : undefined;
+}
+
+export async function GET(request: Request) {
+  const pages = await scopedPages(request);
+  return NextResponse.json({ tags: await listTagStatsAsync(pages) });
 }
 
 export async function PATCH(request: Request) {
@@ -15,8 +23,12 @@ export async function PATCH(request: Request) {
   if (!body.from?.trim() || !body.to?.trim()) {
     return NextResponse.json({ error: "参数不完整" }, { status: 400 });
   }
-  const changed = renameTag(body.from, body.to);
-  return NextResponse.json({ changed, tags: listTagStats() });
+  const pages = await scopedPages(request);
+  const changed = await renameTagAsync(body.from, body.to, pages);
+  return NextResponse.json({
+    changed,
+    tags: await listTagStatsAsync(pages),
+  });
 }
 
 export async function DELETE(request: Request) {
@@ -24,6 +36,10 @@ export async function DELETE(request: Request) {
   if (!tag) {
     return NextResponse.json({ error: "缺少标签" }, { status: 400 });
   }
-  const changed = deleteTag(tag);
-  return NextResponse.json({ changed, tags: listTagStats() });
+  const pages = await scopedPages(request);
+  const changed = await deleteTagAsync(tag, pages);
+  return NextResponse.json({
+    changed,
+    tags: await listTagStatsAsync(pages),
+  });
 }
