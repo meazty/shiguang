@@ -2270,3 +2270,10 @@
 - 为 `.lumen-editor input[type="checkbox"]` 设置 `accent-color: var(--lm-accent)`。
 - 任务项勾选颜色随预设与自定义强调色变化。
 - 浅色强调色下由浏览器自动选择勾选符号对比色。
+## 第一百九十三阶段：表格选中态强调色
+
+### [x] 314. BlockNote 表格选中单元格
+
+- 覆盖 BlockNote 默认淡紫色选中遮罩。
+- 改为 `color-mix(in srgb, var(--lm-accent) 24%, transparent)`。
+- 预设与自定义强调色下表格选区同步变化。

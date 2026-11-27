@@ -3232,3 +3232,7 @@ html[data-accent-finish="glass"] .lm-btn-accent {
 .lumen-editor input[type="checkbox"] {
   accent-color: var(--lm-accent);
 }
+/* Selected table cell uses the app accent instead of BlockNote's default lavender. */
+.lumen-editor .ProseMirror .selectedCell:after {
+  background: color-mix(in srgb, var(--lm-accent) 24%, transparent);
+}
