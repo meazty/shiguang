@@ -1400,7 +1400,7 @@ export function PageView({ data }: { data: PageViewData }) {
           >
             <Star
               size={15}
-              className={cn(pinned && "fill-[#DFAB01] text-[#DFAB01]")}
+              className={cn(pinned && "fill-current text-accent")}
             />
           </IconButton>
           {aiReady && (

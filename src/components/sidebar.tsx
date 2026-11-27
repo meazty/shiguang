@@ -1053,7 +1053,7 @@ function SidebarComponent({
                   : "text-muted hover:bg-hover hover:text-ink",
               )}
             >
-              <Star size={14} className="shrink-0 fill-current text-[#DFAB01]" />
+              <Star size={14} className="shrink-0 fill-current text-accent" />
               <span className="truncate">{page.title.trim() || "未命名"}</span>
             </Link>
           ))}
@@ -1246,7 +1246,7 @@ function SidebarComponent({
                 size={18}
                 stroke={1.6}
                 className={
-                  menu.page.pinned ? "fill-current text-[#DFAB01]" : undefined
+                  menu.page.pinned ? "fill-current text-accent" : undefined
                 }
               />
             }

@@ -195,7 +195,7 @@ export function HomeTabs({
                 {favoritesTab ? (
                   <Star
                     size={13}
-                    className="fill-current text-[#DFAB01]"
+                    className="fill-current text-accent"
                   />
                 ) : (
                   <PageIcon icon={page.icon} size={18} />
