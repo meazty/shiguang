@@ -37,12 +37,12 @@ export function Checkbox({
       style={{ borderRadius: "calc(var(--lm-radius-control) * 0.5)" }}
     >
       {indeterminate ? (
-        <span className="h-[1.5px] w-[7px] rounded-full bg-white" />
+        <span className="h-[1.5px] w-[7px] rounded-full bg-current" />
       ) : (
         <span
           className={cn(
             "h-[9px] w-[5px] -translate-y-px rotate-45 border-b-2 border-r-2",
-            active ? "border-white" : "border-transparent",
+            active ? "border-current" : "border-transparent",
           )}
         />
       )}
