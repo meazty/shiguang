@@ -107,3 +107,15 @@ export async function defaultWorkspaceForAsync(
   });
   return workspace;
 }
+export async function accessibleWorkspaceIdsAsync(
+  account: Account,
+): Promise<string[]> {
+  if (account.role === "owner") {
+    return (await listWorkspacesAsync()).map((item) => item.id);
+  }
+  const rows = await getAsyncDbAdapter().all<{ workspace_id: string }>(
+    "SELECT workspace_id FROM workspace_members WHERE account_id = ?",
+    [account.id],
+  );
+  return rows.map((row) => row.workspace_id);
+}

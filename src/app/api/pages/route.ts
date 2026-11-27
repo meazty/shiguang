@@ -4,7 +4,7 @@ import { asyncCreatePage, asyncListPages } from "@/lib/pages-async";
 import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { defaultWorkspaceForAsync, visiblePagesAsync } from "@/lib/isolation";
-import { canEdit, roleForWorkspace } from "@/lib/permissions";
+import { canEdit, roleForWorkspaceAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   const workspaceId =
     body.workspaceId ??
     (account ? (await defaultWorkspaceForAsync(account)).id : undefined);
-  if (!account || !canEdit(roleForWorkspace(account, workspaceId ?? null))) {
+  if (!account || !canEdit(await roleForWorkspaceAsync(account, workspaceId ?? null))) {
     return NextResponse.json(
       { error: "当前账号没有写入权限" },
       { status: 403 },
