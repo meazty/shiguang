@@ -64,6 +64,7 @@ export function AskPage({
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<"page" | "all">("page");
   const [sources, setSources] = useState<Source[]>([]);
+  const [questions, setQuestions] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,7 +74,18 @@ export function AskPage({
     setError(null);
     setScope("page");
     setSources([]);
-  }, [open]);
+    setQuestions([]);
+    fetch("/api/ai/questions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pageId }),
+    })
+      .then((response) => response.json())
+      .then((body: { questions?: string[] }) => {
+        if (Array.isArray(body.questions)) setQuestions(body.questions);
+      })
+      .catch(() => undefined);
+  }, [open, pageId]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -199,6 +211,20 @@ export function AskPage({
                   ? "例如：上周的会议结论是什么？有哪些未完成事项？"
                   : "例如：这篇的核心结论是什么？还有哪些待办？"}
               </p>
+              {questions.length > 0 && (
+                <div className="mt-4 flex max-w-[420px] flex-wrap justify-center gap-1.5">
+                  {questions.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      onClick={() => setInput(question)}
+                      className="rounded-full border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent"
+                    >
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {messages.map((message, index) => (

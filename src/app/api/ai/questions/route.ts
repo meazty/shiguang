@@ -1,0 +1,82 @@
+import { NextResponse } from "next/server";
+import { callAI } from "@/lib/ai";
+import { getDoc, getPage } from "@/lib/pages";
+
+export const dynamic = "force-dynamic";
+
+function textOf(content: unknown): string {
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((node) => {
+      if (!node || typeof node !== "object") return "";
+      const item = node as { text?: string; content?: unknown };
+      return `${item.text ?? ""}${textOf(item.content)}`;
+    })
+    .join("");
+}
+
+function docText(doc: string | null): string {
+  if (!doc) return "";
+  try {
+    const blocks = JSON.parse(doc) as unknown;
+    const lines: string[] = [];
+    const walk = (items: unknown) => {
+      if (!Array.isArray(items)) return;
+      for (const raw of items) {
+        if (!raw || typeof raw !== "object") continue;
+        const block = raw as { content?: unknown; children?: unknown };
+        const line = textOf(block.content).trim();
+        if (line) lines.push(line);
+        walk(block.children);
+      }
+    };
+    walk(blocks);
+    return lines.join("\n");
+  } catch {
+    return "";
+  }
+}
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as {
+    pageId?: string;
+  };
+  if (!body.pageId || !getPage(body.pageId)) {
+    return NextResponse.json({ error: "页面不存在" }, { status: 404 });
+  }
+  const text = docText(getDoc(body.pageId)).slice(0, 6000);
+  if (!text.trim()) {
+    return NextResponse.json({ questions: [] });
+  }
+  try {
+    const raw = await callAI(
+      [
+        {
+          role: "system",
+          content:
+            "你是中文笔记阅读助手。根据页面内容提出 4 个读者可能接下来会问的问题，具体、简短（每条 20 字内），不要编造内容，只输出 JSON 字符串数组，不要 Markdown。",
+        },
+        { role: "user", content: `页面内容：\n${text}\n\n请输出 4 个问题。` },
+      ],
+      { maxTokens: 800, temperature: 0.5 },
+    );
+    const cleaned = raw
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/, "")
+      .trim();
+    const parsed = JSON.parse(cleaned) as unknown;
+    const questions = Array.isArray(parsed)
+      ? parsed
+          .filter((item): item is string => typeof item === "string")
+          .map((item) => item.trim().slice(0, 80))
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+    return NextResponse.json({ questions });
+  } catch (error) {
+    return NextResponse.json(
+      { error: (error as Error).message },
+      { status: 400 },
+    );
+  }
+}
