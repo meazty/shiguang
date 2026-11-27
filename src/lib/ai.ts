@@ -88,9 +88,10 @@ export async function callAI(
     temperature?: number;
     ignoreEnabled?: boolean;
     allowEmpty?: boolean;
+    accountId?: string;
   } = {},
 ): Promise<string> {
-  const config = readAIConfig();
+  const config = await readAIConfigAsync(options.accountId);
   if (!config.enabled && !options.ignoreEnabled) throw new Error("尚未启用 AI");
   if (!config.apiKey) throw new Error("尚未配置 API Key");
   const base = apiRoot(config.baseUrl);
@@ -171,9 +172,9 @@ export async function listAIModels(overrides: {
 }
 export async function streamAI(
   messages: AIMessage[],
-  options: { maxTokens?: number; temperature?: number } = {},
+  options: { maxTokens?: number; temperature?: number; accountId?: string } = {},
 ): Promise<ReadableStream<Uint8Array>> {
-  const config = readAIConfig();
+  const config = await readAIConfigAsync(options.accountId);
   if (!config.enabled) throw new Error("尚未启用 AI");
   if (!config.apiKey) throw new Error("尚未配置 API Key");
   const base = apiRoot(config.baseUrl);

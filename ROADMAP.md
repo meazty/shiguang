@@ -1960,3 +1960,11 @@
 - 普通账号不再回退到管理员全局 AI 配置，新账号默认关闭且无密钥。
 - 实测新账号 before: enabled=false、hasKey=false；PUT 后 model 生效。
 - 仍待：实际 AI 调用 `callAI` 按账号读取配置。
+## 第一百五十五阶段：A6 AI 调用按账号配置
+
+### [x] 275. callAI/streamAI 接收账号
+
+- `callAI` 与 `streamAI` 增加 `accountId`，内部改用 `readAIConfigAsync(accountId)`。
+- AI 连通性测试与 AI 问答已传入当前账号。
+- 普通账号不再使用管理员全局 AI Key 发起请求。
+- 仍待：周报、回顾、标签、收集箱、相关问题、语义搜索、操作建议等 AI 路由传入账号。

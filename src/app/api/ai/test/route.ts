@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const account = accountForRequest(request);
   try {
     const text = await callAI(
       [
@@ -13,7 +15,12 @@ export async function POST() {
         },
         { role: "user", content: "ping" },
       ],
-      { maxTokens: 512, ignoreEnabled: true, allowEmpty: true },
+      {
+        maxTokens: 512,
+        ignoreEnabled: true,
+        allowEmpty: true,
+        accountId: account?.id,
+      },
     );
     return NextResponse.json({
       ok: true,
