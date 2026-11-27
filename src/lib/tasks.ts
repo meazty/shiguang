@@ -1,4 +1,6 @@
 import { getDoc, listPages } from "@/lib/pages";
+import { asyncGetDoc, asyncListPages } from "@/lib/pages-async";
+import type { Page } from "@/lib/types";
 
 export type TaskItem = {
   blockId: string;
@@ -66,6 +68,25 @@ export function listTasks(): TaskItem[] {
   const tasks: TaskItem[] = [];
   for (const page of listPages()) {
     const doc = getDoc(page.id);
+    if (!doc) continue;
+    try {
+      walkTasks(JSON.parse(doc), page, tasks);
+    } catch {
+      /* skip malformed docs */
+    }
+  }
+  return tasks.sort(
+    (a, b) =>
+      new Date(b.pageUpdatedAt).getTime() -
+      new Date(a.pageUpdatedAt).getTime(),
+  );
+}
+
+export async function listTasksAsync(pages?: Page[]): Promise<TaskItem[]> {
+  const tasks: TaskItem[] = [];
+  const scoped = pages ?? (await asyncListPages());
+  for (const page of scoped) {
+    const doc = await asyncGetDoc(page.id);
     if (!doc) continue;
     try {
       walkTasks(JSON.parse(doc), page, tasks);
