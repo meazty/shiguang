@@ -247,12 +247,45 @@ function pruneUnknownBlocks(blocks: unknown[]): unknown[] {
       return typeof type === "string" && KNOWN_BLOCK_TYPES.has(type);
     });
 }
+function splitOversizedParagraphs(blocks: unknown[]): unknown[] {
+  return blocks.flatMap((block) => {
+    const record = block as Record<string, unknown>;
+    if (record?.type !== "paragraph" || !Array.isArray(record.content)) {
+      return [block];
+    }
+    const inline = record.content as Array<Record<string, unknown>>;
+    if (inline.length !== 1 || inline[0]?.type !== "text") return [block];
+    const text = String(inline[0].text ?? "");
+    if (text.length <= 20000) return [block];
+    const chunks: string[] = [];
+    let rest = text;
+    while (rest.length > 8000) {
+      const space = rest.lastIndexOf(" ", 8000);
+      const punctuation = Math.max(
+        rest.lastIndexOf("。", 8000),
+        rest.lastIndexOf("，", 8000),
+      );
+      const cut = Math.max(space, punctuation, 6000) + 1;
+      chunks.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    if (rest) chunks.push(rest);
+    return chunks.map((chunk, index) => ({
+      ...record,
+      id: index === 0 ? record.id : crypto.randomUUID(),
+      content: [{ ...inline[0], text: chunk }],
+    }));
+  });
+}
+
 function parseDoc(doc: string | null): PartialBlock[] | undefined {
   if (!doc) return undefined;
   try {
     const parsed = JSON.parse(doc) as unknown;
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return pruneUnknownBlocks(normalizeBlocks(parsed)) as PartialBlock[];
+      return splitOversizedParagraphs(
+        pruneUnknownBlocks(normalizeBlocks(parsed)),
+      ) as PartialBlock[];
     }
   } catch {
     /* corrupt doc: start empty */
