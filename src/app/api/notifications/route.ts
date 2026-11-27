@@ -6,13 +6,23 @@ import {
   unreadNotificationCount,
   type RepeatRule,
 } from "@/lib/notifications";
+import { accountForRequest } from "@/lib/accounts";
+import { roleForPage } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const account = accountForRequest(request);
+  const visible = listNotifications().filter((item) =>
+    account && account.role === "owner"
+      ? true
+      : item.pageId
+        ? Boolean(account && roleForPage(account, item.pageId))
+        : false,
+  );
   return NextResponse.json({
-    items: listNotifications(),
-    unread: unreadNotificationCount(),
+    items: visible,
+    unread: visible.filter((item) => !item.readAt).length,
     now: new Date().toISOString(),
   });
 }
