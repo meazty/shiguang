@@ -329,7 +329,7 @@ export function SettingsDialog({
       onMouseDown={onClose}
     >
       <div
-        className="surface relative flex h-[760px] max-h-[calc(100vh-40px)] w-full max-w-[940px] animate-in overflow-hidden"
+        className="settings-dialog surface relative flex h-[760px] max-h-[calc(100vh-40px)] w-full max-w-[940px] animate-in overflow-hidden"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"

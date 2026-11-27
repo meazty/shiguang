@@ -3074,3 +3074,37 @@ html[data-focus-mode="1"] .page-shell {
   max-width: 780px;
   padding-top: 46px;
 }
+/* Settings controls must never squeeze Chinese labels into vertical text. */
+.settings-dialog button {
+  white-space: nowrap;
+}
+/* Mobile: slash menu stacks groups instead of squeezing columns. */
+@media (max-width: 767px) {
+  .lm-menu.is-horizontal {
+    display: block;
+    width: min(calc(100vw - 20px), 360px);
+    max-width: calc(100vw - 20px);
+    max-height: 52vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+  }
+
+  .lm-menu.is-horizontal .lm-menu-group,
+  .lm-menu.is-horizontal .lm-menu-group:nth-child(2) {
+    min-width: 0;
+    flex: none;
+    padding: 0;
+  }
+
+  .lm-menu.is-horizontal .lm-menu-group + .lm-menu-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--lm-border);
+    border-left: 0;
+  }
+
+  .lm-menu-item {
+    padding: 8px 7px;
+  }
+}

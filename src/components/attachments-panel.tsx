@@ -204,7 +204,7 @@ export function AttachmentsPanel() {
 
   return (
     <div className="space-y-4 pt-4">
-      <div className="flex flex-wrap items-center gap-1 border-b border-line">
+      <div className="flex items-center gap-0.5 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {GROUPS.map((group) => {
           const count =
             group.key === "all"
@@ -216,7 +216,7 @@ export function AttachmentsPanel() {
               type="button"
               onClick={() => setTab(group.key)}
               className={cn(
-                "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
+                "-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 pb-2 text-[12.5px] transition-colors",
                 tab === group.key
                   ? "border-ink text-ink"
                   : "border-transparent text-faint hover:text-muted",
@@ -228,27 +228,27 @@ export function AttachmentsPanel() {
           );
         })}
       </div>
-      <div className="flex items-center justify-between">
-        <p className="text-[12px] text-faint">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="min-w-0 text-[12px] leading-relaxed text-faint">
           {loading
             ? "读取中…"
             : error
               ? "读取失败"
               : `${source === "s3" ? "来自 S3 存储" : "来自本地存储"} · ${tab === "all" ? (items?.length ?? 0) : visible.length} 个文件`}
         </p>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => void scanOrphans()}
             disabled={scanning}
-            className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+            className="h-7 whitespace-nowrap rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
           >
             {scanning ? "检查中…" : "检查未使用"}
           </button>
           <button
             type="button"
             onClick={() => void load()}
-            className="h-7 rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="h-7 whitespace-nowrap rounded-md border border-line px-2.5 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             刷新
           </button>
@@ -304,75 +304,79 @@ export function AttachmentsPanel() {
         {visible.map((item) => (
           <div
             key={item.url}
-            className="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-0"
+            className="flex flex-col gap-2 border-b border-line p-3 last:border-0 sm:flex-row sm:items-center sm:gap-3 sm:py-2.5"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
-              <FileText size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12.5px] text-ink">{item.name}</p>
-              <p className="text-[11px] text-faint">
-                {formatSize(item.size)}
-                {item.kind ? ` · ${item.kind.toUpperCase()}` : ""}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
+                <FileText size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12.5px] text-ink">{item.name}</p>
+                <p className="text-[11px] text-faint">
+                  {formatSize(item.size)}
+                  {item.kind ? ` · ${item.kind.toUpperCase()}` : ""}
+                </p>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setPreview(item)}
-              className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
-            >
-              预览
-            </button>
-            <button
-              type="button"
-              onClick={() => void showUsage(item)}
-              className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
-            >
-              引用
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                window.open(item.url, "_blank", "noopener,noreferrer")
-              }
-              className="h-7 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
-            >
-              打开
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await navigator.clipboard.writeText(
-                  `${window.location.origin}${item.url}`,
-                );
-                setCopied(item.url);
-                setTimeout(() => setCopied(null), 1200);
-              }}
-              className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
-            >
-              {copied === item.url ? <Copy size={12} /> : <Link2 size={12} />}
-              {copied === item.url ? "已复制" : "复制链接"}
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "删除附件",
-                  description: `删除「${item.name}」？此操作无法撤销。`,
-                  confirmLabel: "删除",
-                  danger: true,
-                });
-                if (!ok) return;
-                await fetch(
-                  `/api/attachments?key=${encodeURIComponent(item.key)}&name=${encodeURIComponent(item.name)}`,
-                  { method: "DELETE" },
-                );
-                await load();
-              }}
-              className="h-7 rounded-md px-2 text-[12px] text-danger transition-colors hover:bg-danger/10"
-            >
-              删除
-            </button>
+            <div className="flex flex-wrap items-center gap-1 pl-11 sm:shrink-0 sm:justify-end sm:pl-0">
+              <button
+                type="button"
+                onClick={() => setPreview(item)}
+                className="h-7 shrink-0 whitespace-nowrap rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                预览
+              </button>
+              <button
+                type="button"
+                onClick={() => void showUsage(item)}
+                className="h-7 shrink-0 whitespace-nowrap rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                引用
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  window.open(item.url, "_blank", "noopener,noreferrer")
+                }
+                className="h-7 shrink-0 whitespace-nowrap rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                打开
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(
+                    `${window.location.origin}${item.url}`,
+                  );
+                  setCopied(item.url);
+                  setTimeout(() => setCopied(null), 1200);
+                }}
+                className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[12px] text-muted transition-colors hover:bg-hover hover:text-ink"
+              >
+                {copied === item.url ? <Copy size={12} /> : <Link2 size={12} />}
+                {copied === item.url ? "已复制" : "复制链接"}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "删除附件",
+                    description: `删除「${item.name}」？此操作无法撤销。`,
+                    confirmLabel: "删除",
+                    danger: true,
+                  });
+                  if (!ok) return;
+                  await fetch(
+                    `/api/attachments?key=${encodeURIComponent(item.key)}&name=${encodeURIComponent(item.name)}`,
+                    { method: "DELETE" },
+                  );
+                  await load();
+                }}
+                className="h-7 shrink-0 whitespace-nowrap rounded-md px-2 text-[12px] text-danger transition-colors hover:bg-danger/10"
+              >
+                删除
+              </button>
+            </div>
           </div>
         ))}
       </div>
