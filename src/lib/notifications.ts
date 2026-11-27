@@ -1,4 +1,5 @@
 import { getDb, newId, nowIso } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import { getPage } from "@/lib/pages";
 
 export type RepeatRule = "none" | "daily" | "weekly" | "monthly";

@@ -9,12 +9,13 @@ import {
 } from "@/lib/notifications";
 import { accountForRequest } from "@/lib/accounts";
 import { roleForPage } from "@/lib/permissions";
+import { asyncListNotifications } from "@/lib/notifications-async";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const account = accountForRequest(request);
-  const visible = listNotifications().filter((item) =>
+  const visible = (await asyncListNotifications(100, account?.id)).filter((item) =>
     account && account.role === "owner"
       ? true
       : item.pageId

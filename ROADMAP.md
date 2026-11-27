@@ -1854,3 +1854,11 @@
 - 新增 `getPostgresPool()` 缓存 pg 连接池。
 - 实测 SQLite 搜索仍返回结果。
 - 仍待：页面列表、通知、设置异步化；运行时切换。
+## 第一百四十三阶段：A6 通知读取异步化
+
+### [x] 263. 通知列表异步读取
+
+- 新增 `asyncListNotifications(limit, accountId)`，通过 AsyncDbAdapter 查询。
+- `/api/notifications` GET 改为异步读取再按页面可见性过滤。
+- 实测通知接口 200，items 正常返回。
+- 仍待：通知创建/已读/到期写入异步化，页面列表与保存异步化。
