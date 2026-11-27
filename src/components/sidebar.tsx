@@ -765,12 +765,14 @@ function SidebarComponent({
           createPortal(
             <>
               <div
-                className="fixed inset-0 z-[80]"
+                className="fixed inset-0"
+                style={{ zIndex: 80 }}
                 onMouseDown={() => setWorkspaceMenuOpen(false)}
               />
               <div
-                className="lm-popover fixed z-[81] w-[250px] overflow-y-auto"
+                className="lm-popover fixed w-[250px] overflow-y-auto"
                 style={{
+                  zIndex: 81,
                   left: workspaceMenuPosition.left,
                   top: workspaceMenuPosition.top,
                   maxHeight: `calc(100dvh - ${workspaceMenuPosition.top + 12}px)`,

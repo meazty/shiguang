@@ -51,6 +51,7 @@ import {
   LinkSimple,
   MagnifyingGlass,
   MessageSquare,
+  Plus,
   ShareNetwork,
   Smiley,
   Sparkles,
@@ -346,6 +347,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [morePosition, setMorePosition] = useState({ top: 52, right: 16 });
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMoreRef = useRef<HTMLButtonElement>(null);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [navPages, setNavPages] = useState<Page[]>([]);
   const allTags = useMemo(
@@ -651,12 +653,12 @@ export function PageView({ data }: { data: PageViewData }) {
     setMoreQuery("");
   }
 
-  function toggleMoreMenu() {
+  function toggleMoreMenu(anchor?: HTMLButtonElement | null) {
     if (moreOpen) {
       closeMoreMenu();
       return;
     }
-    const rect = moreButtonRef.current?.getBoundingClientRect();
+    const rect = (anchor ?? moreButtonRef.current)?.getBoundingClientRect();
     setMorePosition({
       top: Math.round((rect?.bottom ?? 52) + 6),
       right: Math.max(8, Math.round(window.innerWidth - (rect?.right ?? window.innerWidth - 16))),
@@ -1392,7 +1394,7 @@ export function PageView({ data }: { data: PageViewData }) {
           <IconButton
             buttonRef={moreButtonRef}
             title="更多"
-            onClick={toggleMoreMenu}
+            onClick={() => toggleMoreMenu(moreButtonRef.current)}
           >
             <DotsThree size={17} />
           </IconButton>
@@ -1404,12 +1406,14 @@ export function PageView({ data }: { data: PageViewData }) {
         createPortal(
           <>
             <div
-              className="fixed inset-0 z-[80]"
+              className="fixed inset-0"
+              style={{ zIndex: 80 }}
               onMouseDown={closeMoreMenu}
             />
             <div
-              className="lm-popover fixed z-[81] overflow-y-auto"
+              className="lm-popover fixed overflow-y-auto"
               style={{
+                zIndex: 81,
                 top: morePosition.top,
                 right: morePosition.right,
                 width: 265,
@@ -1903,6 +1907,66 @@ export function PageView({ data }: { data: PageViewData }) {
           </div>
         )}
         </div>
+      </div>
+
+      <div
+        className={cn(
+          "mobile-page-bar fixed inset-x-0 bottom-0 z-30 items-center justify-around border-t border-line bg-canvas/95 px-2 pt-1.5 backdrop-blur-md md:hidden",
+          commentsOpen ? "hidden" : "flex",
+        )}
+        style={{ paddingBottom: "calc(6px + env(safe-area-inset-bottom))" }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const last = editor.document[editor.document.length - 1];
+            if (!last) return;
+            const [created] = editor.insertBlocks(
+              [{ type: "paragraph" }],
+              last,
+              "after",
+            );
+            editor.setTextCursorPosition(created.id, "start");
+            editor.focus();
+          }}
+          className="flex h-11 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-[var(--lm-radius-control)] text-[10px] text-muted active:bg-hover"
+        >
+          <Plus size={18} />
+          写
+        </button>
+        <button
+          type="button"
+          onClick={() => void onToggleFavorite()}
+          className={cn(
+            "flex h-11 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-[var(--lm-radius-control)] text-[10px] active:bg-hover",
+            pinned ? "text-accent" : "text-muted",
+          )}
+        >
+          <Star size={18} fill={pinned ? "currentColor" : "none"} />
+          {pinned ? "已收藏" : "收藏"}
+        </button>
+        <button
+          type="button"
+          onClick={openComments}
+          className="relative flex h-11 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-[var(--lm-radius-control)] text-[10px] text-muted active:bg-hover"
+        >
+          <ChatCircle size={18} />
+          评论
+          {data.openComments > 0 && (
+            <span className="absolute right-2 top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] text-white">
+              {data.openComments}
+            </span>
+          )}
+        </button>
+        <button
+          ref={mobileMoreRef}
+          type="button"
+          onClick={() => toggleMoreMenu(mobileMoreRef.current)}
+          className="flex h-11 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-[var(--lm-radius-control)] text-[10px] text-muted active:bg-hover"
+        >
+          <DotsThree size={19} />
+          更多
+        </button>
       </div>
 
       <PagePicker
