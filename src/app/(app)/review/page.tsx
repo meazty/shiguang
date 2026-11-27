@@ -13,7 +13,7 @@ import { ReviewAI } from "@/components/review-ai";
 import { ReviewWeekly } from "@/components/review-weekly";
 import { buildReviewAsync } from "@/lib/review";
 import { cookies } from "next/headers";
-import { accountForToken } from "@/lib/accounts";
+import { accountForTokenAsync } from "@/lib/accounts";
 import { visiblePagesAsync } from "@/lib/isolation";
 import { relativeTime } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export default async function ReviewPage({
   searchParams: Promise<{ todos?: string; random?: string }>;
 }) {
   const params = await searchParams;
-  const account = accountForToken((await cookies()).get("sg_session")?.value);
+  const account = await accountForTokenAsync((await cookies()).get("sg_session")?.value);
   const pages = account ? await visiblePagesAsync(account) : undefined;
   const review = await buildReviewAsync(new Date(), pages);
   const showTodos = params.todos !== "0";

@@ -2080,3 +2080,12 @@
 - 账号删除时在本地附件清理后调用，失败不阻断账号删除。
 - 未配置 S3 时直接返回 0。
 - S3 实际删除待配置对象存储后验证。
+## 第一百七十阶段：A6 认证与权限异步替换
+
+### [x] 290. API 与页面认证改异步
+
+- 新增异步权限函数：`roleForWorkspaceAsync`、`roleForPageAsync`、`denyWriteAsync`、`denyPageReadAsync`、`denyCommentAsync`、`denyAdminAsync`。
+- 全部 API 路由的 `accountForRequest` / `deny*` 替换为异步版本。
+- 服务端首页布局、页面路由、回顾页面改用 `accountForTokenAsync` 与 `roleForPageAsync`。
+- 实测新账号：首页 200、页面 200、回顾 200；创建/保存/搜索/标签/存储/审计/同步回归通过。
+- 仍待：登录、账号、工作空间、成员接口同步实现。

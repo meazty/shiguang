@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import {
   deleteObject,
   listStoredObjects,
@@ -24,7 +24,7 @@ function kind(name: string): string {
 }
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const config = readStorageConfig(account?.id);
   if (s3Ready(config)) {
     try {
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
   }
 }
 export async function DELETE(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const url = new URL(request.url);
   const key = url.searchParams.get("key");
   const name = url.searchParams.get("name");

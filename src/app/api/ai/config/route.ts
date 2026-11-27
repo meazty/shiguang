@@ -4,19 +4,19 @@ import {
   publicAIConfigAsync,
   saveAIConfigAsync,
 } from "@/lib/ai";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   return NextResponse.json({
     config: await publicAIConfigAsync(account?.id),
   });
 }
 
 export async function PUT(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     enabled?: boolean;
     baseUrl?: string;
@@ -42,7 +42,7 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   await clearAIConfigAsync(account?.id);
   return NextResponse.json({
     config: await publicAIConfigAsync(account?.id),

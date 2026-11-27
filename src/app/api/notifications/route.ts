@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountForRequest } from "@/lib/accounts";
-import { roleForPage } from "@/lib/permissions";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { roleForPageAsync } from "@/lib/permissions";
 import { asyncGetPage } from "@/lib/pages-async";
 import {
   asyncCreateReminder,
@@ -11,15 +11,17 @@ import type { RepeatRule } from "@/lib/notifications";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
-  const visible = (await asyncListNotifications(100, account?.id)).filter(
-    (item) =>
+  const account = await accountForRequestAsync(request);
+  const visible = [];
+  for (const item of await asyncListNotifications(100, account?.id)) {
+    const allowed =
       account && account.role === "owner"
         ? true
         : item.pageId
-          ? Boolean(account && roleForPage(account, item.pageId))
-          : Boolean(account),
-  );
+          ? Boolean(account && (await roleForPageAsync(account, item.pageId)))
+          : Boolean(account);
+    if (allowed) visible.push(item);
+  }
   return NextResponse.json({
     items: visible,
     unread: visible.filter((item) => !item.readAt).length,
@@ -28,7 +30,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     pageId?: string;
     dueAt?: string;
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (account && account.role !== "owner" && !roleForPage(account, body.pageId)) {
+  if (account && account.role !== "owner" && !(await roleForPageAsync(account, body.pageId))) {
     return NextResponse.json({ error: "页面不存在" }, { status: 404 });
   }
   const repeat: RepeatRule =

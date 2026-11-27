@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asyncMarkNotification } from "@/lib/notifications-async";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ type Params = { params: Promise<{ notificationId: string }> };
 
 export async function PATCH(request: Request, { params }: Params) {
   const { notificationId } = await params;
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     action?: "read" | "unread" | "snooze";
     minutes?: number;
@@ -28,7 +28,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
 export async function DELETE(request: Request, { params }: Params) {
   const { notificationId } = await params;
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   await asyncMarkNotification(
     notificationId,
     "delete",

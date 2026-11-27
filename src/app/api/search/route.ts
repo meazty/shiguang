@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDoc } from "@/lib/pages";
 import { asyncSearchPages } from "@/lib/search-async";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { accessibleWorkspaceIds } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     query || (tag || before || after || has ? "" : query),
     120,
   );
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   if (account && account.role !== "owner") {
     const ids = new Set(accessibleWorkspaceIds(account));
     pages = pages.filter(

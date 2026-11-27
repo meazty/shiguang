@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { streamAI, type AIMessage } from "@/lib/ai";
 import { getDoc, getPage, listPages } from "@/lib/pages";
 import { asyncSearchPages } from "@/lib/search-async";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
   ];
 
   try {
-    const account = accountForRequest(request);
+    const account = await accountForRequestAsync(request);
     const upstream = await streamAI(messages, {
       maxTokens: 2048,
       accountId: account?.id,

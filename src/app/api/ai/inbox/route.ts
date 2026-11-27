@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { listInbox } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ function stringList(value: unknown, limit = 8): string[] {
 }
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const items = listInbox();
   if (items.length === 0) {
     return NextResponse.json({ error: "收集箱是空的" }, { status: 400 });

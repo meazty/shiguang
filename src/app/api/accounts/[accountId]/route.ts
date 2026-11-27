@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import { getDb, getUploadsDir } from "@/lib/db";
 import { deleteAccountObjects } from "@/lib/s3";
-import { denyAdmin } from "@/lib/permissions";
+import { denyAdminAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ accountId: string }> };
 
 export async function DELETE(request: Request, { params }: Params) {
-  const denied = denyAdmin(request);
+  const denied = await denyAdminAsync(request);
   if (denied) return denied;
   const { accountId } = await params;
   const db = getDb();

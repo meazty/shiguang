@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { listArchivedPages } from "@/lib/pages";
 import { asyncCreatePage, asyncListPages } from "@/lib/pages-async";
 import { asyncSaveDoc } from "@/lib/pages-async-save";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { defaultWorkspaceFor, visiblePagesAsync } from "@/lib/isolation";
 import { canEdit, roleForWorkspace } from "@/lib/permissions";
 
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const archived = url.searchParams.get("archived") === "1";
   const workspaceId = url.searchParams.get("workspaceId") ?? undefined;
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const pages = account
     ? await visiblePagesAsync(account)
     : await asyncListPages(workspaceId);
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     workspaceId?: string | null;
     doc?: unknown;
   };
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const workspaceId =
     body.workspaceId ??
     (account ? defaultWorkspaceFor(account).id : undefined);

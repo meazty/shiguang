@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { deleteTagAsync, listTagStatsAsync, renameTagAsync } from "@/lib/tags";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
 async function scopedPages(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   return account ? visiblePagesAsync(account) : undefined;
 }
 

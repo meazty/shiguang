@@ -13,8 +13,8 @@ import {
   pageUnlockCookieName,
   verifyPageUnlock,
 } from "@/lib/page-lock";
-import { accountForToken } from "@/lib/accounts";
-import { roleForPage } from "@/lib/permissions";
+import { accountForTokenAsync } from "@/lib/accounts";
+import { roleForPageAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +34,8 @@ export default async function PageRoute({ params }: Params) {
   const { pageId } = await params;
   const page = await asyncGetPage(pageId);
   if (!page) notFound();
-  const account = accountForToken((await cookies()).get("sg_session")?.value);
-  if (account && !roleForPage(account, pageId)) notFound();
+  const account = await accountForTokenAsync((await cookies()).get("sg_session")?.value);
+  if (account && !(await roleForPageAsync(account, pageId))) notFound();
 
   if (page.locked) {
     const store = await cookies();

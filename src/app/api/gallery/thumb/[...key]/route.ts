@@ -9,7 +9,7 @@ import {
   readStorageConfigAsync,
   type StorageConfig,
 } from "@/lib/s3";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ function thumbnailPath(key: string, config: StorageConfig): string {
 
 export async function GET(request: Request, { params }: Params) {
   const { key } = await params;
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const objectKey = key.map((segment) => decodeURIComponent(segment)).join("/");
   if (objectKey.includes("..")) {
     return new NextResponse("bad key", { status: 400 });

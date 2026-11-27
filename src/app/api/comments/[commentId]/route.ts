@@ -4,7 +4,7 @@ import {
   asyncDeleteComment,
   asyncSetCommentResolved,
 } from "@/lib/comments-async";
-import { denyComment, denyWrite } from "@/lib/permissions";
+import { denyCommentAsync, denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!pageId) {
     return NextResponse.json({ error: "评论不存在" }, { status: 404 });
   }
-  const denied = denyComment(request, pageId);
+  const denied = await denyCommentAsync(request, pageId);
   if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     resolved?: boolean;
@@ -31,7 +31,7 @@ export async function DELETE(request: Request, { params }: Params) {
   if (!pageId) {
     return NextResponse.json({ error: "评论不存在" }, { status: 404 });
   }
-  const denied = denyWrite(request, pageId);
+  const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
   await asyncDeleteComment(commentId);
   return NextResponse.json({ ok: true });

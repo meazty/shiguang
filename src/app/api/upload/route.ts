@@ -9,7 +9,7 @@ import {
   readStorageConfigAsync,
   s3Ready,
 } from "@/lib/s3";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   let form: FormData;
   try {
     form = await request.formData();

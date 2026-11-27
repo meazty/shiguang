@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { listRecentPages, type SearchHit } from "@/lib/pages";
 import { asyncSearchPages } from "@/lib/search-async";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     .join("\n");
 
   try {
-    const account = accountForRequest(request);
+    const account = await accountForRequestAsync(request);
     const answer = await callAI(
       [
         {

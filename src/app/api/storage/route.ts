@@ -9,12 +9,12 @@ import {
   s3Ready,
   type StorageConfig,
 } from "@/lib/s3";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const config = await readStorageConfigAsync(
     account?.role === "owner" ? undefined : account?.id,
   );
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as Partial<StorageConfig>;
   const current = await readStorageConfigAsync(account?.id);
   const next: StorageConfig = {
@@ -75,7 +75,7 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     target?: "files" | "gallery";
   };

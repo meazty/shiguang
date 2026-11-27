@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { getDoc, listPages } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ function countWords(json: string | null): number {
 }
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const pages = listPages().filter(
     (page) => new Date(page.updatedAt).getTime() >= since,

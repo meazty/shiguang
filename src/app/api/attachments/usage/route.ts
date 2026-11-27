@@ -4,7 +4,7 @@ import {
   galleryUsageBreakdown,
   galleryUsageDetailRefs,
 } from "@/lib/gallery-usage";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { visiblePages } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   if (!key && !url) {
     return NextResponse.json({ error: "缺少文件标识" }, { status: 400 });
   }
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const references = galleryReferenceDetails(url, key);
   const details = galleryUsageDetailRefs(url, key);
   if (!account || account.role === "owner") {

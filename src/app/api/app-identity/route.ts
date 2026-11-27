@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { asyncReadAppIdentity, writeAppIdentity } from "@/lib/app-identity";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   return NextResponse.json({
     identity: await asyncReadAppIdentity(account?.id),
   });

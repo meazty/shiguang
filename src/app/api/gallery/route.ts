@@ -16,7 +16,7 @@ import {
   readGalleryCache,
   writeGalleryCache,
 } from "@/lib/gallery-cache";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ function etagOf(items: unknown): string {
 }
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const config = await readStorageConfigAsync(account?.id);
   if (!galleryReady(config)) {
     return NextResponse.json({ items: [], ready: false });
@@ -80,7 +80,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "缺少文件 key" }, { status: 400 });
   }
 
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const config = await readStorageConfigAsync(account?.id);
   if (!galleryReady(config)) {
     return NextResponse.json({ error: "图库尚未配置" }, { status: 400 });

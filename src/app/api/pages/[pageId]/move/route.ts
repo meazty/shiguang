@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPage, movePage } from "@/lib/pages";
-import { denyPageRead, denyWrite } from "@/lib/permissions";
+import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ type Params = { params: Promise<{ pageId: string }> };
 
 export async function POST(request: Request, { params }: Params) {
   const { pageId } = await params;
-  const denied = denyWrite(request, pageId);
+  const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     parentId?: string | null;

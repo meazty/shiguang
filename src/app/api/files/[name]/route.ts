@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: Params) {
   const { name } = await params;
   const url = new URL(request.url);
   const requested = url.searchParams.get("account");
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
 
   if (requested && account?.role !== "owner" && requested !== account?.id) {
     return NextResponse.json({ error: "not found" }, { status: 404 });

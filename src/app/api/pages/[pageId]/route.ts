@@ -6,7 +6,7 @@ import {
   asyncPurgePage,
   asyncUpdatePage,
 } from "@/lib/pages-async";
-import { denyWrite } from "@/lib/permissions";
+import { denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const { pageId } = await params;
-  const denied = denyWrite(request, pageId);
+  const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     title?: string;
@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
 export async function DELETE(request: Request, { params }: Params) {
   const { pageId } = await params;
-  const denied = denyWrite(request, pageId);
+  const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
   await asyncPurgePage(pageId);
   return NextResponse.json({ ok: true });

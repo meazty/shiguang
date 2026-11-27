@@ -4,14 +4,14 @@ import {
   getActiveWorkspaceId,
   listWorkspaces,
 } from "@/lib/workspaces";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { accessibleWorkspaces } from "@/lib/isolation";
 import { addMember } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   if (!account) {
     return NextResponse.json({ workspaces: [], activeId: null });
   }
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     icon?: string | null;
     description?: string;
   };
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const workspace = createWorkspace({
     name: body.name ?? "未命名空间",
     icon: body.icon ?? null,

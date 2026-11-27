@@ -1,4 +1,6 @@
-import { getAccount, accountForRequest, type Account } from "./accounts";
+import { getAccount, accountForRequest, accountForRequestAsync, type Account } from "./accounts";
+import { getAsyncDbAdapter } from "./db/client";
+import { asyncGetPage } from "./pages-async";
 import { getDb } from "./db";
 import { getPage } from "./pages";
 import type { MemberRole } from "./members";
@@ -126,4 +128,89 @@ export function removePageOverride(pageId: string, accountId: string): void {
       "DELETE FROM page_permissions WHERE page_id = ? AND account_id = ?",
     )
     .run(pageId, accountId);
+}
+export async function roleForWorkspaceAsync(
+  account: Account | null,
+  workspaceId: string | null,
+): Promise<AccessRole | null> {
+  if (!account) return null;
+  if (account.role === "owner") return "owner";
+  let target = workspaceId;
+  if (!target) {
+    const active = await getAsyncDbAdapter().get<{ value?: string }>(
+      "SELECT value FROM meta WHERE key = 'active_workspace'",
+    );
+    target = active?.value ?? null;
+  }
+  if (!target) return null;
+  const row = await getAsyncDbAdapter().get<{ role?: string }>(
+    "SELECT role FROM workspace_members WHERE workspace_id = ? AND account_id = ?",
+    [target, account.id],
+  );
+  return (row?.role as AccessRole) ?? null;
+}
+
+export async function roleForPageAsync(
+  account: Account | null,
+  pageId: string,
+): Promise<AccessRole | null> {
+  if (!account) return null;
+  if (account.role === "owner") return "owner";
+  let cursor: string | null = pageId;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor)) {
+    seen.add(cursor);
+    const row = await getAsyncDbAdapter().get<{ role?: string }>(
+      "SELECT role FROM page_permissions WHERE page_id = ? AND account_id = ?",
+      [cursor, account.id],
+    );
+    if (row?.role) return row.role as AccessRole;
+    cursor = (await asyncGetPage(cursor))?.parentId ?? null;
+  }
+  const page = await asyncGetPage(pageId);
+  if (!page) return null;
+  return roleForWorkspaceAsync(account, page.workspaceId ?? null);
+}
+
+export async function denyWriteAsync(
+  request: Request,
+  pageId?: string,
+): Promise<Response | null> {
+  const account = await accountForRequestAsync(request);
+  const role = pageId
+    ? await roleForPageAsync(account, pageId)
+    : await roleForWorkspaceAsync(account, null);
+  return canEdit(role)
+    ? null
+    : Response.json({ error: "当前账号没有写入权限" }, { status: 403 });
+}
+
+export async function denyPageReadAsync(
+  request: Request,
+  pageId: string,
+): Promise<Response | null> {
+  const account = await accountForRequestAsync(request);
+  if (!account) return Response.json({ error: "未登录" }, { status: 401 });
+  return (await roleForPageAsync(account, pageId))
+    ? null
+    : Response.json({ error: "not found" }, { status: 404 });
+}
+
+export async function denyCommentAsync(
+  request: Request,
+  pageId: string,
+): Promise<Response | null> {
+  const account = await accountForRequestAsync(request);
+  return canComment(await roleForPageAsync(account, pageId))
+    ? null
+    : Response.json({ error: "当前账号没有评论权限" }, { status: 403 });
+}
+
+export async function denyAdminAsync(
+  request: Request,
+): Promise<Response | null> {
+  const account = await accountForRequestAsync(request);
+  return !account || account.role === "owner"
+    ? null
+    : Response.json({ error: "仅管理员可访问" }, { status: 403 });
 }

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { restoreBackup } from "@/lib/db";
-import { denyAdmin } from "@/lib/permissions";
+import { denyAdminAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const denied = denyAdmin(request);
+  const denied = await denyAdminAsync(request);
   if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as { name?: string };
   if (!body.name) {

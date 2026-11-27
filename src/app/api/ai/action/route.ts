@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { getDoc, getPage } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ const PROMPTS: Record<Action, { system: string; user: (text: string) => string }
 };
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     action?: Action;
     text?: string;

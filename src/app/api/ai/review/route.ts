@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { accountForRequest } from "@/lib/accounts";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { buildReviewAsync } from "@/lib/review";
 import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const account = accountForRequest(request);
+  const account = await accountForRequestAsync(request);
   try {
     const pages = account ? await visiblePagesAsync(account) : undefined;
     const review = await buildReviewAsync(new Date(), pages);

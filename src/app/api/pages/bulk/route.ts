@@ -6,7 +6,7 @@ import {
   asyncPurgePage,
   asyncUpdatePage,
 } from "@/lib/pages-async";
-import { denyWrite } from "@/lib/permissions";
+import { denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   }
   const action = body.action;
   for (const id of ids) {
-    const denied = denyWrite(request, id);
+    const denied = await denyWriteAsync(request, id);
     if (denied) return denied;
   }
 
