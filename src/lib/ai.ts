@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
-import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
+import { getAccountSetting, getAccountSettingAsync, setAccountSetting, setAccountSettingAsync } from "@/lib/account-settings";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type AIConfig = {
   enabled: boolean;
@@ -199,4 +200,79 @@ export async function streamAI(
     );
   }
   return response.body;
+}
+export async function readAIConfigAsync(
+  accountId?: string,
+): Promise<AIConfig> {
+  if (accountId) {
+    const scoped = await getAccountSettingAsync(accountId, KEY);
+    if (scoped) {
+      try {
+        return {
+          ...DEFAULT_CONFIG,
+          ...(JSON.parse(scoped) as Partial<AIConfig>),
+        };
+      } catch {
+        /* fall through */
+      }
+    }
+    return { ...DEFAULT_CONFIG };
+  }
+  const row = await getAsyncDbAdapter().get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    [KEY],
+  );
+  if (!row?.value) return { ...DEFAULT_CONFIG };
+  try {
+    return {
+      ...DEFAULT_CONFIG,
+      ...(JSON.parse(row.value) as Partial<AIConfig>),
+    };
+  } catch {
+    return { ...DEFAULT_CONFIG };
+  }
+}
+
+export async function publicAIConfigAsync(accountId?: string) {
+  const config = await readAIConfigAsync(accountId);
+  return {
+    enabled: config.enabled,
+    baseUrl: config.baseUrl,
+    model: config.model,
+    hasKey: Boolean(config.apiKey),
+  };
+}
+
+export async function saveAIConfigAsync(
+  patch: Partial<AIConfig>,
+  accountId?: string,
+): Promise<AIConfig> {
+  const current = await readAIConfigAsync(accountId);
+  const next: AIConfig = {
+    ...current,
+    ...patch,
+    apiKey:
+      patch.apiKey === undefined || patch.apiKey === ""
+        ? current.apiKey
+        : patch.apiKey,
+  };
+  if (accountId) {
+    await setAccountSettingAsync(accountId, KEY, JSON.stringify(next));
+    return next;
+  }
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [KEY, JSON.stringify(next)],
+  );
+  return next;
+}
+
+export async function clearAIConfigAsync(
+  accountId?: string,
+): Promise<void> {
+  if (accountId) {
+    await setAccountSettingAsync(accountId, KEY, JSON.stringify(DEFAULT_CONFIG));
+    return;
+  }
+  await getAsyncDbAdapter().run("DELETE FROM meta WHERE key = ?", [KEY]);
 }

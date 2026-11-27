@@ -1951,3 +1951,12 @@
 - 修复普通账号无存储设置时回退到管理员全局 S3 配置的问题：非管理员现在返回本地默认配置。
 - 实测新账号 storage mode=local、ready=false、无 accessKey。
 - 仍待：AI 配置异步化、上传/图库内部读取配置异步化、运行时切换。
+## 第一百五十四阶段：A6 AI 配置异步化
+
+### [x] 274. AI 配置读写异步
+
+- 新增 `readAIConfigAsync`、`publicAIConfigAsync`、`saveAIConfigAsync`、`clearAIConfigAsync`。
+- `/api/ai/config` GET/PUT/DELETE 改为账号级异步读写。
+- 普通账号不再回退到管理员全局 AI 配置，新账号默认关闭且无密钥。
+- 实测新账号 before: enabled=false、hasKey=false；PUT 后 model 生效。
+- 仍待：实际 AI 调用 `callAI` 按账号读取配置。
