@@ -3426,7 +3426,7 @@ html[data-accent-material="ceramic"] .lm-btn-accent:active {
 }
 /* Ceramic: solid glazed tint avoids gradient paint inconsistencies. */
 html[data-accent-material="ceramic"] .lm-btn-accent {
-  background: color-mix(in srgb, var(--lm-accent) 18%, white) !important;
+  background: color-mix(in srgb, var(--lm-accent) 34%, white) !important;
   background-image: none !important;
   color: #1f2a26 !important;
   border-color: rgba(255, 255, 255, 0.78) !important;
@@ -3438,10 +3438,10 @@ html[data-accent-material="ceramic"] .lm-btn-accent {
 }
 /* Glass: translucent tint + inset highlights; avoid gradient paint issues. */
 html[data-accent-material="glass"] .lm-btn-accent {
-  background: color-mix(in srgb, var(--lm-accent) 16%, transparent) !important;
+  background: color-mix(in srgb, var(--lm-accent) 58%, transparent) !important;
   background-image: none !important;
-  color: var(--lm-accent) !important;
-  border-color: rgba(255, 255, 255, 0.62) !important;
+  color: var(--lm-accent-contrast, #fff) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.88),
     inset 0 -1px 0 rgba(0, 0, 0, 0.08),

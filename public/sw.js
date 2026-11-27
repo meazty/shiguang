@@ -1,5 +1,5 @@
 /* 拾光 service worker: app shell cache + background outbox flush. */
-const CACHE = "shiguang-v3";
+const CACHE = "shiguang-v4";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",

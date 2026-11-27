@@ -106,14 +106,14 @@ export default async function HomePage({
         <NewPageButton />
         <Link
           href="/daily"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="lm-btn-secondary h-8 gap-1.5 px-3 text-[13px]"
         >
           <CalendarDays size={14} />
           今日笔记
         </Link>
         <Link
           href="/review"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="lm-btn-secondary h-8 gap-1.5 px-3 text-[13px]"
         >
           <Sparkles size={14} />
           每日回顾

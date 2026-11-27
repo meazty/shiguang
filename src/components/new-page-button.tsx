@@ -136,7 +136,7 @@ export function NewPageButton({
         className={cn(
           "inline-flex items-center gap-1.5",
           className ??
-            "h-8 rounded-md bg-accent px-3 text-[13px] font-medium lm-on-accent shadow-[0_1px_2px_rgba(35,131,226,0.35)] transition-opacity hover:opacity-90 disabled:opacity-50",
+            "lm-btn-accent h-8 rounded-md px-3 text-[13px] font-medium disabled:opacity-50",
         )}
       >
         <Plus size={iconSize} />
