@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { denyAdmin } from "@/lib/permissions";
 import { runSync } from "@/lib/sync";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const denied = denyAdmin(request);
+  if (denied) return denied;
   try {
     const report = await runSync();
     return NextResponse.json({ report });

@@ -2041,3 +2041,11 @@
 - 拆出 `buildReviewFrom`，新增 `buildReviewAsync`。
 - 回顾页面、AI 回顾、每日回顾提醒改为异步；回顾页面按当前账号可见页面构建。
 - 仍待：同步、备份异步化，运行时切换。
+## 第一百六十五阶段：A6 同步接口管理员收口
+
+### [x] 285. 同步 API 仅管理员
+
+- `/api/sync/status|run|cancel|progress` 增加管理员校验。
+- 普通账号无法触发全库同步或查看同步状态。
+- 实测普通账号 status 403、run 403。
+- 同步模块本身仍是同步 SQLite 实现，暂不参与 PostgreSQL 运行时切换。
