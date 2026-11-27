@@ -14,6 +14,7 @@ import {
   verifyKey,
   verifySession,
 } from "@/lib/auth";
+import { ensureOwnerAccount, verifyAccount } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +59,28 @@ export async function POST(request: Request) {
       },
     );
   }
-  const body = (await request.json().catch(() => ({}))) as { key?: string };
-  if (!body.key || !verifyKey(body.key)) {
-    recordAuthFailure(ip);
-    return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
+  const body = (await request.json().catch(() => ({}))) as {
+    key?: string;
+    username?: string;
+    password?: string;
+  };
+  let accountId: string | null = null;
+  if (body.username) {
+    const account = verifyAccount(body.username, body.password ?? "");
+    if (!account) {
+      recordAuthFailure(ip);
+      return NextResponse.json(
+        { error: "用户名或密码不正确" },
+        { status: 401 },
+      );
+    }
+    accountId = account.id;
+  } else {
+    if (!body.key || !verifyKey(body.key)) {
+      recordAuthFailure(ip);
+      return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
+    }
+    accountId = ensureOwnerAccount().id;
   }
   clearAuthFailures(ip);
   const response = NextResponse.json({ ok: true });
@@ -70,6 +89,7 @@ export async function POST(request: Request) {
     issueSession({
       userAgent: request.headers.get("user-agent") ?? "",
       ip,
+      accountId: accountId ?? undefined,
     }),
     {
       httpOnly: true,

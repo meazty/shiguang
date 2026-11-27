@@ -8,6 +8,9 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [key, setKey] = useState("");
+  const [accountMode, setAccountMode] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [app, setApp] = useState({
@@ -33,7 +36,7 @@ function LoginForm() {
       const response = await fetch("/api/auth", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key }),
+        body: JSON.stringify(accountMode ? { username, password } : { key }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "登录失败");
@@ -69,7 +72,7 @@ function LoginForm() {
         {error && <p className="mt-2 text-[12px] text-danger">{error}</p>}
         <button
           type="submit"
-          disabled={busy || !key}
+          disabled={busy || (accountMode ? !username || !password : !key)}
           className="mt-4 h-10 w-full rounded-md bg-ink text-[13px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {busy ? "验证中…" : "进入"}

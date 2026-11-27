@@ -83,6 +83,7 @@ export function disableAuth(): void {
 export function issueSession(input?: {
   userAgent?: string;
   ip?: string;
+  accountId?: string;
 }): string {
   const config = readAuth();
   const id = crypto.randomUUID();
@@ -90,7 +91,7 @@ export function issueSession(input?: {
   const now = new Date().toISOString();
   getDb()
     .prepare(
-      "INSERT INTO auth_sessions (id, created_at, last_seen_at, expires_at, user_agent, ip) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO auth_sessions (id, created_at, last_seen_at, expires_at, user_agent, ip, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       id,
@@ -99,6 +100,7 @@ export function issueSession(input?: {
       new Date(expires).toISOString(),
       (input?.userAgent ?? "").slice(0, 300),
       (input?.ip ?? "").slice(0, 80),
+      input?.accountId ?? null,
     );
   const signature = crypto
     .createHmac("sha256", config.secret)

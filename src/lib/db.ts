@@ -207,6 +207,16 @@ CREATE TABLE IF NOT EXISTS ai_cache (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS accounts (
+  id            TEXT PRIMARY KEY,
+  username      TEXT NOT NULL UNIQUE,
+  display_name  TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  salt          TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'member',
+  created_at    TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id           TEXT PRIMARY KEY,
   created_at   TEXT NOT NULL,
@@ -271,6 +281,12 @@ CREATE TABLE IF NOT EXISTS page_templates (
 `;
 
 function migrate(db: DatabaseSync): void {
+  const sessionColumns = db
+    .prepare("PRAGMA table_info(auth_sessions)")
+    .all() as Array<{ name?: string }>;
+  if (!sessionColumns.some((column) => column.name === "account_id")) {
+    db.exec("ALTER TABLE auth_sessions ADD COLUMN account_id TEXT");
+  }
   const columns = db
     .prepare("PRAGMA table_info(pages)")
     .all() as Array<{ name?: string }>;
