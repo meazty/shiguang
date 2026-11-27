@@ -377,6 +377,44 @@ export function createVersion(pageId: string, docJson: string): PageVersion {
   return { id, pageId, createdAt };
 }
 
+export function versionStats(): { count: number; bytes: number } {
+  const row = getDb()
+    .prepare(
+      "SELECT COUNT(*) AS count, COALESCE(SUM(LENGTH(doc)), 0) AS bytes FROM page_versions",
+    )
+    .get() as { count: number; bytes: number } | undefined;
+  return { count: Number(row?.count ?? 0), bytes: Number(row?.bytes ?? 0) };
+}
+
+export function pruneVersions(options?: {
+  keepPerPage?: number;
+  olderThanDays?: number;
+}): number {
+  const db = getDb();
+  const keep = Math.max(1, options?.keepPerPage ?? 20);
+  const days = Math.max(1, options?.olderThanDays ?? 90);
+  const cutoff = new Date(
+    Date.now() - days * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const before = versionStats().count;
+
+  db.prepare("DELETE FROM page_versions WHERE created_at < ?").run(cutoff);
+  db.prepare(
+    `DELETE FROM page_versions
+     WHERE id IN (
+       SELECT id FROM (
+         SELECT id, ROW_NUMBER() OVER (
+           PARTITION BY page_id ORDER BY created_at DESC
+         ) AS row_number
+         FROM page_versions
+       )
+       WHERE row_number > ?
+     )`,
+  ).run(keep);
+
+  return before - versionStats().count;
+}
+
 function maybeSnapshot(pageId: string, docJson: string): void {
   const last = getDb()
     .prepare(

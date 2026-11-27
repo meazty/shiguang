@@ -5,6 +5,7 @@ import { AISettings } from "@/components/ai-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { MigrationPanel } from "@/components/migration-panel";
+import { VersionMaintenance } from "@/components/version-maintenance";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -1126,6 +1127,9 @@ export function SettingsDialog({
                 </Section>
                 <Section title="同步">
                   <SyncPanel />
+                </Section>
+                <Section title="历史版本">
+                  <VersionMaintenance />
                 </Section>
               <Section title="导入">
                   <Row
