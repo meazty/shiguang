@@ -96,7 +96,14 @@ function SidebarComponent({
     () => (activeId ? pages.filter((page) => !page.workspaceId || page.workspaceId === activeId) : pages),
     [pages, activeId],
   );
+  const [pageLimit, setPageLimit] = useState(80);
   const tree = useMemo(() => buildTree(scopedPages), [scopedPages]);
+
+  useEffect(() => {
+    setPageLimit(80);
+  }, [activeId]);
+
+  const visibleTree = tree.slice(0, pageLimit);
   const sidebarTags = useMemo(
     () =>
       Array.from(
