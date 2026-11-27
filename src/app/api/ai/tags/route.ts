@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 import { getDoc, getPage } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ function docText(doc: string | null): string {
 }
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as {
     pageId?: string;
     text?: string;
@@ -69,7 +71,8 @@ export async function POST(request: Request) {
         },
         { role: "user", content: `内容：\n${text}\n\n标签：` },
       ],
-      { maxTokens: 200, temperature: 0.2 },
+      { maxTokens: 200, temperature: 0.2, accountId: account?.id,
+    },
     );
     const cleaned = raw
       .replace(/^```(?:json)?/i, "")

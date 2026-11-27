@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 import { getDoc, getPage } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,7 @@ const PROMPTS: Record<Action, { system: string; user: (text: string) => string }
 };
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as {
     action?: Action;
     text?: string;
@@ -94,7 +96,8 @@ export async function POST(request: Request) {
         { role: "system", content: PROMPTS[action].system },
         { role: "user", content: PROMPTS[action].user(clipped) },
       ],
-      { maxTokens: 2048, temperature: action === "translate" ? 0.2 : 0.6 },
+      { maxTokens: 2048, temperature: action === "translate" ? 0.2 : 0.6, accountId: account?.id,
+    },
     );
     return NextResponse.json({ text: result });
   } catch (error) {

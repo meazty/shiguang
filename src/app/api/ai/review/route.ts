@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 import { buildReview } from "@/lib/review";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const account = accountForRequest(request);
   try {
     const review = buildReview();
     const context = [
@@ -27,7 +29,8 @@ export async function POST() {
         },
         { role: "user", content: context },
       ],
-      { maxTokens: 4096, temperature: 0.5 },
+      { maxTokens: 4096, temperature: 0.5, accountId: account?.id,
+    },
     );
     return NextResponse.json({ text });
   } catch (error) {

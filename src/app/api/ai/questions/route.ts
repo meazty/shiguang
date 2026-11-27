@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 import { getDoc, getPage } from "@/lib/pages";
 import { getAICache, setAICache } from "@/lib/ai-cache";
 
@@ -39,6 +40,7 @@ function docText(doc: string | null): string {
 }
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as {
     pageId?: string;
   };
@@ -69,7 +71,8 @@ export async function POST(request: Request) {
         },
         { role: "user", content: `页面内容：\n${text}\n\n请输出 4 个问题。` },
       ],
-      { maxTokens: 800, temperature: 0.5 },
+      { maxTokens: 800, temperature: 0.5, accountId: account?.id,
+    },
     );
     const cleaned = raw
       .replace(/^```(?:json)?/i, "")
