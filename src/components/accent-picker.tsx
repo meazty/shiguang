@@ -38,6 +38,36 @@ const FINISHES: Array<{ value: Settings["accentFinish"]; label: string }> = [
   { value: "glass", label: "玻璃" },
 ];
 
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">
+      <span
+        className="h-5 w-5 shrink-0 rounded-full ring-1 ring-black/10"
+        style={{ background: value }}
+      />
+      <span className="text-[11px] text-faint">{label}</span>
+      <span className="ml-auto font-mono text-[10.5px] uppercase tracking-wide text-muted">
+        {value}
+      </span>
+      <input
+        type="color"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        aria-label={label}
+      />
+    </label>
+  );
+}
+
 export function AccentPicker({
   settings,
   update,
@@ -45,9 +75,11 @@ export function AccentPicker({
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
 }) {
+  const preview = `linear-gradient(${settings.accentAngle}deg, ${settings.accentFrom}, ${settings.accentTo})`;
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="w-[420px] max-w-full space-y-3">
+      <div className="flex items-center justify-end gap-2">
         {PRESETS.map((preset) => {
           const active = !settings.accentCustom && settings.accent === preset.value;
           return (
@@ -65,21 +97,20 @@ export function AccentPicker({
             >
               {preset.value === "signature" ? (
                 <Star
-                  size={11}
+                  size={10}
                   className="absolute -right-1 -top-1 rounded-full bg-canvas p-[1px] text-ink"
                 />
               ) : null}
             </button>
           );
         })}
+        <span className="mx-1 h-4 w-px bg-line" aria-hidden />
         <button
           type="button"
           onClick={() => update({ accentCustom: true })}
           className={cn(
             "flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px]",
-            settings.accentCustom
-              ? "border-ink text-ink"
-              : "border-line text-faint",
+            settings.accentCustom ? "lm-chip-active" : "lm-chip",
           )}
         >
           <Palette size={12} />
@@ -88,54 +119,59 @@ export function AccentPicker({
       </div>
 
       {settings.accentCustom ? (
-        <div className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2">
-          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
-            起始颜色
-            <input
-              type="color"
+        <div className="space-y-2.5 rounded-xl border border-line bg-surface/70 p-3">
+          <div
+            className="h-9 rounded-lg ring-1 ring-inset ring-black/5"
+            style={{
+              backgroundImage: preview,
+              opacity: settings.accentOpacity / 100,
+            }}
+            aria-hidden
+          />
+          <div className="flex items-center gap-2">
+            <ColorField
+              label="起始"
               value={settings.accentFrom}
-              onChange={(event) => update({ accentFrom: event.target.value })}
-              className="h-7 w-10 rounded border border-line bg-transparent"
+              onChange={(value) => update({ accentFrom: value })}
             />
-          </label>
-          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
-            结束颜色
-            <input
-              type="color"
+            <ColorField
+              label="结束"
               value={settings.accentTo}
-              onChange={(event) => update({ accentTo: event.target.value })}
-              className="h-7 w-10 rounded border border-line bg-transparent"
+              onChange={(value) => update({ accentTo: value })}
             />
-          </label>
-          <label className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] text-faint">
-            渐变角度
-            <input
-              type="number"
-              min={0}
-              max={360}
-              value={settings.accentAngle}
-              onChange={(event) =>
-                update({ accentAngle: Number(event.target.value) })
-              }
-              className="lm-field h-7 w-16 px-2 text-[11px] outline-none"
-            />
-          </label>
-          <label className="flex items-center gap-2 whitespace-nowrap text-[11px] text-faint sm:col-span-2">
-            透明度
-            <input
-              type="range"
-              min={20}
-              max={100}
-              value={settings.accentOpacity}
-              onChange={(event) =>
-                update({ accentOpacity: Number(event.target.value) })
-              }
-              className="lm-range min-w-0 flex-1"
-            />
-            <span className="w-8 text-right tabular-nums">
-              {settings.accentOpacity}%
-            </span>
-          </label>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-faint">
+              角度
+              <input
+                type="number"
+                min={0}
+                max={360}
+                value={settings.accentAngle}
+                onChange={(event) =>
+                  update({ accentAngle: Number(event.target.value) })
+                }
+                className="lm-field h-7 w-14 px-2 text-[11px] outline-none"
+              />
+              <span className="text-[10px] text-faint">°</span>
+            </label>
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-faint">
+              透明度
+              <input
+                type="range"
+                min={20}
+                max={100}
+                value={settings.accentOpacity}
+                onChange={(event) =>
+                  update({ accentOpacity: Number(event.target.value) })
+                }
+                className="lm-range min-w-0 flex-1"
+              />
+              <span className="w-9 shrink-0 text-right tabular-nums text-muted">
+                {settings.accentOpacity}%
+              </span>
+            </label>
+          </div>
         </div>
       ) : null}
 
@@ -148,8 +184,8 @@ export function AccentPicker({
             className={cn(
               "rounded-full px-3 py-1 text-[11px]",
               settings.accentFinish === finish.value
-                ? "border-ink lm-btn-accent"
-                : "border-line text-faint",
+                ? "lm-chip-active"
+                : "lm-chip",
             )}
           >
             {finish.label}
