@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPage, movePage } from "@/lib/pages";
+import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 

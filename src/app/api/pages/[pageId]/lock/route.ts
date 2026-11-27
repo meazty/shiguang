@@ -10,6 +10,7 @@ import {
   verifyPagePassword,
   verifyRecoveryCode,
 } from "@/lib/page-lock";
+import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 

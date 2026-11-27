@@ -11,8 +11,10 @@ async function locked(pageId: string): Promise<boolean> {
   return isPageLocked(pageId) && !(await hasPageUnlock(pageId));
 }
 
-export async function GET(_request: Request, { params }: Params) {
+export async function GET(request: Request, { params }: Params) {
   const { pageId } = await params;
+  const denied = denyPageRead(request, pageId);
+  if (denied) return denied;
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
@@ -21,6 +23,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function POST(request: Request, { params }: Params) {
   const { pageId } = await params;
+  const denied = denyComment(request, pageId);
+  if (denied) return denied;
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
