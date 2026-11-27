@@ -1,5 +1,5 @@
 import { getDb, newId, nowIso } from "./db";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type MemberRole = "viewer" | "commenter" | "editor" | "manager";
 export type WorkspaceMember = {

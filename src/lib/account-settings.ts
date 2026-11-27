@@ -1,5 +1,5 @@
 import { nowIso } from "./db";
-import { getAsyncDbAdapter, getDbAdapter } from "./db/client";
+import { getAsyncDbAdapter, getDbAdapter } from "@/lib/db/client";
 
 export function getAccountSetting(
   accountId: string,

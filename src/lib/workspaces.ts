@@ -1,5 +1,5 @@
 import { getDb, newId, nowIso } from "./db";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type Workspace = {
   id: string;

@@ -1,5 +1,5 @@
 import { getAccount, accountForRequest, accountForRequestAsync, type Account } from "./accounts";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import { asyncGetPage } from "./pages-async";
 import { getDb } from "./db";
 import { getPage } from "./pages";

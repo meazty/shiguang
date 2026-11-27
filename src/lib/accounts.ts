@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getDb, newId, nowIso } from "./db";
 import { sessionIdFromToken, verifySession, verifySessionAsync } from "./auth";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import { createWorkspace } from "./workspaces";
 import { addMember } from "./members";
 

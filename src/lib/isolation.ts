@@ -1,5 +1,5 @@
 import { getDb } from "./db";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import type { Account } from "./accounts";
 import { addMember, addMemberAsync } from "./members";
 import { listPages } from "./pages";
@@ -91,4 +91,19 @@ export async function accessibleWorkspacesAsync(
   }
   const all = await listWorkspacesAsync();
   return all.filter((workspace) => ids.has(workspace.id));
+}
+export async function defaultWorkspaceForAsync(
+  account: Account,
+): Promise<Workspace> {
+  const workspaces = await accessibleWorkspacesAsync(account);
+  if (workspaces[0]) return workspaces[0];
+  const workspace = await createWorkspaceAsync({
+    name: `${account.displayName || account.username} 的空间`,
+  });
+  await addMemberAsync(workspace.id, {
+    name: account.displayName || account.username,
+    role: "manager",
+    accountId: account.id,
+  });
+  return workspace;
 }

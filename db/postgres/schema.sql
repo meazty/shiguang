@@ -2,6 +2,11 @@
 -- This is the target schema for A6. The application still runs on SQLite;
 -- see POSTGRES_MIGRATION.md for the adapter work required before using this.
 
+CREATE TABLE meta (
+  key   text PRIMARY KEY,
+  value text NOT NULL
+);
+
 CREATE TABLE accounts (
   id            text PRIMARY KEY,
   username      text NOT NULL UNIQUE,

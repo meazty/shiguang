@@ -1,5 +1,5 @@
 import { nowIso } from "./db";
-import { getAsyncDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import { databaseProvider } from "./database-config";
 import { logAudit } from "./audit";
 
