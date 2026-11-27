@@ -27,9 +27,11 @@ export default async function proxy(request: NextRequest) {
       };
       enabled = data.enabled === true;
       authenticated = data.authenticated === true;
+    } else {
+      enabled = true;
     }
   } catch {
-    enabled = false;
+    enabled = true;
   }
 
   if (!enabled || authenticated) return NextResponse.next();
