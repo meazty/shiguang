@@ -2263,3 +2263,10 @@
 - 根布局启动脚本读取账号对应的 `lumen-settings:<accountId>`。
 - 首屏直接写入强调色、渐变、透明度、角度与对比文字变量，避免刷新后回退默认色。
 - 复选框勾选改为 `border-current` / `bg-current`，跟随自动对比色。
+## 第一百九十二阶段：BlockNote 任务项强调色
+
+### [x] 313. 编辑器原生复选框跟随强调色
+
+- 为 `.lumen-editor input[type="checkbox"]` 设置 `accent-color: var(--lm-accent)`。
+- 任务项勾选颜色随预设与自定义强调色变化。
+- 浅色强调色下由浏览器自动选择勾选符号对比色。

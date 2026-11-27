@@ -3228,3 +3228,7 @@ html[data-accent-finish="glass"] .lm-btn-accent {
 .lm-on-accent {
   color: var(--lm-accent-contrast, #fff);
 }
+/* BlockNote native task items follow the app accent. */
+.lumen-editor input[type="checkbox"] {
+  accent-color: var(--lm-accent);
+}
