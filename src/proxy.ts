@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AUTH_COOKIE, readAuth, verifySession } from "@/lib/auth";
+const AUTH_COOKIE = "sg_session";
 
 export const config = {
   matcher: [
@@ -7,17 +7,32 @@ export const config = {
   ],
 };
 
-export default function proxy(request: NextRequest) {
+/**
+ * Session checks go through /api/auth so this guard works with either
+ * SQLite or PostgreSQL: the edge proxy itself never opens a database.
+ */
+export default async function proxy(request: NextRequest) {
+  const cookie = request.cookies.get(AUTH_COOKIE)?.value;
   let enabled = false;
+  let authenticated = false;
   try {
-    enabled = readAuth().enabled;
+    const response = await fetch(new URL("/api/auth", request.url), {
+      headers: cookie ? { cookie: `${AUTH_COOKIE}=${cookie}` } : {},
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const data = (await response.json()) as {
+        enabled?: boolean;
+        authenticated?: boolean;
+      };
+      enabled = data.enabled === true;
+      authenticated = data.authenticated === true;
+    }
   } catch {
     enabled = false;
   }
-  if (!enabled) return NextResponse.next();
 
-  const session = request.cookies.get(AUTH_COOKIE)?.value;
-  if (verifySession(session)) return NextResponse.next();
+  if (!enabled || authenticated) return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api/")) {

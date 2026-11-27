@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createBackup, getBackupsDir, listBackups } from "@/lib/db";
 import { denyAdminAsync } from "@/lib/permissions";
+import { databaseProvider } from "@/lib/database-config";
 
 export const dynamic = "force-dynamic";
 
