@@ -4,6 +4,7 @@ import { AccountSettings } from "@/components/account-settings";
 import { AISettings } from "@/components/ai-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
+import { MigrationPanel } from "@/components/migration-panel";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -88,6 +89,7 @@ type Tab =
   | "editor"
   | "storage"
   | "backup"
+  | "migration"
   | "attachments"
   | "trash"
   | "ai"
@@ -125,6 +127,7 @@ const NAV: {
     items: [
       { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
       { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
+      { id: "migration", label: "迁移", icon: <Upload size={18} />, keywords: "导出 导入 ZIP 工作空间 迁移" },
       { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
       { id: "trash", label: "页面回收", icon: <Trash size={18} />, keywords: "清理 空白页面 删除 恢复 回收站" },
     ],
@@ -314,6 +317,7 @@ export function SettingsDialog({
 
     storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
     backup: { title: "备份", subtitle: "数据文件与自动备份" },
+    migration: { title: "迁移", subtitle: "整包导出与导入" },
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
@@ -1138,6 +1142,14 @@ export function SettingsDialog({
               <Section title="存储与图库">
                 <StorageSettings />
               </Section>
+            )}
+
+            {tab === "migration" && (
+              <>
+                <Section title="整包迁移">
+                  <MigrationPanel />
+                </Section>
+              </>
             )}
 
             {tab === "attachments" && <AttachmentsPanel />}

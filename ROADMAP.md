@@ -1480,3 +1480,12 @@
 - 抽出 `performMove` 复用桌面拖拽与触摸拖拽；触摸拖拽完成后自动清理状态并抑制误点击。
 - 实测：390×844 将「P5 拖拽A」拖入「P5 拖拽B」，数据库 `parent_id` 指向 B；P5-4 已勾选。
 - 真实手机软键盘仍未真机验收，后续随 P6 真机回归。
+## 第一百阶段：P6-4 整包迁移入口
+
+### [x] 220. 工作空间 ZIP 导出与导入入口
+
+- 设置 → 数据新增「迁移」页：导出工作空间、导入工作空间。
+- 导出调用既有 `/api/export/full`：metadata.json + pages/*.md + documents/*.json + attachments/*。
+- 导入选择 ZIP 调用 `/api/export/import`，保留页面层级、标签与附件映射，不覆盖现有页面。
+- 实测导出返回 `application/zip`，当前库导出 19.5MB；迁移页截图正常。
+- P6-4 保留未勾选：Notion 原始 HTML ZIP 解析与空库回导验收尚未完成。
