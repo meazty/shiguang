@@ -1425,3 +1425,12 @@
 - 搜索面板提示改为「离线索引 · 搜索最近同步的页面」。
 - 实测 21 页索引；新建但从未打开的页面，断网搜索「紫罗兰」命中正文并显示摘要。
 - 侧栏标签去掉按颜色分组与圆点，改为单行紧凑 chip：最多 6 个，高度 24px，超出显示 `+N`。
+## 第九十四阶段：P5-3 PWA 安装与后台同步
+
+### [x] 214. PWA 安装、更新提示与后台同步
+
+- 新增 `public/manifest.webmanifest`：名称、standalone、主题色、192/512/maskable 图标。
+- Service Worker 升级到 v3：首次安装自动 skipWaiting，后续等待用户刷新；静态资源 stale-while-revalidate，导航 network-first 并回退缓存。
+- 设置 → 关于新增「安装拾光」：捕获 beforeinstallprompt，支持安装；检测到新 SW 时显示「新版本已准备好 / 刷新更新」。
+- 消息 `flush-outbox` 触发草稿、附件、收集箱、本机草稿补传；outbox 入队注册 Background Sync `shiguang-outbox`。
+- 实测 manifest 200（3 个图标）、SW active、cache `shiguang-v3`、离线首页可打开，安装按钮正常显示。

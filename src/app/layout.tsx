@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "拾光",
   description: "拾光 · 把散落的片刻收进一页纸",
   applicationName: "拾光",
+  manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "拾光", statusBarStyle: "default" },
 };
 

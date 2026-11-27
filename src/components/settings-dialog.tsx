@@ -44,6 +44,7 @@ import { Select, Toggle } from "@/components/ui/controls";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { BackupPanel } from "@/components/backup-panel";
 import { SyncPanel } from "@/components/sync-panel";
+import { PwaSettings } from "@/components/pwa-settings";
 import { StorageSettings } from "@/components/storage-settings";
 import { PageCleanup } from "@/components/page-cleanup";
 import { useConfirm } from "@/components/ui/confirm";
@@ -1410,6 +1411,9 @@ export function SettingsDialog({
 
             {tab === "about" && (
               <>
+                <Section title="应用">
+                  <PwaSettings />
+                </Section>
                 <Section title="版本">
                   <Row label="拾光" desc="本地优先的个人笔记工具">
                     <span className="text-[13.5px] text-muted">0.3.0</span>

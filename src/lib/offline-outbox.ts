@@ -22,6 +22,24 @@ type Outbox = {
 const KEY = "lumen:offline-outbox";
 let flushing = false;
 
+export function requestOutboxSync(): void {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+  void navigator.serviceWorker.ready
+    .then((registration) => {
+      const sync = (
+        registration as ServiceWorkerRegistration & {
+          sync?: { register: (tag: string) => Promise<void> };
+        }
+      ).sync;
+      return sync?.register("shiguang-outbox");
+    })
+    .catch(() => {
+      /* background sync is optional */
+    });
+}
+
 function read(): Outbox {
   if (typeof window === "undefined") return { inbox: [], pages: [] };
   try {
@@ -51,6 +69,7 @@ export function queueOfflineInbox(content: string): void {
     createdAt: Date.now(),
   });
   write(outbox);
+  requestOutboxSync();
   window.dispatchEvent(new Event("shiguang:outbox-queued"));
 }
 
@@ -78,6 +97,7 @@ export function queueOfflinePage(input: {
     createdAt: Date.now(),
   });
   write(outbox);
+  requestOutboxSync();
   window.dispatchEvent(new Event("shiguang:outbox-queued"));
 }
 

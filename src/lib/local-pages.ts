@@ -1,3 +1,5 @@
+import { requestOutboxSync } from "@/lib/offline-outbox";
+
 export type LocalPage = {
   id: string;
   title: string;
@@ -60,6 +62,7 @@ export function createLocalPage(input: {
     updatedAt: now,
   };
   write([page, ...read()]);
+  requestOutboxSync();
   return page;
 }
 

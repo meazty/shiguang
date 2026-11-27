@@ -81,6 +81,26 @@ export function AppShell({
   }, [localPageId, router]);
 
   useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "shiguang:flush-outbox") return;
+      void flushOfflineDrafts();
+      void flushOfflineAssets();
+      void flushOfflineOutbox().then((result) => {
+        if (result.inbox + result.pages > 0) router.refresh();
+      });
+      if (!localPageId) {
+        void flushLocalPages().then((count) => {
+          if (count > 0) router.refresh();
+        });
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () =>
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [localPageId, router]);
+
+  useEffect(() => {
     const sync = () => {
       void flushOfflineDrafts();
       void flushOfflineAssets();

@@ -1,13 +1,23 @@
-/* 拾光 service worker: cache static assets, never cache API responses. */
-const CACHE = "shiguang-v1";
-const PRECACHE = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
+/* 拾光 service worker: app shell cache + background outbox flush. */
+const CACHE = "shiguang-v3";
+const PRECACHE = [
+  "/",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+      .catch(() => undefined)
+      .then(() => {
+        if (!self.registration.active) return self.skipWaiting();
+        return undefined;
+      }),
   );
 });
 
@@ -22,6 +32,10 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 function isStatic(url) {
@@ -42,15 +56,18 @@ self.addEventListener("fetch", (event) => {
 
   if (isStatic(url)) {
     event.respondWith(
-      caches.match(request).then(
-        (hit) =>
-          hit ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+      caches.match(request).then((hit) => {
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(request, copy));
+            }
             return response;
-          }),
-      ),
+          })
+          .catch(() => hit);
+        return hit || network;
+      }),
     );
     return;
   }
@@ -59,13 +76,30 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() =>
-          caches.match(request).then((hit) => hit || caches.match("/")),
-        ),
+        .catch(async () => {
+          const hit = await caches.match(request);
+          if (hit) return hit;
+          return (await caches.match("/")) ?? Response.error();
+        }),
     );
   }
+});
+
+self.addEventListener("sync", (event) => {
+  if (event.tag !== "shiguang-outbox") return;
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clients) => {
+        clients.forEach((client) =>
+          client.postMessage({ type: "shiguang:flush-outbox" }),
+        );
+      }),
+  );
 });
