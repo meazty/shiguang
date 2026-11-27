@@ -1693,3 +1693,11 @@
 - 管理员账号初始化时把现有工作空间归属管理员，并复制 AI/存储/备份策略/同步等全局设置到账号设置。
 - 验收：构建通过；旧全局 meta 保留作为迁移回退。
 - 下一阶段 A2：设置 API 改为按当前账号读写。
+## 第一百二十四阶段：多账户隔离 A2 起步
+
+### [x] 244. 存储与 AI 配置账号级读写
+
+- `readStorageConfig` / `saveStorageConfig` 支持 accountId，优先读取 `account_settings.storage`。
+- `/api/storage` GET/PUT/POST 按当前会话账号读写。
+- `readAIConfig` / `saveAIConfig` / `clearAIConfig` 支持 accountId，`/api/ai/config` 按账号读写。
+- 仍待：上传、附件、图库、实际 AI 调用、应用身份、备份策略改为传递账号上下文。

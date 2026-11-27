@@ -9,11 +9,13 @@ import {
   s3Ready,
   type StorageConfig,
 } from "@/lib/s3";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const config = readStorageConfig();
+export async function GET(request: Request) {
+  const account = accountForRequest(request);
+  const config = readStorageConfig(account?.id);
   return NextResponse.json({
     mode: config.mode,
     s3: {
@@ -39,8 +41,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as Partial<StorageConfig>;
-  const current = readStorageConfig();
+  const current = readStorageConfig(account?.id);
   const next: StorageConfig = {
     mode: body.mode === "s3" ? "s3" : "local",
     s3: {
@@ -60,7 +63,7 @@ export async function PUT(request: Request) {
           : current.gallery.secretKey,
     },
   };
-  saveStorageConfig(next);
+  saveStorageConfig(next, account?.id);
   invalidateGalleryCache();
   return NextResponse.json({
     ok: true,
@@ -70,10 +73,11 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as {
     target?: "files" | "gallery";
   };
-  const config = readStorageConfig();
+  const config = readStorageConfig(account?.id);
   const target = body.target === "gallery" ? "gallery" : "files";
   const s3 = target === "gallery" ? resolveGallery(config) : config.s3;
   if (!s3) {

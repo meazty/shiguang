@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
 
 export type AIConfig = {
   enabled: boolean;
@@ -16,7 +17,17 @@ const DEFAULT_CONFIG: AIConfig = {
   apiKey: "",
 };
 
-export function readAIConfig(): AIConfig {
+export function readAIConfig(accountId?: string): AIConfig {
+  if (accountId) {
+    const scoped = getAccountSetting(accountId, KEY);
+    if (scoped) {
+      try {
+        return { ...DEFAULT_CONFIG, ...(JSON.parse(scoped) as Partial<AIConfig>) };
+      } catch {
+        /* fall through */
+      }
+    }
+  }
   try {
     const row = getDb()
       .prepare("SELECT value FROM meta WHERE key = ?")

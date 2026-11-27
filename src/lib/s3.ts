@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
+import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
 
 export type S3Config = {
   endpoint: string;
@@ -44,7 +45,22 @@ const DEFAULT_CONFIG: StorageConfig = {
 
 const META_KEY = "storage";
 
-export function readStorageConfig(): StorageConfig {
+export function readStorageConfig(accountId?: string): StorageConfig {
+  if (accountId) {
+    const scoped = getAccountSetting(accountId, "storage");
+    if (scoped) {
+      try {
+        const parsed = JSON.parse(scoped) as Partial<StorageConfig>;
+        return {
+          mode: parsed.mode === "s3" ? "s3" : "local",
+          s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
+          gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
+        };
+      } catch {
+        /* fall through to global */
+      }
+    }
+  }
   try {
     const row = getDb()
       .prepare("SELECT value FROM meta WHERE key = ?")
@@ -61,7 +77,11 @@ export function readStorageConfig(): StorageConfig {
   }
 }
 
-export function saveStorageConfig(next: StorageConfig): void {
+export function saveStorageConfig(next: StorageConfig, accountId?: string): void {
+  if (accountId) {
+    setAccountSetting(accountId, "storage", JSON.stringify(next));
+    return;
+  }
   getDb()
     .prepare(
       "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

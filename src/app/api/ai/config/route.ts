@@ -4,6 +4,7 @@ import {
   publicAIConfig,
   saveAIConfig,
 } from "@/lib/ai";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
