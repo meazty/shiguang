@@ -8,7 +8,7 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [key, setKey] = useState("");
-  const [accountMode, setAccountMode] = useState(false);
+  const [accountMode, setAccountMode] = useState(true);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
