@@ -56,7 +56,10 @@ export async function GET(request: Request) {
     }
   }
 
-  const usage = galleryUsage(items, galleryReferenceText());
+  const usage =
+    account && account.role !== "owner"
+      ? {}
+      : galleryUsage(items, galleryReferenceText());
   const etag = etagOf({ items, usage });
   const headers = {
     "cache-control": "private, max-age=30, stale-while-revalidate=300",

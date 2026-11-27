@@ -4,6 +4,8 @@ import {
   galleryUsageBreakdown,
   galleryUsageDetailRefs,
 } from "@/lib/gallery-usage";
+import { accountForRequest } from "@/lib/accounts";
+import { visiblePages } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +16,28 @@ export async function GET(request: Request) {
   if (!key && !url) {
     return NextResponse.json({ error: "缺少文件标识" }, { status: 400 });
   }
+  const account = accountForRequest(request);
   const references = galleryReferenceDetails(url, key);
+  const details = galleryUsageDetailRefs(url, key);
+  if (!account || account.role === "owner") {
+    return NextResponse.json({
+      references,
+      total: references.length,
+      breakdown: galleryUsageBreakdown(url, key),
+      details,
+    });
+  }
+  const visible = new Set(visiblePages(account).map((page) => page.id));
+  const scopedReferences = references.filter((ref) =>
+    visible.has(ref.pageId),
+  );
+  const scopedDetails = details.filter(
+    (ref) => ref.pageId && visible.has(ref.pageId),
+  );
   return NextResponse.json({
-    references,
-    total: references.length,
-    breakdown: galleryUsageBreakdown(url, key),
-    details: galleryUsageDetailRefs(url, key),
+    references: scopedReferences,
+    total: scopedReferences.length,
+    breakdown: [],
+    details: scopedDetails,
   });
 }
