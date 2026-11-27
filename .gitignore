@@ -8,3 +8,5 @@ shots/
 .env*
 !.env.example
 *.tsbuildinfo
+
+dev-backups/
