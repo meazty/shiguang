@@ -54,6 +54,7 @@ export function BlockHandle({
   onEdit: () => void;
 }) {
   const [position, setPosition] = useState<Position | null>(null);
+  const [mobile, setMobile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
   const [dropLine, setDropLine] = useState<{ top: number } | null>(null);
@@ -67,6 +68,14 @@ export function BlockHandle({
   } | null>(null);
 
   menuRef.current = menuOpen;
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const sync = () => setMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const locate = useCallback(
     (target: EventTarget | null) => {
@@ -90,10 +99,10 @@ export function BlockHandle({
       return {
         id,
         top: centerY - base.top - 11,
-        left: outerRect.left - base.left - 44,
+        left: outerRect.left - base.left - (mobile ? 28 : 44),
       };
     },
-    [containerRef],
+    [containerRef, mobile],
   );
 
   useEffect(() => {
@@ -113,7 +122,7 @@ export function BlockHandle({
     };
 
     const onLeave = () => {
-      if (menuRef.current || dragRef.current) return;
+      if (mobile || menuRef.current || dragRef.current) return;
       if (hideTimer.current) clearTimeout(hideTimer.current);
       hideTimer.current = setTimeout(() => {
         if (!menuRef.current && !dragRef.current) setPosition(null);
@@ -141,7 +150,31 @@ export function BlockHandle({
       container.removeEventListener("mouseleave", onLeave);
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
-  }, [containerRef, locate]);
+  }, [containerRef, locate, mobile]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest(".lm-handle, .lm-block-menu")
+      ) {
+        return;
+      }
+      const next = locate(target);
+      if (next) {
+        lastTarget.current = target as HTMLElement;
+        setPosition(next);
+      } else {
+        setPosition(null);
+      }
+    };
+    container.addEventListener("pointerdown", onPointerDown);
+    return () => container.removeEventListener("pointerdown", onPointerDown);
+  }, [containerRef, locate, mobile]);
 
   if (!position) return null;
   const blockId = position.id;
@@ -206,12 +239,12 @@ export function BlockHandle({
       dragRef.current = null;
       setDropLine(null);
       if (!finished) return;
-      if (!finished.moved) {
+      if (!finished.moved || !finished.target || finished.target.id === finished.id) {
         setMenuOpen(true);
         setConvertOpen(false);
         return;
       }
-      if (finished.target && finished.target.id !== finished.id) {
+      if (finished.target.id !== finished.id) {
         move(finished.id, finished.target.id, finished.target.placement);
       }
     };
@@ -293,7 +326,7 @@ export function BlockHandle({
       >
         <button
           type="button"
-          className="lm-handle-btn"
+          className={cn("lm-handle-btn", mobile && "hidden")}
           title="在下方插入块"
           onClick={insertBelow}
         >
@@ -304,6 +337,10 @@ export function BlockHandle({
           className="lm-handle-btn"
           title="拖动排序，点击打开菜单"
           onPointerDown={beginDrag}
+          onClick={() => {
+            setMenuOpen(true);
+            setConvertOpen(false);
+          }}
         >
           <DotsSixVertical size={17} />
         </button>

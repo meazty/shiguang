@@ -119,7 +119,10 @@ export function WorkspaceSettings() {
   }
 
   async function create() {
-    if (!newName.trim()) return;
+    if (!newName.trim()) {
+      setMessage("请输入空间名称");
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/workspaces", {
@@ -240,7 +243,7 @@ export function WorkspaceSettings() {
               type="button"
               onClick={save}
               disabled={busy}
-              className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="h-8 whitespace-nowrap rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               保存
             </button>
@@ -260,8 +263,8 @@ export function WorkspaceSettings() {
           <button
             type="button"
             onClick={create}
-            disabled={busy || !newName.trim()}
-            className="h-8 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            disabled={busy}
+            className="h-8 shrink-0 whitespace-nowrap rounded-[var(--lm-radius-control)] bg-ink px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             创建
           </button>

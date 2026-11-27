@@ -1,33 +1,44 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { AccountSettings } from "@/components/account-settings";
+import { AISettings } from "@/components/ai-settings";
+import { AppIdentitySettings } from "@/components/app-identity-settings";
+import { AttachmentsPanel } from "@/components/attachments-panel";
+import { BackupPanel } from "@/components/backup-panel";
+import { ImportMarkdown } from "@/components/import-markdown";
+import { PageCleanup } from "@/components/page-cleanup";
+import { PageIcon } from "@/components/page-icon";
+import { CoverPicker, IconPicker } from "@/components/page/pickers";
+import { PwaSettings } from "@/components/pwa-settings";
+import { StorageSettings } from "@/components/storage-settings";
+import { SyncPanel } from "@/components/sync-panel";
+import { useConfirm } from "@/components/ui/confirm";
+import { Select, Toggle } from "@/components/ui/controls";
 import {
   Archive,
   ArrowCounterClockwise,
+  Bell,
   Check,
   Copy,
   Database,
-  Bell,
-  Clock,
+  House,
   Info,
-  Paperclip,
-  Palette,
-  Sparkles,
-  Upload,
   Link2,
   Lock,
-  House,
   MagnifyingGlass,
-  Shield,
+  Palette,
+  Paperclip,
   SlidersHorizontal,
+  Sparkles,
   TextAa,
   Trash,
+  Upload,
   User,
-  X,
+  X
 } from "@/components/ui/icons";
+import { WorkspaceSettings } from "@/components/workspace-settings";
+import { formatDate, formatDateTime } from "@/lib/format";
+import type { Radius } from "@/lib/settings";
 import {
   applySettings,
   loadSettings,
@@ -39,24 +50,11 @@ import {
   type UiFont,
 } from "@/lib/settings";
 import type { Page } from "@/lib/types";
-import { cn, relativeTime } from "@/lib/utils";
-import { Select, Toggle } from "@/components/ui/controls";
-import { ImportMarkdown } from "@/components/import-markdown";
-import { BackupPanel } from "@/components/backup-panel";
-import { SyncPanel } from "@/components/sync-panel";
-import { PwaSettings } from "@/components/pwa-settings";
-import { StorageSettings } from "@/components/storage-settings";
-import { PageCleanup } from "@/components/page-cleanup";
-import { useConfirm } from "@/components/ui/confirm";
-import { WorkspaceSettings } from "@/components/workspace-settings";
-import { AccountSettings } from "@/components/account-settings";
-import { AppIdentitySettings } from "@/components/app-identity-settings";
-import { AISettings } from "@/components/ai-settings";
-import { AttachmentsPanel } from "@/components/attachments-panel";
-import { CoverPicker, IconPicker } from "@/components/page/pickers";
-import { PageIcon } from "@/components/page-icon";
-import { formatDate, formatDateTime } from "@/lib/format";
-import type { Radius } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 const ACCENT_LABELS: Record<string, string> = {
   blue: "海蓝",
@@ -427,7 +425,7 @@ export function SettingsDialog({
           </div>
           <button
             onClick={onClose}
-            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink"
+            className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink md:right-3 md:top-3"
             aria-label="关闭设置"
           >
             <X size={17} />

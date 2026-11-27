@@ -1,44 +1,49 @@
 import puppeteer from "puppeteer-core";
+import crypto from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
 
-const base = process.env.BASE_URL ?? "http://localhost:3210";
-const created = await (
-  await fetch(`${base}/api/pages`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ title: "表格菜单位置测试", parentId: null }),
-  })
-).json();
-const id = created.page.id;
-
-const text = (v) => [{ type: "text", text: v, styles: {} }];
-const cell = (v) => ({
+const db = new DatabaseSync(
+  path.join(process.env.LOCALAPPDATA, "Shiguang", "shiguang.db"),
+);
+const auth = JSON.parse(
+  db.prepare("SELECT value FROM meta WHERE key = 'auth'").get().value,
+);
+const expires = Date.now() + 3_600_000;
+const signature = crypto
+  .createHmac("sha256", auth.secret)
+  .update(`v1:${expires}`)
+  .digest("hex");
+const cookie = `sg_session=${expires}.${signature}`;
+const base = "http://localhost:3210";
+const cell = (text) => ({
   type: "tableCell",
-  props: { colspan: 1, rowspan: 1, backgroundColor: "default", textColor: "default", textAlignment: "left" },
-  content: text(v),
+  props: {
+    colspan: 1,
+    rowspan: 1,
+    backgroundColor: "default",
+    textColor: "default",
+    textAlignment: "left",
+  },
+  content: [{ type: "text", text, styles: {} }],
+  children: [],
 });
-await fetch(`${base}/api/pages/${id}/doc`, {
-  method: "PUT",
-  headers: { "content-type": "application/json" },
+const created = await fetch(`${base}/api/pages`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", cookie },
   body: JSON.stringify({
+    title: "P5 表格测试",
     doc: [
       {
-        id: "p0",
-        type: "paragraph",
-        props: {},
-        content: text("这是一段用于测试文字选中的普通段落内容"),
-        children: [],
-      },
-      {
-        id: "t",
+        id: crypto.randomUUID(),
         type: "table",
         props: { textColor: "default" },
         content: {
           type: "tableContent",
-          columnWidths: [null, null, null, null],
+          columnWidths: [120, 120],
           rows: [
-            { cells: [cell("21121212"), cell("22")] },
-            { cells: [cell("11212122")] },
-            { cells: [cell(""), cell(""), cell(""), cell("")] },
+            { cells: [cell("A1"), cell("B1")] },
+            { cells: [cell("A2"), cell("B2")] },
           ],
         },
         children: [],
@@ -46,73 +51,86 @@ await fetch(`${base}/api/pages/${id}/doc`, {
     ],
   }),
 });
+const pageInfo = (await created.json()).page;
 
 const browser = await puppeteer.launch({
   executablePath:
-    process.env.CHROME_PATH ??
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   headless: true,
   args: ["--no-sandbox"],
 });
 const page = await browser.newPage();
+await page.setCookie({
+  name: "sg_session",
+  value: `${expires}.${signature}`,
+  domain: "localhost",
+  path: "/",
+});
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
-await page.goto(`${base}/p/${id}`, { waitUntil: "networkidle0" });
-await page.waitForSelector('[data-content-type="table"] table');
+await page.goto(`${base}/p/${pageInfo.id}`, { waitUntil: "networkidle0" });
 await new Promise((r) => setTimeout(r, 800));
-
-const point = (row, index) =>
-  page.evaluate(
-    ({ row, index }) => {
-      const td = document.querySelector('[data-content-type="table"] table')?.rows[row]?.cells[index];
-      if (!td) return null;
-      const rect = td.getBoundingClientRect();
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    },
-    { row, index },
-  );
-
-const a = await point(2, 1);
-const b = await point(2, 2);
-await page.mouse.move(a.x, a.y);
-await page.mouse.down();
-await page.mouse.move(b.x, b.y, { steps: 6 });
-await page.mouse.up();
-await new Promise((r) => setTimeout(r, 600));
-
-const info = await page.evaluate(() => {
-  const tools = document.querySelector(".lm-table-tools");
-  const toolbar = document.querySelector(".lm-toolbar");
-  const attr = document.documentElement.dataset.tableSelecting;
-  const selected = document.querySelector(".lm-table-selected");
-  return {
-    attr,
-    menu: tools ? { left: Math.round(tools.getBoundingClientRect().left), top: Math.round(tools.getBoundingClientRect().top) } : null,
-    selection: selected ? { left: Math.round(selected.getBoundingClientRect().left) } : null,
-    formattingVisible: toolbar ? getComputedStyle(toolbar).display !== "none" : false,
-  };
-});
-console.log("cell selection:", JSON.stringify(info));
-await page.screenshot({ path: "shots/table-menu-pos.png" });
-
-/* select text in the paragraph above and check the formatting toolbar is back */
+await page.click("td");
+await new Promise((r) => setTimeout(r, 300));
+console.log(
+  "tools",
+  await page.evaluate(() => ({
+    visible: Boolean(document.querySelector(".lm-table-tools")),
+    buttons: [...document.querySelectorAll(".lm-table-tool")].map((button) =>
+      button.textContent.trim(),
+    ),
+  })),
+);
+await page.screenshot({ path: "shots/table-menu.png" });
 await page.evaluate(() => {
-  const p = document.querySelector('[data-id="p0"] .bn-inline-content');
-  const range = document.createRange();
-  range.selectNodeContents(p);
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
-  p.dispatchEvent(new Event("selectionchange", { bubbles: true }));
+  [...document.querySelectorAll(".lm-table-tool")]
+    .find((button) => button.textContent.trim() === "删除列")
+    ?.click();
 });
-await new Promise((r) => setTimeout(r, 500));
-const after = await page.evaluate(() => {
-  const toolbar = document.querySelector(".lm-toolbar");
-  return {
-    attr: document.documentElement.dataset.tableSelecting,
-    formattingVisible: toolbar ? getComputedStyle(toolbar).display !== "none" : false,
-  };
+await new Promise((r) => setTimeout(r, 600));
+let doc = await fetch(`${base}/api/pages/${pageInfo.id}/doc`, {
+  headers: { cookie },
+}).then((response) => response.json());
+let table = JSON.parse(doc.doc)[0];
+console.log("afterDeleteColumn", table.content.rows[0].cells.length);
+
+await page.click("td");
+await new Promise((r) => setTimeout(r, 300));
+await page.evaluate(() => {
+  [...document.querySelectorAll(".lm-table-tool")]
+    .find((button) => button.textContent.trim() === "删除行")
+    ?.click();
 });
-console.log("text selection:", JSON.stringify(after));
+await new Promise((r) => setTimeout(r, 600));
+doc = await fetch(`${base}/api/pages/${pageInfo.id}/doc`, {
+  headers: { cookie },
+}).then((response) => response.json());
+table = JSON.parse(doc.doc)[0];
+console.log("afterDeleteRow", table.content.rows.length, "cols", table.content.rows[0].cells.length);
+
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await new Promise((r) => setTimeout(r, 300));
+await page.click("td");
+await new Promise((r) => setTimeout(r, 300));
+await page.screenshot({ path: "shots/mobile-table-menu.png" });
+console.log(
+  "mobileToolbar",
+  await page.evaluate(() => {
+    const tools = document.querySelector(".lm-table-tools");
+    const rect = tools?.getBoundingClientRect();
+    return rect
+      ? {
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      : null;
+  }),
+);
 
 await browser.close();
-await fetch(`${base}/api/pages/${id}`, { method: "DELETE" });
+await fetch(`${base}/api/pages/${pageInfo.id}`, {
+  method: "DELETE",
+  headers: { cookie },
+});
+console.log("cleaned");

@@ -1547,7 +1547,7 @@ export function PageView({ data }: { data: PageViewData }) {
           </div>
         )}
 
-        <div className="page-shell mx-auto w-full px-4 pb-44 pt-2 sm:px-6 md:px-12">
+        <div className="page-shell mx-auto w-full px-9 pb-44 pt-2 sm:px-6 md:px-12">
         <div className="group/head">
         {icon && (
           <div

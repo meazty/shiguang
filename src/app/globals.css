@@ -3108,3 +3108,33 @@ html[data-focus-mode="1"] .page-shell {
     padding: 8px 7px;
   }
 }
+.lm-table-danger {
+  color: var(--lm-danger) !important;
+}
+
+@media (max-width: 767px) {
+  .lm-table-tools {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 20px);
+    padding: 5px;
+  }
+
+  .lm-table-tool {
+    height: 30px;
+    padding: 0 7px;
+  }
+
+  .lm-table-palette {
+    max-width: calc(100vw - 40px);
+  }
+}
+@media (max-width: 767px) {
+  .lm-handle .lm-handle-btn:first-child {
+    display: none;
+  }
+
+  .lm-block-menu {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}

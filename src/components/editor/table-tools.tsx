@@ -621,6 +621,34 @@ export function TableTools({
     });
   }
 
+  function deleteRows() {
+    const current = selection;
+    if (!current) return;
+    rewrite((content) => {
+      const count = current.rect.r2 - current.rect.r1 + 1;
+      content.rows.splice(current.rect.r1, count);
+      if (content.rows.length === 0) {
+        const cols = Math.max(1, current.rect.c2 - current.rect.c1 + 1);
+        content.rows.push({ cells: Array.from({ length: cols }, emptyCell) });
+      }
+    });
+  }
+
+  function deleteColumns() {
+    const current = selection;
+    if (!current) return;
+    rewrite((content) => {
+      const count = current.rect.c2 - current.rect.c1 + 1;
+      for (const row of content.rows) {
+        row.cells.splice(current.rect.c1, count);
+        if (row.cells.length === 0) row.cells.push(emptyCell());
+      }
+      if (content.columnWidths?.length) {
+        content.columnWidths.splice(current.rect.c1, count);
+      }
+    });
+  }
+
   useEffect(() => {
     const root = document.documentElement;
     const multi =
@@ -635,7 +663,14 @@ export function TableTools({
   }, [selection]);
   if (!selection) return null;
 
-  const beside = selection.tableRight + 250 <= selection.containerWidth;
+  const beside = selection.tableRight + 360 <= selection.containerWidth;
+  const rawLeft = beside
+    ? selection.tableRight + 10
+    : Math.max(selection.cells[0].left, 8);
+  const toolLeft = Math.min(
+    rawLeft,
+    Math.max(8, selection.containerWidth - 330),
+  );
 
   return (
     <>
@@ -655,9 +690,7 @@ export function TableTools({
         className="lm-table-tools"
         style={{
           top: beside ? selection.cells[0].top : selection.bottom + 8,
-          left: beside
-            ? selection.tableRight + 10
-            : Math.max(selection.cells[0].left, 8),
+          left: toolLeft,
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -788,6 +821,33 @@ export function TableTools({
           title="在右侧插入一列"
         >
           插入列
+        </button>
+        <span className="lm-table-sep" />
+        <button
+          type="button"
+          className="lm-table-tool lm-table-danger"
+          onClick={deleteRows}
+          disabled={selection.hasSpans}
+          title={
+            selection.hasSpans
+              ? "含合并单元格时请先拆分"
+              : "删除选中的行"
+          }
+        >
+          删除行
+        </button>
+        <button
+          type="button"
+          className="lm-table-tool lm-table-danger"
+          onClick={deleteColumns}
+          disabled={selection.hasSpans}
+          title={
+            selection.hasSpans
+              ? "含合并单元格时请先拆分"
+              : "删除选中的列"
+          }
+        >
+          删除列
         </button>
       </div>
     </>
