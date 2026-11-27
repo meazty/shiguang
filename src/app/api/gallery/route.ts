@@ -16,6 +16,7 @@ import {
   readGalleryCache,
   writeGalleryCache,
 } from "@/lib/gallery-cache";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -27,18 +28,24 @@ function etagOf(items: unknown): string {
 }
 
 export async function GET(request: Request) {
-  const config = readStorageConfig();
+  const account = accountForRequest(request);
+  const config = readStorageConfig(account?.id);
   if (!galleryReady(config)) {
     return NextResponse.json({ items: [], ready: false });
   }
 
-  const key = galleryConfigKey(config);
+  const key = `${galleryConfigKey(config)}|${account?.id ?? "all"}`;
   let items = readGalleryCache(key);
   let cacheState = "hit";
 
   if (!items) {
     try {
       items = await listGallery();
+      if (account && account.role !== "owner") {
+        items = items.filter((item) =>
+          item.key.startsWith(`accounts/${account.id}/`),
+        );
+      }
       writeGalleryCache(key, items);
       cacheState = "miss";
     } catch (error) {

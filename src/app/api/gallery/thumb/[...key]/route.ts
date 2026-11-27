@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { getDataDir } from "@/lib/db";
 import { getGalleryObject, readStorageConfig } from "@/lib/s3";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
