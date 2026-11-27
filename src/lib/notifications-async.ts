@@ -1,4 +1,5 @@
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { newId, nowIso } from "@/lib/db";
 import type { Notification } from "@/lib/notifications";
 
 function asNotification(row: Record<string, unknown>): Notification {
@@ -29,4 +30,147 @@ export async function asyncListNotifications(
     accountId ? [accountId, limit] : [limit],
   );
   return rows.map(asNotification);
+}
+
+function nextRepeatDate(
+  dueAt: string,
+  repeat: string,
+  after = Date.now(),
+): Date | null {
+  if (repeat === "none") return null;
+  const base = new Date(dueAt);
+  if (Number.isNaN(base.getTime())) return null;
+  const next = new Date(base);
+  let guard = 0;
+  while (next.getTime() <= after && guard < 1000) {
+    guard += 1;
+    if (repeat === "daily") next.setDate(next.getDate() + 1);
+    else if (repeat === "weekly") next.setDate(next.getDate() + 7);
+    else {
+      const day = next.getDate();
+      next.setDate(1);
+      next.setMonth(next.getMonth() + 1);
+      const lastDay = new Date(
+        next.getFullYear(),
+        next.getMonth() + 1,
+        0,
+      ).getDate();
+      next.setDate(Math.min(day, lastDay));
+    }
+  }
+  return next;
+}
+
+export async function asyncCreateReminder(input: {
+  accountId?: string;
+  pageId: string | null;
+  title: string;
+  body?: string;
+  url?: string | null;
+  dueAt: string;
+  repeat?: string;
+}): Promise<Notification> {
+  const id = newId();
+  const due = new Date(input.dueAt);
+  const dueAt = Number.isNaN(due.getTime()) ? nowIso() : due.toISOString();
+  const createdAt = nowIso();
+  await getAsyncDbAdapter().run(
+    "INSERT INTO notifications (id, page_id, title, body, url, repeat, due_at, created_at, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      input.pageId,
+      input.title,
+      input.body ?? "",
+      input.url ?? null,
+      input.repeat ?? "none",
+      dueAt,
+      createdAt,
+      input.accountId ?? null,
+    ],
+  );
+  return {
+    id,
+    pageId: input.pageId,
+    title: input.title,
+    body: input.body ?? "",
+    url: input.url ?? null,
+    repeat: (input.repeat ?? "none") as Notification["repeat"],
+    dueAt,
+    deliveredAt: null,
+    readAt: null,
+    createdAt,
+  };
+}
+
+export async function asyncDueNotifications(
+  accountId?: string,
+): Promise<Notification[]> {
+  const db = getAsyncDbAdapter();
+  const now = nowIso();
+  const rows = await db.all<Record<string, unknown>>(
+    accountId
+      ? "SELECT * FROM notifications WHERE delivered_at IS NULL AND due_at <= ? AND account_id = ? ORDER BY due_at ASC"
+      : "SELECT * FROM notifications WHERE delivered_at IS NULL AND due_at <= ? ORDER BY due_at ASC",
+    accountId ? [now, accountId] : [now],
+  );
+  const items = rows.map(asNotification);
+  for (const item of items) {
+    await db.run("UPDATE notifications SET delivered_at = ? WHERE id = ?", [
+      now,
+      item.id,
+    ]);
+    if (item.repeat === "none") continue;
+    const next = nextRepeatDate(item.dueAt, item.repeat);
+    if (!next) continue;
+    await asyncCreateReminder({
+      accountId,
+      pageId: item.pageId,
+      title: item.title,
+      body: item.body,
+      url: item.url,
+      repeat: item.repeat,
+      dueAt: next.toISOString(),
+    });
+  }
+  return items;
+}
+
+export async function asyncMarkNotification(
+  id: string,
+  action: "read" | "unread" | "snooze" | "delete",
+  minutes = 10,
+  accountId?: string,
+): Promise<Notification | null> {
+  const db = getAsyncDbAdapter();
+  const owned = await db.get<{ account_id?: string | null }>(
+    "SELECT account_id FROM notifications WHERE id = ?",
+    [id],
+  );
+  if (!owned) return null;
+  if (accountId && owned.account_id && owned.account_id !== accountId) {
+    return null;
+  }
+  if (action === "delete") {
+    await db.run("DELETE FROM notifications WHERE id = ?", [id]);
+    return null;
+  }
+  if (action === "read") {
+    await db.run("UPDATE notifications SET read_at = ? WHERE id = ?", [
+      nowIso(),
+      id,
+    ]);
+  } else if (action === "unread") {
+    await db.run("UPDATE notifications SET read_at = NULL WHERE id = ?", [id]);
+  } else {
+    const next = new Date(Date.now() + Math.max(1, minutes) * 60_000);
+    await db.run(
+      "UPDATE notifications SET due_at = ?, delivered_at = NULL, read_at = NULL WHERE id = ?",
+      [next.toISOString(), id],
+    );
+  }
+  const row = await db.get<Record<string, unknown>>(
+    "SELECT * FROM notifications WHERE id = ?",
+    [id],
+  );
+  return row ? asNotification(row) : null;
 }
