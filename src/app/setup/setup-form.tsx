@@ -45,16 +45,22 @@ export function SetupForm() {
         写入服务端数据目录的 install.json（权限 0600），重启后生效。
       </p>
 
-      <div className="mt-4 flex gap-2">
+      <div
+        role="radiogroup"
+        aria-label="数据库类型"
+        className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-1"
+      >
         {(["sqlite", "postgres"] as const).map((value) => (
           <button
             key={value}
+            role="radio"
+            aria-checked={provider === value}
             type="button"
             onClick={() => setProvider(value)}
-            className={`rounded-xl border px-3 py-2 text-xs ${
+            className={`rounded-lg px-3 py-2 text-xs transition-colors ${
               provider === value
-                ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
-                : "border-[var(--line)] text-[var(--muted)]"
+                ? "lm-btn-accent font-medium"
+                : "text-[var(--muted)] hover:bg-[var(--surface)]"
             }`}
           >
             {value === "sqlite" ? "SQLite" : "PostgreSQL"}

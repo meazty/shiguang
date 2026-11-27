@@ -64,8 +64,8 @@ SHIGUANG_DB=/data/shiguang.db`}
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-medium">PostgreSQL</h2>
-              <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-600">
-                尚未启用
+              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-600">
+                已支持
               </span>
             </div>
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
@@ -78,14 +78,15 @@ DATABASE_URL=postgres://...`}
           </section>
         </div>
 
+        <SetupForm />
+
         <p className="mt-6 text-xs leading-5 text-[var(--muted)]">
-          PostgreSQL 运行时切换完成前，即使配置了 postgres，服务仍会使用 SQLite，
-          避免两套数据库各写一半造成数据不一致。
+          PostgreSQL 与 SQLite 均受支持；保存后需要重启服务，当前数据库不会自动迁移。
         </p>
 
         <Link
           href="/login"
-          className="mt-8 inline-flex rounded-xl bg-[var(--text)] px-4 py-2.5 text-sm font-medium text-[var(--bg)]"
+          className="lm-btn-accent mt-8 inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium"
         >
           前往登录
         </Link>
