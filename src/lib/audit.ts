@@ -1,5 +1,5 @@
 import { newId, nowIso } from "./db";
-import { getDbAdapter } from "./db/client";
+import { getAsyncDbAdapter } from "./db/client";
 
 export type AuditEvent = {
   id: string;
@@ -16,8 +16,8 @@ export function logAudit(input: {
   detail?: string;
   actor?: string;
 }): void {
-  try {
-    getDbAdapter().run(
+  void getAsyncDbAdapter()
+    .run(
       "INSERT INTO audit_events (id, actor, action, target, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       [
         newId(),
@@ -27,14 +27,14 @@ export function logAudit(input: {
         input.detail ?? "",
         nowIso(),
       ],
-    );
-  } catch {
-    /* audit is best-effort */
-  }
+    )
+    .catch(() => {
+      /* audit is best-effort */
+    });
 }
 
-export function listAudit(limit = 50): AuditEvent[] {
-  const rows = getDbAdapter().all<Record<string, unknown>>(
+export async function listAudit(limit = 50): Promise<AuditEvent[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
     "SELECT * FROM audit_events ORDER BY created_at DESC LIMIT ?",
     [Math.min(Math.max(limit, 1), 200)],
   );

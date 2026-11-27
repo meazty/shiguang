@@ -14,3 +14,16 @@ export interface DbAdapter {
  * implementation is added. Until then getDb() remains the default path.
  */
 export type DatabaseDialect = "sqlite" | "postgres";
+
+export interface AsyncDbAdapter {
+  all<T = Record<string, unknown>>(
+    sql: string,
+    params?: DbParams,
+  ): Promise<T[]>;
+  get<T = Record<string, unknown>>(
+    sql: string,
+    params?: DbParams,
+  ): Promise<T | null>;
+  run(sql: string, params?: DbParams): Promise<{ changes: number }>;
+  transaction<T>(work: (tx: AsyncDbAdapter) => Promise<T>): Promise<T>;
+}

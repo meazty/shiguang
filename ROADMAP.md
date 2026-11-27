@@ -1818,3 +1818,12 @@
 - 迁移说明新增 `AsyncDbAdapter` 设计与改造顺序。
 - 记录当前环境未安装 pg、无 PostgreSQL 实例，A6 不能宣称完成。
 - 下一步：先做异步数据层改造，再接 PostgreSQL。
+## 第一百三十九阶段：A6 异步适配层起步
+
+### [x] 259. AsyncDbAdapter 与审计异步化
+
+- 新增 `AsyncDbAdapter` 接口与 `createAsyncSqliteAdapter()`。
+- `getAsyncDbAdapter()` 作为 PostgreSQL 迁移入口。
+- 审计写入改为异步 fire-and-forget，查询改为 async；API await。
+- 实测审计 GET 200，返回 page.save 记录。
+- 仍待：页面、搜索、通知、设置的异步化。

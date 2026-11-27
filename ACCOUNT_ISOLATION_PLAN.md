@@ -75,7 +75,7 @@ SQLite 专有部分（FTS5、WAL、`VACUUM INTO`）封装在存储层，迁移 P
 - 抽象 `StorageAdapter`：设置、备份、FTS、文件；
 - 业务 SQL 不出现 SQLite 专有语法；
 - 文档记录 PostgreSQL 迁移点；
-- 已产出目标 schema、迁移说明、DbAdapter 接口与 SQLite 适配器；账号设置与审计模块已改用适配器；PostgreSQL 适配器未实现。\n- 关键阻塞：当前数据层同步，pg 驱动异步，必须先做 AsyncDbAdapter 全量改造。\n- 验收：SQLite 全量测试通过，PostgreSQL 适配层有接口与迁移说明。
+- 已产出目标 schema、迁移说明、DbAdapter 接口与 SQLite 适配器；账号设置与审计模块已改用适配器；PostgreSQL 适配器未实现。\n- 已新增 `AsyncDbAdapter` 与 SQLite 异步适配器；审计模块已改为异步。\n- 关键阻塞：页面/搜索/通知仍同步，需继续异步化。\n- 验收：SQLite 全量测试通过，PostgreSQL 适配层有接口与迁移说明。
 
 ## 执行顺序
 
