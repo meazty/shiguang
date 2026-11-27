@@ -2454,3 +2454,10 @@
 - 「作为片段插入」保持强调填充，32px。
 - 左侧新增说明：保留样式用片段，继续编辑用解析。
 - 新增 `.lm-btn-accent:disabled` 中性样式，禁用时不再显示浅蓝强调底。
+## 第二百一十六阶段：HTML 块宽度
+
+### [x] 337. HTML 块占满正文宽度
+
+- 自定义块默认按内容收缩，导致 iframe 只有约 480px。
+- 为 `[data-content-type="htmlEmbed"]` 和 `.lm-html-embed` 设置 `width: 100%`、`align-self: stretch`。
+- 块外框、头部、iframe 与正文同宽。

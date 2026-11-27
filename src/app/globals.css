@@ -3464,3 +3464,9 @@ html[data-accent-material="glass"] .lm-btn-accent {
   color: var(--lm-fg-faint);
   border-color: var(--lm-border);
 }
+/* HTML embeds always span the editor content width. */
+.lumen-editor .bn-block-content[data-content-type="htmlEmbed"],
+.lm-html-embed {
+  width: 100%;
+  align-self: stretch;
+}

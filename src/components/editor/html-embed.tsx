@@ -37,7 +37,7 @@ function HtmlEmbedView({
   }
 
   return (
-    <div className="lm-html-embed my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+    <div className="lm-html-embed my-2 w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
       <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
         <span>HTML 片段</span>
         <div className="flex items-center gap-2 normal-case tracking-normal">
