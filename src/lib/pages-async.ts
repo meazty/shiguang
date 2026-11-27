@@ -201,3 +201,23 @@ export async function asyncUpdatePage(
   await db.run(`UPDATE pages SET ${sets.join(", ")} WHERE id = ?`, values);
   return asyncGetPage(id);
 }
+export async function asyncArchivePageTree(id: string): Promise<number> {
+  const db = getAsyncDbAdapter();
+  const rows = await db.all<{ id: string }>(
+    `WITH RECURSIVE subtree(id) AS (
+       SELECT id FROM pages WHERE id = ?
+       UNION ALL
+       SELECT p.id FROM pages p JOIN subtree s ON p.parent_id = s.id
+     )
+     SELECT id FROM subtree`,
+    [id],
+  );
+  const now = nowIso();
+  for (const row of rows) {
+    await db.run(
+      "UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?",
+      [now, now, row.id],
+    );
+  }
+  return rows.length;
+}

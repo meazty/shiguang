@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import {
-  archivePageTree,
-  getPage,
-  isDescendantOf,
-  purgePage,
-  updatePage,
-} from "@/lib/pages";
+  asyncArchivePageTree,
+  asyncGetPage,
+  asyncIsDescendantOf,
+  asyncPurgePage,
+  asyncUpdatePage,
+} from "@/lib/pages-async";
 import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +33,12 @@ export async function POST(request: Request) {
 
   if (action === "archive") {
     let count = 0;
-    for (const id of new Set(ids)) count += archivePageTree(id);
+    for (const id of new Set(ids)) count += await asyncArchivePageTree(id);
     return NextResponse.json({ ok: true, count });
   }
 
   if (action === "delete") {
-    for (const id of new Set(ids)) purgePage(id);
+    for (const id of new Set(ids)) await asyncPurgePage(id);
     return NextResponse.json({ ok: true, count: ids.length });
   }
 
@@ -49,12 +49,12 @@ export async function POST(request: Request) {
     }
     let count = 0;
     for (const id of new Set(ids)) {
-      const page = getPage(id);
+      const page = await asyncGetPage(id);
       if (!page) continue;
       const tags = page.tags.includes(tag)
         ? page.tags
         : [...page.tags, tag].slice(0, 12);
-      updatePage(id, { tags });
+      await asyncUpdatePage(id, { tags });
       count += 1;
     }
     return NextResponse.json({ ok: true, count });
@@ -63,14 +63,14 @@ export async function POST(request: Request) {
   if (action === "move") {
     const parentId =
       typeof body.parentId === "string" && body.parentId ? body.parentId : null;
-    if (parentId && !getPage(parentId)) {
+    if (parentId && !(await asyncGetPage(parentId))) {
       return NextResponse.json({ error: "目标页面不存在" }, { status: 404 });
     }
     let count = 0;
     for (const id of new Set(ids)) {
       if (id === parentId) continue;
-      if (parentId && isDescendantOf(id, parentId)) continue;
-      const page = updatePage(id, { parentId });
+      if (parentId && (await asyncIsDescendantOf(id, parentId))) continue;
+      const page = await asyncUpdatePage(id, { parentId });
       if (page) count += 1;
     }
     return NextResponse.json({ ok: true, count });
