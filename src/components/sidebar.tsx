@@ -1450,14 +1450,22 @@ function NavItem({
     <Link
       href={href}
       onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
       className={cn(
         "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
         active
-          ? "bg-active font-medium text-ink"
+          ? "bg-accent-soft font-medium text-accent"
           : "text-muted hover:bg-hover hover:text-ink",
       )}
     >
-      <span className="flex w-[20px] shrink-0 items-center justify-center text-faint">{icon}</span>
+      <span
+        className={cn(
+          "flex w-[20px] shrink-0 items-center justify-center",
+          active ? "text-accent" : "text-faint",
+        )}
+      >
+        {icon}
+      </span>
       {label}
     </Link>
   );
