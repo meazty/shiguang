@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountSettings } from "@/components/account-settings";
+import { AccentPicker } from "@/components/accent-picker";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { AISettings } from "@/components/ai-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
@@ -729,70 +730,7 @@ export function SettingsDialog({
                     </>
                   )}
                   <Row label="强调色" desc="按钮、链接与选中态使用的颜色">
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {[
-                        [
-                          "signature",
-                          "linear-gradient(135deg, #2f6f63 0%, #78b3a4 100%)",
-                        ],
-                        ["blue", "#2383e2"],
-                        ["moss", "#4f7a5a"],
-                        ["amber", "#b26a2a"],
-                        ["rose", "#b45a6a"],
-                        ["violet", "#6b5baf"],
-                        ["coral", "#ef5b42"],
-                        ["teal", "#0d9b8e"],
-                        ["fuchsia", "#cf3fa8"],
-                        ["orange", "#e7821b"],
-                        [
-                          "celadon",
-                          "linear-gradient(135deg, #4f7f72 0%, #8fb3a5 100%)",
-                        ],
-                        [
-                          "plum",
-                          "linear-gradient(135deg, #7d4f6d 0%, #b583a0 100%)",
-                        ],
-                        [
-                          "bronze",
-                          "linear-gradient(135deg, #8a6a3f 0%, #c0a273 100%)",
-                        ],
-                      ].map(([value, color]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          title={`${ACCENT_LABELS[value] ?? value}${value === "signature" ? " · 主打色" : ""}`}
-                          onClick={() =>
-                            update({
-                              accent: value as Settings["accent"],
-                            })
-                          }
-                          className={cn(
-                            "h-6 w-6 rounded-full border-2 transition-transform hover:scale-105",
-                            settings.accent === value
-                              ? "border-ink"
-                              : "border-transparent",
-                          )}
-                          style={{ background: color }}
-                          aria-label={`强调色 ${ACCENT_LABELS[value] ?? value}`}
-                        />
-                      ))}
-                    </div>
-                  </Row>
-                  <Row label="强调质感" desc="纯色、渐变或半透明玻璃">
-                    <Select
-                      value={settings.accentFinish}
-                      width={132}
-                      options={[
-                        { value: "solid", label: "纯色" },
-                        { value: "gradient", label: "渐变" },
-                        { value: "glass", label: "玻璃" },
-                      ]}
-                      onChange={(value) =>
-                        update({
-                          accentFinish: value as Settings["accentFinish"],
-                        })
-                      }
-                    />
+                    <AccentPicker settings={settings} update={update} />
                   </Row>
                   <Row label="纸面" desc="整体背景的冷暖气质">
                     <Select

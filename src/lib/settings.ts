@@ -46,6 +46,11 @@ export type Settings = {
   theme: ThemeMode;
   accent: Accent;
   accentFinish: AccentFinish;
+  accentCustom: boolean;
+  accentFrom: string;
+  accentTo: string;
+  accentAngle: number;
+  accentOpacity: number;
   backgroundType: BackgroundType;
   backgroundUrl: string;
   backgroundFrom: string;
@@ -92,6 +97,11 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "signature",
   accentFinish: "gradient",
+  accentCustom: false,
+  accentFrom: "#2f6f63",
+  accentTo: "#78b3a4",
+  accentAngle: 135,
+  accentOpacity: 100,
   backgroundType: "none",
   backgroundUrl: "",
   backgroundFrom: "#dbeafe",
@@ -180,8 +190,35 @@ export function applySettings(settings: Settings): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.classList.toggle("dark", isDark(settings.theme));
-  root.dataset.accent = settings.accent;
+  root.dataset.accent = settings.accentCustom ? "custom" : settings.accent;
   root.dataset.accentFinish = settings.accentFinish;
+  root.style.setProperty("--lm-accent-angle", `${settings.accentAngle}deg`);
+  if (settings.accentCustom) {
+    const alpha = Math.max(0, Math.min(100, settings.accentOpacity)) / 100;
+    const withAlpha = (hex: string) => {
+      const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+      if (!match) return hex;
+      const value = match[1];
+      const r = Number.parseInt(value.slice(0, 2), 16);
+      const g = Number.parseInt(value.slice(2, 4), 16);
+      const b = Number.parseInt(value.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+    root.style.setProperty("--lm-accent", settings.accentFrom);
+    root.style.setProperty("--lm-accent-2", settings.accentTo);
+    root.style.setProperty(
+      "--lm-accent-soft",
+      `color-mix(in srgb, ${settings.accentFrom} 14%, transparent)`,
+    );
+    root.style.setProperty("--lm-accent-fill", withAlpha(settings.accentFrom));
+    root.style.setProperty("--lm-accent-fill-2", withAlpha(settings.accentTo));
+  } else {
+    root.style.removeProperty("--lm-accent");
+    root.style.removeProperty("--lm-accent-2");
+    root.style.removeProperty("--lm-accent-soft");
+    root.style.removeProperty("--lm-accent-fill");
+    root.style.removeProperty("--lm-accent-fill-2");
+  }
   root.dataset.customBg =
     settings.backgroundType === "none" ? "0" : "1";
   root.dataset.paper = settings.paper;

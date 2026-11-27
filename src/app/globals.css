@@ -2492,12 +2492,16 @@ html.dark[data-accent="bronze"] {
 
 /* Accent finishes: solid, duotone gradient, or translucent glass. */
 html[data-accent-finish="gradient"] .bg-accent:not([role="checkbox"]) {
-  background-color: var(--lm-accent);
+  background-color: var(--lm-accent-fill, var(--lm-accent));
   background-image: linear-gradient(
-    135deg,
-    var(--lm-accent) 0%,
-    var(--lm-accent-2, color-mix(in srgb, var(--lm-accent) 62%, white)) 100%
+    var(--lm-accent-angle, 135deg),
+    var(--lm-accent-fill, var(--lm-accent)) 0%,
+    var(--lm-accent-fill-2, var(--lm-accent-2, color-mix(in srgb, var(--lm-accent) 62%, white))) 100%
   );
+}
+
+html[data-accent-finish="solid"] .bg-accent:not([role="checkbox"]) {
+  background-color: var(--lm-accent-fill, var(--lm-accent));
 }
 
 html[data-accent-finish="glass"] .bg-accent:not([role="checkbox"]) {
@@ -3144,4 +3148,19 @@ html[data-keyboard="1"] .mobile-page-bar {
 
 .app-content {
   scroll-padding-bottom: calc(72px + var(--keyboard-inset, 0px));
+}
+/* Unified accent chips: neutral foreground until selected, accent when active. */
+.lm-chip {
+  border: 1px solid var(--lm-line);
+  background: transparent;
+  color: var(--lm-faint);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.lm-chip:hover {
+  background: color-mix(in srgb, var(--lm-accent) 7%, transparent);
+}
+.lm-chip-active {
+  border-color: color-mix(in srgb, var(--lm-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--lm-accent) 12%, transparent);
+  color: var(--lm-accent);
 }
