@@ -1,4 +1,5 @@
-import { getDb, nowIso } from "./db";
+import { nowIso } from "./db";
+import { getDbAdapter } from "./db/client";
 
 export function getAccountSetting(
   accountId: string,
@@ -6,11 +7,10 @@ export function getAccountSetting(
   fallback: string | null = null,
 ): string | null {
   try {
-    const row = getDb()
-      .prepare(
-        "SELECT value FROM account_settings WHERE account_id = ? AND key = ?",
-      )
-      .get(accountId, key) as { value?: string } | undefined;
+    const row = getDbAdapter().get<{ value?: string }>(
+      "SELECT value FROM account_settings WHERE account_id = ? AND key = ?",
+      [accountId, key],
+    );
     return row?.value ?? fallback;
   } catch {
     return fallback;
@@ -22,9 +22,8 @@ export function setAccountSetting(
   key: string,
   value: string,
 ): void {
-  getDb()
-    .prepare(
-      "INSERT INTO account_settings (account_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-    )
-    .run(accountId, key, value, nowIso());
+  getDbAdapter().run(
+    "INSERT INTO account_settings (account_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+    [accountId, key, value, nowIso()],
+  );
 }

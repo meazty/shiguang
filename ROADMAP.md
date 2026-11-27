@@ -1802,3 +1802,11 @@
 - 新增 `POSTGRES_MIGRATION.md`：连接/事务、FTS、JSON、备份、时间、主键迁移点。
 - 新增 `DbAdapter` 接口与 `createSqliteAdapter()`。
 - 仍待：业务模块改用适配器、实现 PostgreSQL 适配器、实际迁移测试。
+## 第一百三十七阶段：A6 适配层接入
+
+### [x] 257. 账号设置与审计改用 DbAdapter
+
+- 新增 `getDbAdapter()` 统一入口，当前返回 SQLite 适配器。
+- `account_settings` 读写与 `audit` 写入/查询改用适配器。
+- 实测存储配置 GET 200、审计 GET 200，行为不变。
+- 仍待：页面、搜索、通知等高频模块迁移；PostgreSQL 适配器与真实迁移测试。
