@@ -4,15 +4,18 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { getDataDir } from "@/lib/db";
-import { getGalleryObject, readStorageConfig } from "@/lib/s3";
+import {
+  getGalleryObject,
+  readStorageConfigAsync,
+  type StorageConfig,
+} from "@/lib/s3";
 import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ key: string[] }> };
 
-function thumbnailPath(key: string): string {
-  const config = readStorageConfig();
+function thumbnailPath(key: string, config: StorageConfig): string {
   const signature = [
     config.gallery.endpoint,
     config.gallery.bucket,
@@ -23,14 +26,23 @@ function thumbnailPath(key: string): string {
   return path.join(getDataDir(), "thumbnails", `${hash}.webp`);
 }
 
-export async function GET(_request: Request, { params }: Params) {
+export async function GET(request: Request, { params }: Params) {
   const { key } = await params;
+  const account = accountForRequest(request);
   const objectKey = key.map((segment) => decodeURIComponent(segment)).join("/");
   if (objectKey.includes("..")) {
     return new NextResponse("bad key", { status: 400 });
   }
+  if (
+    account &&
+    account.role !== "owner" &&
+    !objectKey.startsWith(`accounts/${account.id}/`)
+  ) {
+    return new NextResponse("not found", { status: 404 });
+  }
 
-  const file = thumbnailPath(objectKey);
+  const config = await readStorageConfigAsync(account?.id);
+  const file = thumbnailPath(objectKey, config);
   try {
     const cached = await fs.readFile(file);
     return new NextResponse(new Uint8Array(cached), {
@@ -43,7 +55,7 @@ export async function GET(_request: Request, { params }: Params) {
     /* generate below */
   }
 
-  const object = await getGalleryObject(objectKey);
+  const object = await getGalleryObject(objectKey, config);
   if (!object) return new NextResponse("not found", { status: 404 });
 
   try {

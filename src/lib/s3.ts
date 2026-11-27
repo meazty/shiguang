@@ -306,8 +306,11 @@ export function getObject(key: string) {
   return readObject(readStorageConfig().s3, key);
 }
 
-export function getGalleryObject(key: string) {
-  const config = resolveGallery();
+export function getGalleryObject(
+  key: string,
+  configOverride?: StorageConfig,
+) {
+  const config = resolveGallery(configOverride);
   return config ? readObject(config, key) : Promise.resolve(null);
 }
 

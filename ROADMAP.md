@@ -1992,3 +1992,11 @@
 - `/api/gallery` GET/DELETE 改用 `readStorageConfigAsync(account?.id)`，列表和缓存 key 使用当前账号配置。
 - 普通账号删除图库对象前校验 `accounts/<id>/` 前缀。
 - 仍待：缩略图路由、运行时切换。
+## 第一百五十九阶段：A6 图库缩略图异步化
+
+### [x] 279. 缩略图按账号配置
+
+- `getGalleryObject` 支持传入存储配置。
+- 缩略图路由改用 `readStorageConfigAsync(account?.id)`。
+- 缩略图缓存 hash 使用当前账号图库配置；普通账号 key 前缀校验保留。
+- 仍待：运行时数据库切换与安装向导。
