@@ -98,3 +98,106 @@ export async function asyncCreatePage(input: {
   );
   return (await asyncGetPage(id))!;
 }
+export async function asyncIsDescendantOf(
+  pageId: string,
+  candidateParentId: string,
+): Promise<boolean> {
+  const db = getAsyncDbAdapter();
+  let cursor: string | null = candidateParentId;
+  const seen = new Set<string>();
+  while (cursor) {
+    if (cursor === pageId) return true;
+    if (seen.has(cursor)) return false;
+    seen.add(cursor);
+    const row: { parent_id?: string | null } | null = await db.get<{
+      parent_id?: string | null;
+    }>("SELECT parent_id FROM pages WHERE id = ?", [cursor]);
+    cursor = row?.parent_id ?? null;
+  }
+  return false;
+}
+
+export async function asyncArchivePage(
+  id: string,
+  archived: boolean,
+): Promise<void> {
+  const db = getAsyncDbAdapter();
+  const now = nowIso();
+  if (archived) {
+    await db.run(
+      "UPDATE pages SET archived_at = ?, updated_at = ? WHERE id = ?",
+      [now, now, id],
+    );
+  } else {
+    await db.run(
+      "UPDATE pages SET archived_at = NULL, updated_at = ? WHERE id = ?",
+      [now, id],
+    );
+  }
+}
+
+export async function asyncPurgePage(id: string): Promise<void> {
+  const db = getAsyncDbAdapter();
+  const rows = await db.all<{ id: string }>(
+    `WITH RECURSIVE subtree(id) AS (
+       SELECT id FROM pages WHERE id = ?
+       UNION ALL
+       SELECT p.id FROM pages p JOIN subtree s ON p.parent_id = s.id
+     )
+     SELECT id FROM subtree`,
+    [id],
+  );
+  for (const row of rows) {
+    await db.run("DELETE FROM pages WHERE id = ?", [row.id]);
+  }
+}
+
+export async function asyncUpdatePage(
+  id: string,
+  patch: {
+    title?: string;
+    icon?: string | null;
+    cover?: string | null;
+    coverY?: number;
+    parentId?: string | null;
+    pinned?: boolean;
+    tags?: string[];
+  },
+): Promise<Page | null> {
+  const db = getAsyncDbAdapter();
+  const sets: string[] = [];
+  const values: Array<string | number | null> = [];
+  if (patch.title !== undefined) {
+    sets.push("title = ?");
+    values.push(patch.title);
+  }
+  if (patch.icon !== undefined) {
+    sets.push("icon = ?");
+    values.push(patch.icon);
+  }
+  if (patch.cover !== undefined) {
+    sets.push("cover = ?");
+    values.push(patch.cover);
+  }
+  if (patch.coverY !== undefined) {
+    sets.push("cover_y = ?");
+    values.push(Math.max(0, Math.min(100, Math.round(patch.coverY))));
+  }
+  if (patch.parentId !== undefined) {
+    sets.push("parent_id = ?");
+    values.push(patch.parentId);
+  }
+  if (patch.pinned !== undefined) {
+    sets.push("pinned = ?");
+    values.push(patch.pinned ? 1 : 0);
+  }
+  if (patch.tags !== undefined) {
+    sets.push("tags = ?");
+    values.push(JSON.stringify(patch.tags));
+  }
+  sets.push("updated_at = ?");
+  values.push(nowIso());
+  values.push(id);
+  await db.run(`UPDATE pages SET ${sets.join(", ")} WHERE id = ?`, values);
+  return asyncGetPage(id);
+}

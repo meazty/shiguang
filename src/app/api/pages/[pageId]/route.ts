@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import {
-  archivePage,
-  getPage,
-  isDescendantOf,
-  purgePage,
-  unarchivePage,
-  updatePage,
-} from "@/lib/pages";
+  asyncArchivePage,
+  asyncGetPage,
+  asyncIsDescendantOf,
+  asyncPurgePage,
+  asyncUpdatePage,
+} from "@/lib/pages-async";
 import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +14,7 @@ type Params = { params: Promise<{ pageId: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
   const { pageId } = await params;
-  const page = getPage(pageId);
+  const page = await asyncGetPage(pageId);
   if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ page });
 }
@@ -37,12 +36,12 @@ export async function PATCH(request: Request, { params }: Params) {
   if (body.parentId === pageId) {
     return NextResponse.json({ error: "不能移动到自身" }, { status: 400 });
   }
-  if (body.parentId && isDescendantOf(pageId, body.parentId)) {
+  if (body.parentId && (await asyncIsDescendantOf(pageId, body.parentId))) {
     return NextResponse.json({ error: "不能移动到子页面" }, { status: 400 });
   }
-  if (body.archived === true) archivePage(pageId);
-  if (body.archived === false) unarchivePage(pageId);
-  const page = updatePage(pageId, body);
+  if (body.archived === true) await asyncArchivePage(pageId, true);
+  if (body.archived === false) await asyncArchivePage(pageId, false);
+  const page = await asyncUpdatePage(pageId, body);
   if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ page });
 }
@@ -51,6 +50,6 @@ export async function DELETE(request: Request, { params }: Params) {
   const { pageId } = await params;
   const denied = denyWrite(request, pageId);
   if (denied) return denied;
-  purgePage(pageId);
+  await asyncPurgePage(pageId);
   return NextResponse.json({ ok: true });
 }

@@ -1898,3 +1898,11 @@
 - `/api/pages` POST 改用 `asyncCreatePage` + `asyncSaveDoc`，并恢复工作空间写权限校验。
 - 实测创建页面 201、文档读取正常、页面路由 200。
 - 仍待：页面更新/删除、评论写入、通知写入、账号设置异步化。
+## 第一百四十八阶段：A6 页面更新与删除异步化
+
+### [x] 268. 页面更新/归档/彻底删除异步
+
+- 新增 `asyncUpdatePage`、`asyncArchivePage`、`asyncPurgePage`、`asyncIsDescendantOf`。
+- 页面 API GET/PATCH/DELETE 全部改为异步；移动防环校验异步。
+- 实测：改名、置顶、归档成功；彻底删除 200，再查 404。
+- 仍待：页面树批量归档、评论写入、通知写入、账号设置异步化。
