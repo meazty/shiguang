@@ -126,8 +126,8 @@ export async function PUT(request: Request) {
     key?: string;
   };
   if (body.enabled === false) {
-    disableAuth();
-    revokeAllSessions();
+    await disableAuthAsync();
+    await revokeAllSessionsAsync();
     const response = NextResponse.json({ ok: true, enabled: false });
     response.cookies.set(AUTH_COOKIE, "", { path: "/", maxAge: 0 });
     return response;
@@ -136,8 +136,8 @@ export async function PUT(request: Request) {
     if (body.key.length < 6) {
       return NextResponse.json({ error: "密钥至少 6 位" }, { status: 400 });
     }
-    setAccessKey(body.key);
-    revokeAllSessions();
+    await setAccessKeyAsync(body.key);
+    await revokeAllSessionsAsync();
     const response = NextResponse.json({ ok: true, enabled: true });
     response.cookies.set(
       AUTH_COOKIE,
