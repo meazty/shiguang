@@ -1827,3 +1827,21 @@
 - 审计写入改为异步 fire-and-forget，查询改为 async；API await。
 - 实测审计 GET 200，返回 page.save 记录。
 - 仍待：页面、搜索、通知、设置的异步化。
+## 第一百四十阶段：A6 PostgreSQL 实测
+
+### [x] 260. PostgreSQL 测试库与适配器
+
+- 安装 `pg` / `@types/pg`。
+- 连接 PostgreSQL 16.14，创建独立测试库 `shiguang_test`。
+- 执行 `db/postgres/schema.sql`：21 张表创建成功。
+- 插入账号 A/B、工作空间与页面，验证租户查询只返回 A 的页面。
+- 实现 `createPostgresAdapter(pool)`：`?` → `$n`、all/get/run/transaction。
+- 仍未切换应用运行时，业务同步模块和真实迁移未完成。
+## 第一百四十一阶段：安装数据库选择方案
+
+### [x] 261. 安装数据库选择与状态接口
+
+- 新增 `INSTALL_DATABASE_CHOICE.md`：安装时选择 SQLite / PostgreSQL、配置方式、安全要求与验收。
+- 新增 `databaseProvider()` / `databaseStatus()`，读取 `SHIGUANG_DB_PROVIDER`、`DATABASE_URL`。
+- 新增 `/api/database/status`（管理员）：返回当前 provider、SQLite 路径、Postgres 是否配置与未完成警告，不返回密码。
+- 运行时仍固定 SQLite；PostgreSQL 需等异步数据层完成后再开放选择。
