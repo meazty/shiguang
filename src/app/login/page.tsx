@@ -59,16 +59,43 @@ function LoginForm() {
         </div>
         <h1 className="mt-4 text-[20px] font-semibold tracking-tight">{app.name}</h1>
         <p className="mt-1 text-[12.5px] leading-relaxed text-faint">
-          {app.description} · 此空间已启用访问密钥，请输入密钥继续。
+          {app.description} ·{" "}
+          {accountMode ? "使用账号登录，或切换到访问密钥。" : "此空间已启用访问密钥，请输入密钥继续。"}
         </p>
-        <input
-          autoFocus
-          type="password"
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-          placeholder="访问密钥"
-          className="lm-field mt-5 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
-        />
+        {accountMode ? (
+          <>
+            <input
+              autoFocus
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="用户名"
+              className="lm-field mt-5 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="密码"
+              className="lm-field mt-2 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
+            />
+          </>
+        ) : (
+          <input
+            autoFocus
+            type="password"
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+            placeholder="访问密钥"
+            className="lm-field mt-5 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => setAccountMode((value) => !value)}
+          className="mt-3 text-[11.5px] text-faint underline underline-offset-2 hover:text-muted"
+        >
+          {accountMode ? "使用访问密钥登录" : "使用用户名与密码登录"}
+        </button>
         {error && <p className="mt-2 text-[12px] text-danger">{error}</p>}
         <button
           type="submit"
