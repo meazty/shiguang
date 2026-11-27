@@ -181,7 +181,7 @@ export function listSessions(
   return (
     db
       .prepare(
-        "SELECT id, created_at, last_seen_at, expires_at, user_agent, ip FROM auth_sessions WHERE revoked_at IS NULL ORDER BY last_seen_at DESC",
+        "SELECT id, created_at, last_seen_at, expires_at, user_agent, ip, account_id FROM auth_sessions WHERE revoked_at IS NULL ORDER BY last_seen_at DESC",
       )
       .all() as Array<Record<string, unknown>>
   ).map((row) => ({

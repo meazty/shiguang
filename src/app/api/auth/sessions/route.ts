@@ -6,6 +6,7 @@ import {
   sessionIdFromToken,
   verifySession,
 } from "@/lib/auth";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 

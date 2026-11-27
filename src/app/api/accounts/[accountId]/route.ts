@@ -1,12 +1,48 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { denyAdmin } from "@/lib/permissions";
+
 export const dynamic = "force-dynamic";
+
 type Params = { params: Promise<{ accountId: string }> };
-export async function DELETE(_request: Request, { params }: Params) {
+
+export async function DELETE(request: Request, { params }: Params) {
+  const denied = denyAdmin(request);
+  if (denied) return denied;
   const { accountId } = await params;
-  const row = getDb().prepare("SELECT role FROM accounts WHERE id = ?").get(accountId) as { role?: string } | undefined;
-  if (!row) return NextResponse.json({ error: "账号不存在" }, { status: 404 });
-  if (row.role === "owner") return NextResponse.json({ error: "不能删除管理员账号" }, { status: 400 });
-  getDb().prepare("DELETE FROM accounts WHERE id = ?").run(accountId);
+  const db = getDb();
+  const row = db
+    .prepare("SELECT role FROM accounts WHERE id = ?")
+    .get(accountId) as { role?: string } | undefined;
+  if (!row) {
+    return NextResponse.json({ error: "账号不存在" }, { status: 404 });
+  }
+  if (row.role === "owner") {
+    return NextResponse.json({ error: "不能删除管理员账号" }, { status: 400 });
+  }
+
+  const workspaces = db
+    .prepare("SELECT workspace_id FROM workspace_members WHERE account_id = ?")
+    .all(accountId) as Array<{ workspace_id: string }>;
+  for (const workspace of workspaces) {
+    db.prepare("DELETE FROM pages WHERE workspace_id = ?").run(
+      workspace.workspace_id,
+    );
+    db.prepare("DELETE FROM workspace_members WHERE workspace_id = ?").run(
+      workspace.workspace_id,
+    );
+    db.prepare("DELETE FROM workspaces WHERE id = ?").run(
+      workspace.workspace_id,
+    );
+  }
+  db.prepare("DELETE FROM workspace_members WHERE account_id = ?").run(
+    accountId,
+  );
+  db.prepare("DELETE FROM account_settings WHERE account_id = ?").run(
+    accountId,
+  );
+  db.prepare("DELETE FROM notifications WHERE account_id = ?").run(accountId);
+  db.prepare("DELETE FROM auth_sessions WHERE account_id = ?").run(accountId);
+  db.prepare("DELETE FROM accounts WHERE id = ?").run(accountId);
   return NextResponse.json({ ok: true });
 }

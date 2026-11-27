@@ -382,6 +382,9 @@ function migrate(db: DatabaseSync): void {
   const notificationColumns = db
     .prepare("PRAGMA table_info(notifications)")
     .all() as Array<{ name?: string }>;
+  if (!notificationColumns.some((column) => column.name === "account_id")) {
+    db.exec("ALTER TABLE notifications ADD COLUMN account_id TEXT");
+  }
   if (!notificationColumns.some((column) => column.name === "url")) {
     db.exec("ALTER TABLE notifications ADD COLUMN url TEXT");
   }
