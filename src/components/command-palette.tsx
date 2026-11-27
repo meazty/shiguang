@@ -66,7 +66,7 @@ export function CommandPalette({
         setActive(0);
       } catch {
         if (!controller.signal.aborted) {
-          setResults(searchOfflinePages(parsed.text));
+          setResults(await searchOfflinePages(parsed.text));
           setOfflineSearch(true);
           setActive(0);
         }
@@ -242,7 +242,7 @@ export function CommandPalette({
             </Link>
             {offlineSearch && (
               <p className="mt-1.5 text-[10.5px] text-faint">
-                离线缓存 · 仅搜索访问过的页面
+                离线索引 · 搜索最近同步的页面
               </p>
             )}
           </div>

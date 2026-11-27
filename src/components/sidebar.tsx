@@ -47,11 +47,7 @@ import {
 import type { Workspace } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { cn, relativeTime } from "@/lib/utils";
-import {
-  TAG_COLOR_LABELS,
-  tagColorClass,
-  tagColorIndex,
-} from "@/lib/tag-color";
+import { tagColorClass } from "@/lib/tag-color";
 
 type Node = Page & { children: Node[] };
 
@@ -107,20 +103,6 @@ function SidebarComponent({
       ).sort((a, b) => a.localeCompare(b, "zh-CN")),
     [scopedPages],
   );
-  const sidebarTagGroups = useMemo(() => {
-    const groups = new Map<number, string[]>();
-    for (const tag of sidebarTags.slice(0, 8)) {
-      const color = tagColorIndex(tag);
-      groups.set(color, [...(groups.get(color) ?? []), tag]);
-    }
-    return Array.from(groups.entries())
-      .sort(([a], [b]) => a - b)
-      .map(([color, tags]) => ({
-        color,
-        label: TAG_COLOR_LABELS[color],
-        tags: tags.sort((a, b) => a.localeCompare(b, "zh-CN")),
-      }));
-  }, [sidebarTags]);
   const favorites = useMemo(
     () => scopedPages.filter((page) => page.pinned).slice(0, 6),
     [scopedPages],
@@ -916,31 +898,29 @@ function SidebarComponent({
               管理
             </Link>
           </div>
-          <div className="space-y-1 px-1">
-            {sidebarTagGroups.map((group) => (
-              <div
-                key={group.color}
-                className="flex flex-wrap items-center gap-1"
+          <div className="flex flex-wrap gap-1 px-1">
+            {sidebarTags.slice(0, 6).map((tag) => (
+              <Link
+                key={tag}
+                href={`/tags/${encodeURIComponent(tag)}`}
+                onClick={onNavigate}
+                className={cn(
+                  "tag-chip inline-flex h-6 max-w-[112px] items-center truncate rounded-full border px-2 text-[11px] transition-colors",
+                  tagColorClass(tag),
+                )}
               >
-                <span
-                  title={group.label}
-                  className={`tag-dot ml-1 h-1.5 w-1.5 shrink-0 rounded-full tag-color-${group.color}`}
-                />
-                {group.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/tags/${encodeURIComponent(tag)}`}
-                    onClick={onNavigate}
-                    className={cn(
-                      "tag-chip rounded-full border px-2 py-0.5 text-[11.5px] transition-colors",
-                      tagColorClass(tag),
-                    )}
-                  >
-                    #{tag}
-                  </Link>
-                ))}
-              </div>
+                #{tag}
+              </Link>
             ))}
+            {sidebarTags.length > 6 && (
+              <Link
+                href="/tags"
+                onClick={onNavigate}
+                className="inline-flex h-6 items-center rounded-full border border-line px-2 text-[10.5px] text-faint transition-colors hover:text-ink"
+              >
+                +{sidebarTags.length - 6}
+              </Link>
+            )}
           </div>
         </div>
       )}

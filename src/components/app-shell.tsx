@@ -20,6 +20,7 @@ import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { AutoSync } from "@/components/auto-sync";
 import { LocalPageEditor } from "@/components/local-page-editor";
 import { flushLocalPages, restoreLocalPage } from "@/lib/local-pages";
+import { syncOfflineIndex } from "@/lib/offline-search";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import type { Page } from "@/lib/types";
@@ -44,6 +45,13 @@ export function AppShell({
     () => setSidebarHidden((value) => !value),
     [],
   );
+
+  useEffect(() => {
+    const sync = () => void syncOfflineIndex();
+    sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, []);
 
   useEffect(() => {
     const onOpen = (event: Event) => {
