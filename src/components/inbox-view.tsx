@@ -443,7 +443,7 @@ export function InboxView() {
               type="button"
               disabled={!aiResult || busy}
               onClick={() => void createFromAI()}
-              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium lm-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {busy ? "创建中…" : "创建页面"}
             </button>

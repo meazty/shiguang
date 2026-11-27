@@ -118,7 +118,7 @@ export function PageLockDialog({
                 onClose();
                 onChanged();
               }}
-              className="mt-4 h-8 w-full rounded-[var(--lm-radius-control)] bg-accent text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
+              className="mt-4 h-8 w-full rounded-[var(--lm-radius-control)] bg-accent text-[12.5px] font-medium lm-on-accent transition-opacity hover:opacity-90"
             >
               我已保存，完成
             </button>
@@ -208,7 +208,7 @@ export function PageLockDialog({
                 type="button"
                 onClick={() => void submit("lock")}
                 disabled={busy}
-                className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium lm-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? "锁定中…" : "锁定页面"}
               </button>

@@ -1403,7 +1403,7 @@ function SidebarComponent({
             <button
               type="submit"
               disabled={!bulkTag.trim() || bulkBusy}
-              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="h-8 rounded-[var(--lm-radius-control)] bg-accent px-3 text-[12px] font-medium lm-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {bulkBusy ? "添加中…" : "添加标签"}
             </button>

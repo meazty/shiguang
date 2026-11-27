@@ -3224,3 +3224,7 @@ html[data-accent-finish="glass"] .lm-btn-accent {
   background: var(--lm-bg-hover);
   color: var(--lm-fg);
 }
+/* Text placed directly on the accent fill. */
+.lm-on-accent {
+  color: var(--lm-accent-contrast, #fff);
+}

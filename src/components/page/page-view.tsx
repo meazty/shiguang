@@ -1999,7 +1999,7 @@ export function PageView({ data }: { data: PageViewData }) {
           <ChatCircle size={18} />
           评论
           {data.openComments > 0 && (
-            <span className="absolute right-2 top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] text-white">
+            <span className="absolute right-2 top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] lm-on-accent">
               {data.openComments}
             </span>
           )}
@@ -2152,7 +2152,7 @@ function IconButton({
     >
       {children}
       {badge ? (
-        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium text-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium lm-on-accent">
           {badge}
         </span>
       ) : null}

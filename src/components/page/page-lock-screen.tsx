@@ -87,7 +87,7 @@ export function PageLockScreen({
           <button
             type="submit"
             disabled={recovering ? !code || busy : !password || busy}
-            className="mt-4 h-9 w-full rounded-[var(--lm-radius-control)] bg-accent text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="mt-4 h-9 w-full rounded-[var(--lm-radius-control)] bg-accent text-[13px] font-medium lm-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {busy
               ? "验证中…"

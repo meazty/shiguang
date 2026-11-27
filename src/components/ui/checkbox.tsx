@@ -29,7 +29,7 @@ export function Checkbox({
       className={cn(
         "relative flex h-4 w-4 shrink-0 items-center justify-center border-[1.5px] border-line-strong transition-colors",
         "hover:border-accent focus-visible:border-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/20",
-        active && "border-accent bg-accent text-white",
+        active && "border-accent bg-accent lm-on-accent",
         !active && "bg-transparent",
         disabled && "cursor-not-allowed opacity-45",
         className,
