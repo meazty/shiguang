@@ -312,6 +312,7 @@ function migrate(db: DatabaseSync): void {
   if (!workspaceColumns.some((column) => column.name === "owner_account_id")) {
     db.exec("ALTER TABLE workspaces ADD COLUMN owner_account_id TEXT");
   }
+
   const memberColumns = db
     .prepare("PRAGMA table_info(workspace_members)")
     .all() as Array<{ name?: string }>;
