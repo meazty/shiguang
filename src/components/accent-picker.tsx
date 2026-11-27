@@ -38,6 +38,20 @@ const FINISHES: Array<{ value: Settings["accentFinish"]; label: string }> = [
   { value: "glass", label: "玻璃" },
 ];
 
+function contrastFor(from: string, to: string): string {
+  const brightness = (hex: string) => {
+    const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!match) return 0.5;
+    const value = match[1];
+    const channel = (start: number) =>
+      Number.parseInt(value.slice(start, start + 2), 16) / 255;
+    return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  };
+  return (brightness(from) + brightness(to)) / 2 > 0.62
+    ? "#1f1f1f"
+    : "#ffffff";
+}
+
 function ColorField({
   label,
   value,
