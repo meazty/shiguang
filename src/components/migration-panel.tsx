@@ -90,7 +90,7 @@ export function MigrationPanel() {
       </div>
 
       <p className="text-[11.5px] leading-relaxed text-faint">
-        Notion 导入目前解析标题、段落、标题层级、列表、引用与代码块；图片与附件映射将在后续补齐。
+        Notion 导入目前解析标题、段落、标题层级、列表、引用、代码块与图片；附件会复制到本地并重写链接。
       </p>
       {message && <p className="text-[12px] text-muted">{message}</p>}
     </div>

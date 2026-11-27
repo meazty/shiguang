@@ -1498,3 +1498,12 @@
 - 按 ZIP 文件夹路径创建父页面，文件页挂到对应父级。
 - 实测 `迁移测试/迁移测试.md` 导入：自动创建父页面与子页面，正文块 JSON 正确，测试页面已清理。
 - Notion 图片/附件映射与 HTML 解析仍待补。
+## 第一百零二阶段：Notion 图片与附件映射
+
+### [x] 222. Notion ZIP 附件导入
+
+- Notion Markdown ZIP 中的图片/附件写入本地 uploads，生成随机文件名。
+- 导入前重写 Markdown 中的相对路径与文件名为 `/api/files/<name>`。
+- Markdown 独立图片行生成 BlockNote `image` 块（URL、caption、预览宽度）。
+- 实测 `图片测试/图片测试.md` + `photo.png`：返回 1 页 1 附件，文档 image 块 URL 指向导入文件。
+- P6-4 仍保留未勾选：Notion HTML 解析与空库回导验收未完成。

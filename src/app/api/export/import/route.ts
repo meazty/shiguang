@@ -65,6 +65,21 @@ export async function POST(request: Request) {
     }
 
     const folders = new Map<string, string>();
+    const uploads = getUploadsDir();
+    await fs.mkdir(uploads, { recursive: true });
+    const assets = new Map<string, string>();
+    let attachmentCount = 0;
+    for (const [name, data] of archive) {
+      if (name.endsWith("/") || name.toLowerCase().endsWith(".md")) continue;
+      if (name.startsWith("__MACOSX/")) continue;
+      const raw = path.basename(name);
+      const extension = path.extname(raw).toLowerCase() || ".bin";
+      const next = `imported-${crypto.randomUUID()}${extension}`;
+      await fs.writeFile(path.join(uploads, next), data);
+      assets.set(raw, `/api/files/${next}`);
+      assets.set(name, `/api/files/${next}`);
+      attachmentCount += 1;
+    }
     let imported = 0;
     for (const [name, data] of markdownFiles.sort(([a], [b]) =>
       a.localeCompare(b),
@@ -82,13 +97,16 @@ export async function POST(request: Request) {
         }
         parentId = id;
       }
-      const markdown = data.toString("utf8");
+      let markdown = data.toString("utf8");
+      for (const [original, url] of assets) {
+        markdown = markdown.split(original).join(url);
+      }
       const title = titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
       const page = createPage({ title, parentId });
       saveDoc(page.id, JSON.stringify(notionMarkdownToBlocks(markdown)));
       imported += 1;
     }
-    return NextResponse.json({ ok: true, imported, attachments: 0 });
+    return NextResponse.json({ ok: true, imported, attachments: attachmentCount });
   }
 
   let pages: ImportPage[] = [];

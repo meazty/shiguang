@@ -47,6 +47,25 @@ export function notionMarkdownToBlocks(markdown: string): Block[] {
       continue;
     }
     if (!line.trim()) continue;
+    const image = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (image) {
+      blocks.push({
+        id: crypto.randomUUID(),
+        type: "image",
+        props: {
+          textAlignment: "left",
+          backgroundColor: "default",
+          name: "",
+          url: image[2],
+          caption: image[1],
+          showPreview: true,
+          previewWidth: 512,
+        },
+        content: [],
+        children: [],
+      });
+      continue;
+    }
     if (/^#{1,6}\s/.test(line)) {
       const level = Math.min(6, line.match(/^#+/)![0].length);
       blocks.push(
