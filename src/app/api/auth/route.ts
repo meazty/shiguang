@@ -3,18 +3,25 @@ import {
   AUTH_COOKIE,
   disableAuth,
   clearAuthFailures,
+  clearAuthFailuresAsync,
   issueSession,
+  issueSessionAsync,
   rateLimitStatus,
+  rateLimitStatusAsync,
   readAuth,
+  readAuthAsync,
   recordAuthFailure,
+  recordAuthFailureAsync,
   revokeAllSessions,
   revokeSession,
   sessionIdFromToken,
   setAccessKey,
   verifyKey,
+  verifyKeyAsync,
   verifySession,
+  verifySessionAsync,
 } from "@/lib/auth";
-import { ensureOwnerAccount, getAccount, verifyAccount } from "@/lib/accounts";
+import { ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -38,16 +45,16 @@ function cookieToken(request: Request): string | undefined {
 }
 
 export async function GET(request: Request) {
-  const config = readAuth();
+  const config = await readAuthAsync();
   return NextResponse.json({
     enabled: config.enabled,
-    authenticated: !config.enabled || verifySession(cookieToken(request)),
+    authenticated: !config.enabled || await verifySessionAsync(cookieToken(request)),
   });
 }
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const limit = rateLimitStatus(ip);
+  const limit = await rateLimitStatusAsync(ip);
   if (limit.limited) {
     return NextResponse.json(
       {
@@ -66,9 +73,9 @@ export async function POST(request: Request) {
   };
   let accountId: string | null = null;
   if (body.username) {
-    const account = verifyAccount(body.username, body.password ?? "");
+    const account = await verifyAccountAsync(body.username, body.password ?? "");
     if (!account) {
-      recordAuthFailure(ip);
+      await recordAuthFailureAsync(ip);
       return NextResponse.json(
         { error: "用户名或密码不正确" },
         { status: 401 },
@@ -76,17 +83,17 @@ export async function POST(request: Request) {
     }
     accountId = account.id;
   } else {
-    if (!body.key || !verifyKey(body.key)) {
-      recordAuthFailure(ip);
+    if (!body.key || !(await verifyKeyAsync(body.key))) {
+      await recordAuthFailureAsync(ip);
       return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
     }
-    accountId = ensureOwnerAccount().id;
+    accountId = (await ensureOwnerAccountAsync()).id;
   }
-  clearAuthFailures(ip);
-  const response = NextResponse.json({ ok: true, account: accountId ? getAccount(accountId) : null });
+  await clearAuthFailuresAsync(ip);
+  const response = NextResponse.json({ ok: true, account: accountId ? await getAccountAsync(accountId) : null });
   response.cookies.set(
     AUTH_COOKIE,
-    issueSession({
+    await issueSessionAsync({
       userAgent: request.headers.get("user-agent") ?? "",
       ip,
       accountId: accountId ?? undefined,
@@ -103,7 +110,7 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const config = readAuth();
+  const config = await readAuthAsync();
   if (config.enabled) {
     const cookie = cookieToken(request);
     if (!verifySession(cookie)) {
@@ -130,7 +137,7 @@ export async function PUT(request: Request) {
     const response = NextResponse.json({ ok: true, enabled: true });
     response.cookies.set(
       AUTH_COOKIE,
-      issueSession({
+      await issueSessionAsync({
         userAgent: request.headers.get("user-agent") ?? "",
         ip: clientIp(request),
       }),

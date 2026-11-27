@@ -264,7 +264,7 @@ export function clearAuthFailures(ip: string): void {
   getDb().prepare("DELETE FROM auth_attempts WHERE ip = ?").run(ip);
 }
 
-async function readAuthAsync(): Promise<AuthConfig> {
+export async function readAuthAsync(): Promise<AuthConfig> {
   const row = await getAsyncDbAdapter().get<{ value?: string }>(
     "SELECT value FROM meta WHERE key = ?",
     [META_KEY],
@@ -323,4 +323,78 @@ export async function verifySessionAsync(
     [new Date().toISOString(), id, stale],
   );
   return true;
+}
+export async function verifyKeyAsync(key: string): Promise<boolean> {
+  const config = await readAuthAsync();
+  if (!config.enabled || !config.hash || !config.salt) return false;
+  const expected = Buffer.from(config.hash, "hex");
+  const actual = Buffer.from(hashKey(key, config.salt), "hex");
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(expected, actual)
+  );
+}
+
+export async function issueSessionAsync(input?: {
+  userAgent?: string;
+  ip?: string;
+  accountId?: string;
+}): Promise<string> {
+  const config = await readAuthAsync();
+  const id = crypto.randomUUID();
+  const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  const now = new Date().toISOString();
+  await getAsyncDbAdapter().run(
+    "INSERT INTO auth_sessions (id, created_at, last_seen_at, expires_at, user_agent, ip, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      now,
+      now,
+      new Date(expires).toISOString(),
+      (input?.userAgent ?? "").slice(0, 300),
+      (input?.ip ?? "").slice(0, 80),
+      input?.accountId ?? null,
+    ],
+  );
+  const signature = crypto
+    .createHmac("sha256", config.secret)
+    .update(`v2:${id}:${expires}`)
+    .digest("hex");
+  return `${id}.${expires}.${signature}`;
+}
+
+export async function rateLimitStatusAsync(ip: string): Promise<{
+  limited: boolean;
+  retryAfter: number;
+}> {
+  const db = getAsyncDbAdapter();
+  const now = Date.now();
+  await db.run("DELETE FROM auth_attempts WHERE failed_at < ?", [
+    new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+  ]);
+  const since = new Date(now - ATTEMPT_WINDOW_MS).toISOString();
+  const rows = await db.all<{ failed_at: string }>(
+    "SELECT failed_at FROM auth_attempts WHERE ip = ? AND failed_at >= ? ORDER BY failed_at ASC",
+    [ip, since],
+  );
+  if (rows.length < MAX_ATTEMPTS) return { limited: false, retryAfter: 0 };
+  const oldest = new Date(rows[0].failed_at).getTime();
+  return {
+    limited: true,
+    retryAfter: Math.max(
+      1,
+      Math.ceil((oldest + ATTEMPT_WINDOW_MS - now) / 1000),
+    ),
+  };
+}
+
+export async function recordAuthFailureAsync(ip: string): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "INSERT INTO auth_attempts (id, ip, failed_at) VALUES (?, ?, ?)",
+    [crypto.randomUUID(), ip, new Date().toISOString()],
+  );
+}
+
+export async function clearAuthFailuresAsync(ip: string): Promise<void> {
+  await getAsyncDbAdapter().run("DELETE FROM auth_attempts WHERE ip = ?", [ip]);
 }

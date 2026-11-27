@@ -210,3 +210,112 @@ export async function accountForRequestAsync(
       ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1],
   );
 }
+export async function verifyAccountAsync(
+  username: string,
+  password: string,
+): Promise<Account | null> {
+  const row = await getAsyncDbAdapter().get<
+    Row & { password_hash?: string; salt?: string }
+  >("SELECT * FROM accounts WHERE lower(username) = lower(?)", [
+    username.trim(),
+  ]);
+  if (!row?.password_hash || !row.salt) return null;
+  const expected = Buffer.from(row.password_hash, "hex");
+  const actual = Buffer.from(hash(password, row.salt), "hex");
+  if (
+    expected.length !== actual.length ||
+    !crypto.timingSafeEqual(expected, actual)
+  ) {
+    return null;
+  }
+  return asAccount(row);
+}
+
+async function bootstrapOwnerSettingsAsync(accountId: string): Promise<void> {
+  try {
+    const db = getAsyncDbAdapter();
+    await db.run(
+      "UPDATE workspaces SET owner_account_id = ? WHERE owner_account_id IS NULL",
+      [accountId],
+    );
+    const keys = [
+      "ai_config",
+      "app_identity",
+      "storage",
+      "backup_retention",
+      "sync_device_id",
+      "sync_last_report",
+      "active_workspace",
+    ];
+    const rows = await db.all<{ key: string; value: string }>(
+      `SELECT key, value FROM meta WHERE key IN (${keys.map(() => "?").join(",")})`,
+      keys,
+    );
+    for (const row of rows) {
+      await db.run(
+        "INSERT INTO account_settings (account_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, key) DO NOTHING",
+        [accountId, row.key, row.value, nowIso()],
+      );
+    }
+  } catch {
+    /* best effort */
+  }
+}
+
+export async function ensureOwnerAccountAsync(): Promise<Account> {
+  const db = getAsyncDbAdapter();
+  const existing = await db.get<Row>(
+    "SELECT * FROM accounts WHERE role = 'owner' LIMIT 1",
+  );
+  if (existing) {
+    const account = asAccount(existing);
+    await bootstrapOwnerSettingsAsync(account.id);
+    return account;
+  }
+  const auth = await db.get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = 'auth'",
+  );
+  let hashValue = "";
+  let salt = "";
+  try {
+    const config = JSON.parse(auth?.value ?? "{}") as {
+      hash?: string;
+      salt?: string;
+    };
+    hashValue = config.hash ?? "";
+    salt = config.salt ?? "";
+  } catch {
+    /* no auth config */
+  }
+  const id = newId();
+  await db.run(
+    "INSERT INTO accounts (id, username, display_name, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?, 'owner', ?)",
+    [id, "admin", "管理员", hashValue, salt, nowIso()],
+  );
+  const account = (await getAccountAsync(id))!;
+  await bootstrapOwnerSettingsAsync(account.id);
+  return account;
+}
+
+export async function createAccountAsync(input: {
+  username: string;
+  password: string;
+  displayName?: string;
+  role?: "owner" | "member";
+}): Promise<Account> {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const id = newId();
+  await getAsyncDbAdapter().run(
+    "INSERT INTO accounts (id, username, display_name, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      input.username.trim(),
+      input.displayName?.trim() ?? input.username.trim(),
+      hash(input.password, salt),
+      salt,
+      input.role === "owner" ? "owner" : "member",
+      nowIso(),
+    ],
+  );
+  return (await getAccountAsync(id))!;
+}

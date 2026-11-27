@@ -2089,3 +2089,13 @@
 - 服务端首页布局、页面路由、回顾页面改用 `accountForTokenAsync` 与 `roleForPageAsync`。
 - 实测新账号：首页 200、页面 200、回顾 200；创建/保存/搜索/标签/存储/审计/同步回归通过。
 - 仍待：登录、账号、工作空间、成员接口同步实现。
+## 第一百七十一阶段：A6 登录与账号校验异步化
+
+### [x] 291. 登录链路异步
+
+- 新增 `readAuthAsync`、`verifyKeyAsync`、`issueSessionAsync`。
+- 新增 `rateLimitStatusAsync`、`recordAuthFailureAsync`、`clearAuthFailuresAsync`。
+- 新增 `verifyAccountAsync`、`ensureOwnerAccountAsync`、`createAccountAsync`。
+- `/api/auth` 登录、状态、会话签发改为异步。
+- 实测用户名密码登录 200，账号返回正确，首页 200。
+- 仍待：工作空间/成员接口、运行时 adapter 切换。
