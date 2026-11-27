@@ -24,6 +24,7 @@ type Report = {
 
 export function SyncPanel() {
   const [configured, setConfigured] = useState(false);
+  const [provider, setProvider] = useState<string | null>(null);
   const [deviceId, setDeviceId] = useState("");
   const [last, setLast] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
