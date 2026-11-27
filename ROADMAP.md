@@ -1489,3 +1489,12 @@
 - 导入选择 ZIP 调用 `/api/export/import`，保留页面层级、标签与附件映射，不覆盖现有页面。
 - 实测导出返回 `application/zip`，当前库导出 19.5MB；迁移页截图正常。
 - P6-4 保留未勾选：Notion 原始 HTML ZIP 解析与空库回导验收尚未完成。
+## 第一百零一阶段：Notion Markdown ZIP 导入
+
+### [x] 221. Notion 导出 ZIP 基础解析
+
+- `/api/export/import` 在缺少 metadata.json 时回退解析 Markdown ZIP。
+- 新增 `notionMarkdownToBlocks`：标题、段落、引用、项目符号、有序列表、代码块、分隔线；过滤 Notion 属性表。
+- 按 ZIP 文件夹路径创建父页面，文件页挂到对应父级。
+- 实测 `迁移测试/迁移测试.md` 导入：自动创建父页面与子页面，正文块 JSON 正确，测试页面已清理。
+- Notion 图片/附件映射与 HTML 解析仍待补。

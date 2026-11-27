@@ -64,7 +64,7 @@ export function MigrationPanel() {
       <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
         <p className="text-[13.5px] font-medium text-ink">导入工作空间</p>
         <p className="mt-1 text-[12px] leading-relaxed text-faint">
-          支持拾光导出的整包 ZIP；会新建页面并保留层级、标签与附件映射，不会覆盖现有内容。
+          支持拾光导出的整包 ZIP，以及 Notion 导出的 Markdown ZIP；会新建页面并保留层级，不会覆盖现有内容。
         </p>
         <div className="mt-3 flex justify-end">
           <input
@@ -90,7 +90,7 @@ export function MigrationPanel() {
       </div>
 
       <p className="text-[11.5px] leading-relaxed text-faint">
-        Notion 原始导出 ZIP 的 HTML 解析将在后续迁移阶段补充；当前请使用拾光导出的 ZIP。
+        Notion 导入目前解析标题、段落、标题层级、列表、引用与代码块；图片与附件映射将在后续补齐。
       </p>
       {message && <p className="text-[12px] text-muted">{message}</p>}
     </div>

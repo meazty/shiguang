@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getUploadsDir } from "@/lib/db";
 import { createPage, saveDoc, updatePage } from "@/lib/pages";
 import { readZip } from "@/lib/zip-read";
+import { notionMarkdownToBlocks, titleFromMarkdown } from "@/lib/notion-import";
 
 export const dynamic = "force-dynamic";
 
@@ -50,10 +51,44 @@ export async function POST(request: Request) {
 
   const metadataEntry = archive.get("metadata.json");
   if (!metadataEntry) {
-    return NextResponse.json(
-      { error: "ZIP 中缺少 metadata.json" },
-      { status: 400 },
+    const markdownFiles = [...archive.entries()].filter(
+      ([name]) =>
+        name.toLowerCase().endsWith(".md") &&
+        !name.startsWith("__MACOSX/") &&
+        !name.endsWith("/"),
     );
+    if (markdownFiles.length === 0) {
+      return NextResponse.json(
+        { error: "ZIP 中没有 metadata.json 或 Markdown 文件" },
+        { status: 400 },
+      );
+    }
+
+    const folders = new Map<string, string>();
+    let imported = 0;
+    for (const [name, data] of markdownFiles.sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
+      const parts = name.split("/").filter(Boolean);
+      const file = parts.pop() ?? "未命名.md";
+      let parentId: string | null = null;
+      let folderPath = "";
+      for (const folder of parts) {
+        folderPath = folderPath ? `${folderPath}/${folder}` : folder;
+        let id = folders.get(folderPath);
+        if (!id) {
+          id = createPage({ title: folder || "未命名" }).id;
+          folders.set(folderPath, id);
+        }
+        parentId = id;
+      }
+      const markdown = data.toString("utf8");
+      const title = titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
+      const page = createPage({ title, parentId });
+      saveDoc(page.id, JSON.stringify(notionMarkdownToBlocks(markdown)));
+      imported += 1;
+    }
+    return NextResponse.json({ ok: true, imported, attachments: 0 });
   }
 
   let pages: ImportPage[] = [];
