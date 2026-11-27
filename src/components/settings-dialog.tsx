@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountSettings } from "@/components/account-settings";
+import { AccountsPanel } from "@/components/accounts-panel";
 import { AISettings } from "@/components/ai-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
@@ -486,6 +487,12 @@ export function SettingsDialog({
               </Section>
               <Section title="访问保护">
                 <AccountSettings />
+              </Section>
+              <Section title="登录账号">
+                <p className="pt-4 text-[12px] leading-relaxed text-faint">
+                  为协作成员创建登录账号，再到工作空间成员里绑定角色。
+                </p>
+                <AccountsPanel />
               </Section>
               <Section title="页面锁">
                 <div className="pt-3">

@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Plus, Trash } from "@/components/ui/icons";
+
+type Account = {
+  id: string;
+  username: string;
+  displayName: string;
+  role: "owner" | "member";
+};
+
+export function AccountsPanel() {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function load() {
+    const response = await fetch("/api/accounts");
+    if (response.ok) {
+      const data = (await response.json()) as { accounts?: Account[] };
+      setAccounts(data.accounts ?? []);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function create() {
+    if (!username.trim() || password.length < 6) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/accounts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username, password, displayName }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "创建失败");
+      setUsername("");
+      setPassword("");
+      setDisplayName("");
+      setMessage("账号已创建");
+      await load();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(account: Account) {
+    if (account.role === "owner") return;
+    await fetch(`/api/accounts/${account.id}`, { method: "DELETE" });
+    await load();
+  }
+
+  return (
+    <div className="pt-4">
+      <div className="space-y-1">
+        {accounts.map((account) => (
+          <div
+            key={account.id}
+            className="flex items-center gap-2 rounded-[var(--lm-radius-control)] border border-line px-2.5 py-2"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] text-muted">
+              {(account.displayName || account.username).slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12.5px] text-ink">
+                {account.displayName || account.username}
+              </p>
+              <p className="truncate text-[10.5px] text-faint">
+                @{account.username} ·{" "}
+                {account.role === "owner" ? "管理员" : "成员"}
+              </p>
+            </div>
+            {account.role !== "owner" && (
+              <button
+                type="button"
+                onClick={() => void remove(account)}
+                className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
+                aria-label="删除账号"
+              >
+                <Trash size={14} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          placeholder="用户名"
+          className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
+        />
+        <input
+          value={displayName}
+          onChange={(event) => setDisplayName(event.target.value)}
+          placeholder="显示名（可选）"
+          className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="密码（至少 6 位）"
+          className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
+        />
+        <button
+          type="button"
+          onClick={() => void create()}
+          disabled={busy || !username.trim() || password.length < 6}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] bg-ink px-2.5 text-[12px] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          <Plus size={14} />
+          创建
+        </button>
+      </div>
+      {message && <p className="mt-2 text-[11.5px] text-muted">{message}</p>}
+    </div>
+  );
+}
