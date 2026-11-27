@@ -1845,3 +1845,12 @@
 - 新增 `databaseProvider()` / `databaseStatus()`，读取 `SHIGUANG_DB_PROVIDER`、`DATABASE_URL`。
 - 新增 `/api/database/status`（管理员）：返回当前 provider、SQLite 路径、Postgres 是否配置与未完成警告，不返回密码。
 - 运行时仍固定 SQLite；PostgreSQL 需等异步数据层完成后再开放选择。
+## 第一百四十二阶段：A6 搜索异步化
+
+### [x] 262. 搜索 API 支持 PostgreSQL
+
+- 新增 `asyncSearchPages()`：SQLite 走原 FTS/LIKE；PostgreSQL 走 `ILIKE title/doc` 查询。
+- `/api/search`、`/api/search/semantic`、AI 问答候选改为 `await asyncSearchPages`。
+- 新增 `getPostgresPool()` 缓存 pg 连接池。
+- 实测 SQLite 搜索仍返回结果。
+- 仍待：页面列表、通知、设置异步化；运行时切换。

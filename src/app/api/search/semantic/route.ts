@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { listRecentPages, searchPages, type SearchHit } from "@/lib/pages";
+import { listRecentPages, type SearchHit } from "@/lib/pages";
+import { asyncSearchPages } from "@/lib/search-async";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,10 @@ export async function GET(request: Request) {
   if (!query) return NextResponse.json({ pages: [], semantic: false });
 
   const found = new Map<string, SearchHit>();
-  for (const page of searchPages(query, 40)) found.set(page.id, page);
+  for (const page of await asyncSearchPages(query, 40)) found.set(page.id, page);
   if (found.size < 2) {
     for (const term of query.split(/[\s,，、]+/).filter(Boolean)) {
-      for (const page of searchPages(term, 20)) found.set(page.id, page);
+      for (const page of await asyncSearchPages(term, 20)) found.set(page.id, page);
       if (found.size >= 12) break;
     }
   }

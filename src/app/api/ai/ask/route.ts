@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { streamAI, type AIMessage } from "@/lib/ai";
-import { getDoc, getPage, listPages, searchPages } from "@/lib/pages";
+import { getDoc, getPage, listPages } from "@/lib/pages";
+import { asyncSearchPages } from "@/lib/search-async";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
   let system: string;
 
   if (scope === "all") {
-    const hits = searchPages(question, 10);
+    const hits = await asyncSearchPages(question, 10);
     const candidates = [...hits];
     if (candidates.length < 3) {
       for (const page of listPages().slice(0, 8)) {

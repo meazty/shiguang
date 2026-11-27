@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDoc, searchPages } from "@/lib/pages";
+import { getDoc } from "@/lib/pages";
+import { asyncSearchPages } from "@/lib/search-async";
 import { accountForRequest } from "@/lib/accounts";
 import { accessibleWorkspaceIds } from "@/lib/isolation";
 
@@ -13,7 +14,10 @@ export async function GET(request: Request) {
   const after = url.searchParams.get("after")?.trim() ?? "";
   const has = url.searchParams.get("has")?.trim() ?? "";
 
-  let pages = searchPages(query || (tag || before || after || has ? "" : query), 120);
+  let pages = await asyncSearchPages(
+    query || (tag || before || after || has ? "" : query),
+    120,
+  );
   const account = accountForRequest(request);
   if (account && account.role !== "owner") {
     const ids = new Set(accessibleWorkspaceIds(account));
