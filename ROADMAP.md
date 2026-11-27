@@ -1862,3 +1862,12 @@
 - `/api/notifications` GET 改为异步读取再按页面可见性过滤。
 - 实测通知接口 200，items 正常返回。
 - 仍待：通知创建/已读/到期写入异步化，页面列表与保存异步化。
+## 第一百四十四阶段：A6 页面列表异步化
+
+### [x] 264. 页面列表异步读取
+
+- 新增 `asyncListPages(workspaceId?)`，通过 AsyncDbAdapter 查询并映射 Page。
+- `visiblePagesAsync` 支持按账号工作空间过滤。
+- 应用布局与 `/api/pages` GET 改为异步读取。
+- 实测 `/api/pages` 200、首页 200。
+- 仍待：页面创建/保存/详情/评论/版本异步化。

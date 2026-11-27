@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import type { Account } from "./accounts";
 import { addMember } from "./members";
 import { listPages } from "./pages";
+import { asyncListPages } from "./pages-async";
 import type { Page } from "./types";
 import { createWorkspace, listWorkspaces, type Workspace } from "./workspaces";
 
@@ -55,4 +56,15 @@ export function defaultWorkspaceFor(account: Account): Workspace {
   if (workspace) return workspace;
   const id = ensurePersonalWorkspace(account);
   return listWorkspaces().find((item) => item.id === id)!;
+}
+
+export async function visiblePagesAsync(account: Account): Promise<Page[]> {
+  const pages = await asyncListPages();
+  if (account.role === "owner") return pages;
+  const ids = new Set(accessibleWorkspaceIds(account));
+  if (ids.size === 0) {
+    ensurePersonalWorkspace(account);
+    return [];
+  }
+  return pages.filter((page) => page.workspaceId && ids.has(page.workspaceId));
 }

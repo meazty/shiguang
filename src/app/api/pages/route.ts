@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { createPage, listArchivedPages, listPages, saveDoc } from "@/lib/pages";
+import { createPage, listArchivedPages, saveDoc } from "@/lib/pages";
+import { asyncListPages } from "@/lib/pages-async";
 import { accountForRequest } from "@/lib/accounts";
-import { defaultWorkspaceFor, visiblePages } from "@/lib/isolation";
+import { defaultWorkspaceFor, visiblePagesAsync } from "@/lib/isolation";
 import { canEdit, roleForWorkspace } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,9 @@ export async function GET(request: Request) {
   const archived = url.searchParams.get("archived") === "1";
   const workspaceId = url.searchParams.get("workspaceId") ?? undefined;
   const account = accountForRequest(request);
-  const pages = account ? visiblePages(account) : listPages(workspaceId);
+  const pages = account
+    ? await visiblePagesAsync(account)
+    : await asyncListPages(workspaceId);
   return NextResponse.json({
     pages: archived
       ? pages.filter((page) => page.archivedAt)
