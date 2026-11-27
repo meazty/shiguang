@@ -1879,3 +1879,13 @@
 - `/api/pages/[pageId]/comments` GET 改为异步。
 - 实测账号自建页面评论列表 200。
 - 仍待：评论写入、页面保存、页面详情异步化。
+## 第一百四十六阶段：A6 页面保存异步化
+
+### [x] 266. 页面保存链路异步
+
+- 新增 `asyncSaveDoc`：事务写 `page_docs` 与 `pages.updated_at`。
+- 异步同步搜索索引：SQLite `page_fts`；PostgreSQL `page_search` upsert。
+- 异步生成版本快照（15 分钟节流、保留 50 个）。
+- `/api/pages/[pageId]/doc` PUT 改用 `asyncSaveDoc`，审计异步写入。
+- 实测保存 200，保存内容可被搜索命中。
+- 仍待：页面详情读取、创建、评论写入异步化。
