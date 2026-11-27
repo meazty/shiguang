@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import fs from "node:fs/promises";
+import { getDb, getUploadsDir } from "@/lib/db";
 import { denyAdmin } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -44,5 +45,6 @@ export async function DELETE(request: Request, { params }: Params) {
   db.prepare("DELETE FROM notifications WHERE account_id = ?").run(accountId);
   db.prepare("DELETE FROM auth_sessions WHERE account_id = ?").run(accountId);
   db.prepare("DELETE FROM accounts WHERE id = ?").run(accountId);
+  await fs.rm(getUploadsDir(accountId), { recursive: true, force: true });
   return NextResponse.json({ ok: true });
 }

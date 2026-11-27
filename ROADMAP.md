@@ -2065,3 +2065,10 @@
 - 新增 `getAccountAsync`、`accountForTokenAsync`、`accountForRequestAsync`。
 - 保留同步版本，现有路由行为不变。
 - 实测待下一步路由替换后回归；构建与类型检查通过。
+## 第一百六十八阶段：账号删除清理上传目录
+
+### [x] 288. 删除账号时清理本地附件
+
+- 账号删除后递归删除 `uploads/accounts/<accountId>`。
+- 实测删除账号 200，附件目录不存在。
+- S3 对象仍未自动删除，需后续按前缀清理。
