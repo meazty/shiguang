@@ -54,6 +54,29 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const update = () => {
+      const inset = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop,
+      );
+      root.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+      root.dataset.keyboard = inset > 120 ? "1" : "0";
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.style.removeProperty("--keyboard-inset");
+      delete root.dataset.keyboard;
+    };
+  }, []);
+
+  useEffect(() => {
     const onOpen = (event: Event) => {
       const id = (event as CustomEvent<{ id?: string }>).detail?.id;
       if (id) setLocalPageId(id);

@@ -133,6 +133,13 @@ function SidebarComponent({
   const [bulkBusy, setBulkBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragIds, setDragIds] = useState<string[]>([]);
+  const longPress = useRef<{
+    timer: number;
+    startX: number;
+    startY: number;
+    fired: boolean;
+  } | null>(null);
+  const suppressClick = useRef(false);
   const [dropTarget, setDropTarget] = useState<{
     id: string;
     mode: "before" | "after" | "inside";
@@ -564,6 +571,54 @@ function SidebarComponent({
         <div
           draggable={renaming?.id !== node.id}
           data-page-row={node.id}
+          onPointerDown={(event) => {
+            if (event.pointerType !== "touch" || selectMode) return;
+            suppressClick.current = false;
+            const state = {
+              timer: 0,
+              startX: event.clientX,
+              startY: event.clientY,
+              fired: false,
+            };
+            state.timer = window.setTimeout(() => {
+              state.fired = true;
+              suppressClick.current = true;
+              setMovePage(node);
+              window.setTimeout(() => {
+                suppressClick.current = false;
+              }, 700);
+            }, 450);
+            longPress.current = state;
+          }}
+          onPointerMove={(event) => {
+            const state = longPress.current;
+            if (!state || state.fired || event.pointerType !== "touch") return;
+            if (
+              Math.abs(event.clientX - state.startX) > 8 ||
+              Math.abs(event.clientY - state.startY) > 8
+            ) {
+              window.clearTimeout(state.timer);
+              longPress.current = null;
+            }
+          }}
+          onPointerUp={() => {
+            if (longPress.current) {
+              window.clearTimeout(longPress.current.timer);
+              longPress.current = null;
+            }
+          }}
+          onPointerCancel={() => {
+            if (longPress.current) {
+              window.clearTimeout(longPress.current.timer);
+              longPress.current = null;
+            }
+          }}
+          onClickCapture={(event) => {
+            if (suppressClick.current) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
           onDragStart={(event) => {
             event.dataTransfer.effectAllowed = "move";
             event.dataTransfer.setData("text/plain", node.id);

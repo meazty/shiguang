@@ -3138,3 +3138,10 @@ html[data-focus-mode="1"] .page-shell {
     overflow-y: auto;
   }
 }
+html[data-keyboard="1"] .mobile-page-bar {
+  display: none !important;
+}
+
+.app-content {
+  scroll-padding-bottom: calc(72px + var(--keyboard-inset, 0px));
+}
