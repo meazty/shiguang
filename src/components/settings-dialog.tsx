@@ -6,6 +6,7 @@ import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { MigrationPanel } from "@/components/migration-panel";
 import { VersionMaintenance } from "@/components/version-maintenance";
+import { AuditLog } from "@/components/audit-log";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -1130,6 +1131,9 @@ export function SettingsDialog({
                 </Section>
                 <Section title="历史版本">
                   <VersionMaintenance />
+                </Section>
+                <Section title="操作审计">
+                  <AuditLog />
                 </Section>
               <Section title="导入">
                   <Row

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { addMember, listMembers } from "@/lib/members";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ workspaceId: string }> };
@@ -19,8 +20,11 @@ export async function POST(request: Request, { params }: Params) {
   if (!body.name?.trim()) {
     return NextResponse.json({ error: "缺少成员名称" }, { status: 400 });
   }
-  return NextResponse.json(
-    { member: addMember(workspaceId, { name: body.name, email: body.email, role: body.role }) },
-    { status: 201 },
-  );
+  const member = addMember(workspaceId, {
+    name: body.name,
+    email: body.email,
+    role: body.role,
+  });
+  logAudit({ action: "member.add", target: member.id, detail: member.name });
+  return NextResponse.json({ member }, { status: 201 });
 }

@@ -191,6 +191,16 @@ CREATE TABLE IF NOT EXISTS workspace_members (
 );
 CREATE INDEX IF NOT EXISTS idx_members_workspace ON workspace_members(workspace_id, created_at);
 
+CREATE TABLE IF NOT EXISTS audit_events (
+  id         TEXT PRIMARY KEY,
+  actor      TEXT NOT NULL,
+  action     TEXT NOT NULL,
+  target     TEXT NOT NULL DEFAULT '',
+  detail     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS ai_cache (
   key        TEXT PRIMARY KEY,
   value      TEXT NOT NULL,

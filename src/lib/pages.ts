@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb, newId, nextPosition, nowIso } from "./db";
+import { logAudit } from "./audit";
 import type { Backlink, Comment, Page, PageVersion } from "./types";
 
 type DbRow = Record<string, unknown>;
@@ -346,6 +347,7 @@ export function getDoc(pageId: string): string | null {
 }
 
 export function saveDoc(pageId: string, docJson: string): void {
+  logAudit({ action: "page.save", target: pageId });
   const db = getDb();
   const now = nowIso();
   db.prepare(
