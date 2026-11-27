@@ -61,7 +61,7 @@ export function setPageLock(
   );
   getDb()
     .prepare(
-      "UPDATE pages SET locked = 1, lock_hash = ?, lock_salt = ?, lock_hint = ?, lock_recovery_hash = ?, lock_recovery_salt = ? WHERE id = ?",
+      "UPDATE pages SET locked = TRUE, lock_hash = ?, lock_salt = ?, lock_hint = ?, lock_recovery_hash = ?, lock_recovery_salt = ? WHERE id = ?",
     )
     .run(
       hash,
@@ -121,7 +121,7 @@ export function verifyPagePassword(pageId: string, password: string): boolean {
 export function clearPageLock(pageId: string): void {
   getDb()
     .prepare(
-      "UPDATE pages SET locked = 0, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL, lock_recovery_hash = NULL, lock_recovery_salt = NULL WHERE id = ?",
+      "UPDATE pages SET locked = FALSE, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL, lock_recovery_hash = NULL, lock_recovery_salt = NULL WHERE id = ?",
     )
     .run(pageId);
 }
@@ -211,7 +211,7 @@ export async function setPageLockAsync(
     recoverySalt,
   );
   await getAsyncDbAdapter().run(
-    "UPDATE pages SET locked = 1, lock_hash = ?, lock_salt = ?, lock_hint = ?, lock_recovery_hash = ?, lock_recovery_salt = ? WHERE id = ?",
+    "UPDATE pages SET locked = TRUE, lock_hash = ?, lock_salt = ?, lock_hint = ?, lock_recovery_hash = ?, lock_recovery_salt = ? WHERE id = ?",
     [
       hash,
       salt,
@@ -266,7 +266,7 @@ export async function verifyPagePasswordAsync(
 
 export async function clearPageLockAsync(pageId: string): Promise<void> {
   await getAsyncDbAdapter().run(
-    "UPDATE pages SET locked = 0, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL, lock_recovery_hash = NULL, lock_recovery_salt = NULL WHERE id = ?",
+    "UPDATE pages SET locked = FALSE, lock_hash = NULL, lock_salt = NULL, lock_hint = NULL, lock_recovery_hash = NULL, lock_recovery_salt = NULL WHERE id = ?",
     [pageId],
   );
 }

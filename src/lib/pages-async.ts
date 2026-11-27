@@ -167,7 +167,7 @@ export async function asyncUpdatePage(
 ): Promise<Page | null> {
   const db = getAsyncDbAdapter();
   const sets: string[] = [];
-  const values: Array<string | number | null> = [];
+  const values: Array<string | number | boolean | null> = [];
   if (patch.title !== undefined) {
     sets.push("title = ?");
     values.push(patch.title);
@@ -190,7 +190,7 @@ export async function asyncUpdatePage(
   }
   if (patch.pinned !== undefined) {
     sets.push("pinned = ?");
-    values.push(patch.pinned ? 1 : 0);
+    values.push(patch.pinned);
   }
   if (patch.tags !== undefined) {
     sets.push("tags = ?");
