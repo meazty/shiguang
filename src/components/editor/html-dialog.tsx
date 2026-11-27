@@ -99,7 +99,7 @@ export function HtmlImportDialog({
         />
         <div className="flex items-center gap-1.5 text-[11px] text-faint">
           <Code size={13} />
-          「解析为笔记」会尝试转换成可编辑的标题、段落、列表和表格。
+          「解析为笔记」会转换成可编辑的标题、段落、列表和表格；script / style 会被忽略。
         </div>
       </div>
     </Modal>

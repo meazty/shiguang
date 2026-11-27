@@ -2437,3 +2437,11 @@
 - 保存调用 `editor.updateBlock` 更新 HTML 与高度，沙箱预览立即刷新。
 - 高度范围 120–800，渲染时限制 80–1200。
 - 空 HTML 块提示点击「编辑源码」。
+## 第二百一十四阶段：HTML 导入清洗与标题
+
+### [x] 335. 导入 HTML 页面
+
+- 解析前移除 script / style / link / meta / base，只取 body 内容。
+- 优先使用 `<title>` 作为空页面的标题，并写回页面。
+- 解析失败时回退为 HTML 片段块。
+- 对话框提示 script / style 会被忽略。

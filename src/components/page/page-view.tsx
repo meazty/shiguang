@@ -2076,11 +2076,22 @@ export function PageView({ data }: { data: PageViewData }) {
         onImport={(html) => {
           if (htmlEmbedId) {
             try {
-              const blocks = editor.tryParseHTMLToBlocks(html);
+              const parsed = new DOMParser().parseFromString(html, "text/html");
+              const importedTitle = parsed.querySelector("title")?.textContent?.trim();
+              parsed
+                .querySelectorAll("script, style, link, meta, base")
+                .forEach((node) => node.remove());
+              const blocks = editor.tryParseHTMLToBlocks(
+                parsed.body.innerHTML || html,
+              );
               if (blocks.length > 0) {
                 editor.replaceBlocks([htmlEmbedId], blocks);
               } else {
                 editor.updateBlock(htmlEmbedId, { props: { html } });
+              }
+              if (importedTitle && !title.trim()) {
+                setTitle(importedTitle);
+                void patchPage({ title: importedTitle });
               }
             } catch {
               editor.updateBlock(htmlEmbedId, { props: { html } });
