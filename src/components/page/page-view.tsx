@@ -1628,7 +1628,7 @@ export function PageView({ data }: { data: PageViewData }) {
             <button
               type="button"
               onClick={() => setIconPickerOpen(true)}
-              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
+              className="lm-btn-ghost"
             >
               <Smiley size={16} />
               添加图标
@@ -1638,7 +1638,7 @@ export function PageView({ data }: { data: PageViewData }) {
             <button
               type="button"
               onClick={() => setCoverPickerOpen(true)}
-              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
+              className="lm-btn-ghost"
             >
               <ImageIcon size={16} />
               添加封面
@@ -1647,7 +1647,7 @@ export function PageView({ data }: { data: PageViewData }) {
           <button
             type="button"
             onClick={() => setCommentsOpen(true)}
-            className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 transition-colors hover:bg-hover hover:text-ink"
+            className="lm-btn-ghost"
           >
             <MessageSquare size={16} />
             添加评论
