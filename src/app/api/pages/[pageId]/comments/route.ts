@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { addComment, listComments } from "@/lib/pages";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
-import { denyComment } from "@/lib/permissions";
+import { denyComment, denyPageRead } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 

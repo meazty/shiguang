@@ -77,6 +77,17 @@ export function denyComment(request: Request, pageId: string): Response | null {
     : Response.json({ error: "当前账号没有评论权限" }, { status: 403 });
 }
 
+export function denyPageRead(
+  request: Request,
+  pageId: string,
+): Response | null {
+  const account = accountForRequest(request);
+  if (!account) return Response.json({ error: "未登录" }, { status: 401 });
+  return roleForPage(account, pageId)
+    ? null
+    : Response.json({ error: "not found" }, { status: 404 });
+}
+
 export function denyAdmin(request: Request): Response | null {
   const account = accountForRequest(request);
   return !account || account.role === "owner"
