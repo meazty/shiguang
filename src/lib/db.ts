@@ -92,8 +92,10 @@ export function getDataDir(): string {
   return path.dirname(DB_PATH);
 }
 
-export function getUploadsDir(): string {
-  return path.join(getDataDir(), "uploads");
+export function getUploadsDir(accountId?: string): string {
+  return accountId
+    ? path.join(getDataDir(), "uploads", "accounts", accountId)
+    : path.join(getDataDir(), "uploads");
 }
 
 const SCHEMA = `

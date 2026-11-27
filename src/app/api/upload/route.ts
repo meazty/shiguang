@@ -9,6 +9,7 @@ import {
   readStorageConfig,
   s3Ready,
 } from "@/lib/s3";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   let form: FormData;
   try {
     form = await request.formData();
@@ -47,18 +49,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const storage = readStorageConfig();
+  const storage = readStorageConfig(account?.id);
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (s3Ready(storage)) {
     try {
       const key = makeObjectKey(file.name || "upload");
       const uploaded = await putObject(
-        key,
+        account ? `accounts/${account.id}/${key}` : key,
         buffer,
         file.type || "application/octet-stream",
       );
-      return NextResponse.json({ url: uploaded.url, key: uploaded.key });
+      return NextResponse.json({
+        url: `${uploaded.url}${account ? `?account=${account.id}` : ""}`,
+        key: uploaded.key,
+      });
     } catch (error) {
       return NextResponse.json(
         { error: (error as Error).message || "上传到 S3 失败" },
@@ -80,7 +85,7 @@ export async function POST(request: Request) {
   }
 
   const name = `${crypto.randomUUID()}.${extension}`;
-  const directory = getUploadsDir();
+  const directory = getUploadsDir(account?.id);
 
   try {
     await fs.mkdir(directory, { recursive: true });
@@ -92,5 +97,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "写入文件失败" }, { status: 500 });
   }
 
-  return NextResponse.json({ url: `/api/files/${name}` });
+  return NextResponse.json({
+    url: `/api/files/${name}${account ? `?account=${account.id}` : ""}`,
+  });
 }

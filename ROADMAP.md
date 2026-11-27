@@ -1701,3 +1701,13 @@
 - `/api/storage` GET/PUT/POST 按当前会话账号读写。
 - `readAIConfig` / `saveAIConfig` / `clearAIConfig` 支持 accountId，`/api/ai/config` 按账号读写。
 - 仍待：上传、附件、图库、实际 AI 调用、应用身份、备份策略改为传递账号上下文。
+## 第一百二十五阶段：多账户隔离 A3 起步
+
+### [x] 245. 上传与文件读取按账号隔离
+
+- 本地上传写入 `uploads/accounts/<accountId>/`；旧全局目录仅管理员可回退读取。
+- S3 上传 key 增加 `accounts/<accountId>/` 前缀。
+- `/api/files/[name]` 与 `/api/files/s3/[...key]` 校验请求账号，普通账号读取他人文件返回 404。
+- 附件列表与删除按当前账号目录。
+- 实测账号 A 上传，账号 B 读取 404，管理员读取 200。
+- 仍待：备份目录隔离、旧附件迁移、图库前缀。

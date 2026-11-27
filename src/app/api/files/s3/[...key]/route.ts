@@ -1,15 +1,25 @@
 import { NextResponse } from "next/server";
 import { getObject } from "@/lib/s3";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ key: string[] }> };
 
-export async function GET(_request: Request, { params }: Params) {
+export async function GET(request: Request, { params }: Params) {
   const { key } = await params;
+  const account = accountForRequest(request);
   const objectKey = key.map((segment) => decodeURIComponent(segment)).join("/");
   if (objectKey.includes("..")) {
     return new NextResponse("bad key", { status: 400 });
+  }
+  const owner = objectKey.match(/^accounts\/([^/]+)\//)?.[1] ?? null;
+  if (
+    account &&
+    account.role !== "owner" &&
+    (!owner || owner !== account.id)
+  ) {
+    return new NextResponse("not found", { status: 404 });
   }
   const object = await getObject(objectKey);
   if (!object) return new NextResponse("not found", { status: 404 });

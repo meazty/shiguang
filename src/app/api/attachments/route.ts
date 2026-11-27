@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
+import { accountForRequest } from "@/lib/accounts";
 import {
   deleteObject,
   listStoredObjects,
@@ -22,8 +23,9 @@ function kind(name: string): string {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-export async function GET() {
-  const config = readStorageConfig();
+export async function GET(request: Request) {
+  const account = accountForRequest(request);
+  const config = readStorageConfig(account?.id);
   if (s3Ready(config)) {
     try {
       const objects = await listStoredObjects();
@@ -48,7 +50,7 @@ export async function GET() {
     }
   }
 
-  const dir = getUploadsDir();
+  const dir = getUploadsDir(account?.id);
   try {
     const names = await fs.readdir(dir);
     const items = await Promise.all(
@@ -75,6 +77,7 @@ export async function GET() {
   }
 }
 export async function DELETE(request: Request) {
+  const account = accountForRequest(request);
   const url = new URL(request.url);
   const key = url.searchParams.get("key");
   const name = url.searchParams.get("name");
@@ -92,7 +95,7 @@ export async function DELETE(request: Request) {
       if (!name || name.includes("/") || name.includes("..")) {
         return NextResponse.json({ error: "非法文件名" }, { status: 400 });
       }
-      await fs.rm(path.join(getUploadsDir(), name), { force: true });
+      await fs.rm(path.join(getUploadsDir(account?.id), name), { force: true });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
