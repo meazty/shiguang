@@ -1793,3 +1793,12 @@
 - 删除账号时清理其工作空间、页面、成员关系、账号设置、通知与会话；管理员账号不可删除。
 - 实测删除测试账号 200，账号消失，工作空间级联清理。
 - 仍待：删除账号时清理上传文件目录、旧附件迁移。
+## 第一百三十六阶段：A6 PostgreSQL 收口起步
+
+### [x] 256. PostgreSQL 目标 schema 与适配层
+
+- 新增 `db/postgres/schema.sql`：账号、工作空间、成员、页面、权限、通知、设置等目标表。
+- 全文搜索改为 `page_search + tsvector + GIN`。
+- 新增 `POSTGRES_MIGRATION.md`：连接/事务、FTS、JSON、备份、时间、主键迁移点。
+- 新增 `DbAdapter` 接口与 `createSqliteAdapter()`。
+- 仍待：业务模块改用适配器、实现 PostgreSQL 适配器、实际迁移测试。

@@ -1,0 +1,206 @@
+-- Gatherlight / 拾光 PostgreSQL schema draft.
+-- This is the target schema for A6. The application still runs on SQLite;
+-- see POSTGRES_MIGRATION.md for the adapter work required before using this.
+
+CREATE TABLE accounts (
+  id            text PRIMARY KEY,
+  username      text NOT NULL UNIQUE,
+  display_name  text NOT NULL DEFAULT '',
+  password_hash text NOT NULL,
+  salt          text NOT NULL,
+  role          text NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
+  created_at    timestamptz NOT NULL
+);
+
+CREATE TABLE auth_sessions (
+  id           text PRIMARY KEY,
+  account_id   text REFERENCES accounts(id) ON DELETE CASCADE,
+  created_at   timestamptz NOT NULL,
+  last_seen_at timestamptz NOT NULL,
+  expires_at   timestamptz NOT NULL,
+  user_agent   text NOT NULL DEFAULT '',
+  ip           text NOT NULL DEFAULT '',
+  revoked_at   timestamptz
+);
+
+CREATE TABLE workspaces (
+  id               text PRIMARY KEY,
+  name             text NOT NULL,
+  icon             text,
+  description      text NOT NULL DEFAULT '',
+  owner_account_id text REFERENCES accounts(id) ON DELETE SET NULL,
+  created_at       timestamptz NOT NULL
+);
+
+CREATE TABLE workspace_members (
+  id           text PRIMARY KEY,
+  workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  account_id   text REFERENCES accounts(id) ON DELETE SET NULL,
+  name         text NOT NULL,
+  email        text NOT NULL DEFAULT '',
+  role         text NOT NULL DEFAULT 'viewer'
+               CHECK (role IN ('viewer', 'commenter', 'editor', 'manager')),
+  created_at   timestamptz NOT NULL
+);
+CREATE INDEX idx_members_workspace ON workspace_members(workspace_id, created_at);
+CREATE INDEX idx_members_account ON workspace_members(account_id);
+
+CREATE TABLE pages (
+  id                 text PRIMARY KEY,
+  parent_id          text REFERENCES pages(id) ON DELETE CASCADE,
+  workspace_id       text REFERENCES workspaces(id) ON DELETE CASCADE,
+  title              text NOT NULL DEFAULT '',
+  icon               text,
+  cover              text,
+  cover_y            integer NOT NULL DEFAULT 50,
+  position           text NOT NULL,
+  pinned             boolean NOT NULL DEFAULT false,
+  tags               jsonb NOT NULL DEFAULT '[]'::jsonb,
+  locked             boolean NOT NULL DEFAULT false,
+  lock_hash          text,
+  lock_salt          text,
+  lock_hint          text,
+  lock_recovery_hash text,
+  lock_recovery_salt text,
+  created_at         timestamptz NOT NULL,
+  updated_at         timestamptz NOT NULL,
+  archived_at        timestamptz
+);
+CREATE INDEX idx_pages_parent ON pages(parent_id, position);
+CREATE INDEX idx_pages_workspace ON pages(workspace_id, archived_at);
+
+CREATE TABLE page_docs (
+  page_id    text PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+  doc        text NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+
+CREATE TABLE page_versions (
+  id         text PRIMARY KEY,
+  page_id    text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  doc        text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+CREATE INDEX idx_versions_page ON page_versions(page_id, created_at DESC);
+
+-- Full-text search target. The SQLite page_fts virtual table becomes this
+-- table plus a GIN index; searchPages() must switch to tsquery/ILIKE.
+CREATE TABLE page_search (
+  page_id text PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+  title   text NOT NULL DEFAULT '',
+  body    text NOT NULL DEFAULT '',
+  search_vector tsvector GENERATED ALWAYS AS (
+    to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(body, ''))
+  ) STORED
+);
+CREATE INDEX idx_page_search ON page_search USING GIN(search_vector);
+
+CREATE TABLE page_permissions (
+  page_id    text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  role       text NOT NULL DEFAULT 'viewer'
+             CHECK (role IN ('viewer', 'commenter', 'editor', 'manager')),
+  created_at timestamptz NOT NULL,
+  PRIMARY KEY (page_id, account_id)
+);
+
+CREATE TABLE page_shares (
+  token      text PRIMARY KEY,
+  page_id    text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  role       text NOT NULL DEFAULT 'viewer',
+  permission text NOT NULL DEFAULT 'viewer',
+  expires_at timestamptz,
+  key_salt   text,
+  key_hash   text,
+  created_at timestamptz NOT NULL
+);
+
+CREATE TABLE comments (
+  id          text PRIMARY KEY,
+  page_id     text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  block_id    text,
+  anchor_text text,
+  body        text NOT NULL,
+  resolved_at timestamptz,
+  created_at  timestamptz NOT NULL
+);
+CREATE INDEX idx_comments_page ON comments(page_id, created_at);
+
+CREATE TABLE page_links (
+  source_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  target_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  PRIMARY KEY (source_id, target_id)
+);
+
+CREATE TABLE account_settings (
+  account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  key        text NOT NULL,
+  value      text NOT NULL,
+  updated_at timestamptz NOT NULL,
+  PRIMARY KEY (account_id, key)
+);
+
+CREATE TABLE notifications (
+  id           text PRIMARY KEY,
+  account_id   text REFERENCES accounts(id) ON DELETE CASCADE,
+  page_id      text REFERENCES pages(id) ON DELETE CASCADE,
+  title        text NOT NULL,
+  body         text NOT NULL DEFAULT '',
+  url          text,
+  repeat       text NOT NULL DEFAULT 'none',
+  due_at       timestamptz NOT NULL,
+  delivered_at timestamptz,
+  read_at      timestamptz,
+  created_at   timestamptz NOT NULL
+);
+CREATE INDEX idx_notifications_due ON notifications(due_at);
+CREATE INDEX idx_notifications_account ON notifications(account_id, due_at);
+
+CREATE TABLE inbox_items (
+  id         text PRIMARY KEY,
+  content    text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE TABLE page_templates (
+  id         text PRIMARY KEY,
+  name       text NOT NULL,
+  icon       text,
+  doc        text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE TABLE audit_events (
+  id         text PRIMARY KEY,
+  actor      text NOT NULL,
+  action     text NOT NULL,
+  target     text NOT NULL DEFAULT '',
+  detail     text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL
+);
+CREATE INDEX idx_audit_created ON audit_events(created_at DESC);
+
+CREATE TABLE ai_cache (
+  key        text PRIMARY KEY,
+  value      text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE TABLE auth_attempts (
+  id        text PRIMARY KEY,
+  ip        text NOT NULL,
+  failed_at timestamptz NOT NULL
+);
+CREATE INDEX idx_auth_attempts_ip ON auth_attempts(ip, failed_at);
+
+CREATE TABLE sync_state (
+  page_id    text PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+  remote_rev text,
+  synced_at  timestamptz
+);
+
+CREATE TABLE sync_tombstones (
+  page_id    text PRIMARY KEY,
+  remote_rev text,
+  deleted_at timestamptz NOT NULL
+);

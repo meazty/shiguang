@@ -70,12 +70,12 @@ SQLite 专有部分（FTS5、WAL、`VACUUM INTO`）封装在存储层，迁移 P
 - 管理员可跨账号查看，普通账号不可；
 - 验收：账号设置只显示自己的会话，管理员可管理全部。
 
-### A6 PostgreSQL 兼容收口
+### A6 PostgreSQL 兼容收口（进行中）
 
 - 抽象 `StorageAdapter`：设置、备份、FTS、文件；
 - 业务 SQL 不出现 SQLite 专有语法；
 - 文档记录 PostgreSQL 迁移点；
-- 验收：SQLite 全量测试通过，PostgreSQL 适配层有接口与迁移说明。
+- 已产出目标 schema、迁移说明、DbAdapter 接口与 SQLite 适配器；业务模块尚未全部改用适配器，PostgreSQL 适配器未实现。\n- 验收：SQLite 全量测试通过，PostgreSQL 适配层有接口与迁移说明。
 
 ## 执行顺序
 
