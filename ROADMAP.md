@@ -2469,3 +2469,11 @@
 - 加载时把历史 `htmlEmbed` 块降级为 `codeBlock`（language=html），保留 HTML 源码，页面可正常打开。
 - 块类型白名单补齐 `htmlEmbed`。
 - 新插入的 HTML 块仍以片段预览显示；刷新后暂时显示为 HTML 代码块。
+## 第二百一十八阶段：HTML 块刷新稳定性收口
+
+### [x] 339. 刷新崩溃的兼容处理
+
+- 实测 `htmlEmbed` 即使改为 inline content / 字符串高度，BlockNote `initialContent` 仍拒绝该自定义块。
+- 最终采用兼容降级：加载时把历史 HTML 块转成 `codeBlock(language=html)`，保留源码，页面正常打开。
+- 新插入仍可预览；刷新后显示为 HTML 代码块，不再整页崩溃。
+- 后续若要保留预览，需要改为「标准块 + 自定义渲染」而非自定义块持久化。

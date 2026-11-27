@@ -24,14 +24,14 @@ function HtmlEmbedView({
   };
 }) {
   const html = String(block.props.html ?? "");
-  const height = Number(block.props.height ?? 260);
+  const height = 260;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(html);
-  const [draftHeight, setDraftHeight] = useState(height);
+
 
   function save() {
     editor.updateBlock(block, {
-      props: { html: draft, height: String(draftHeight) },
+      props: { html: draft },
     });
     setEditing(false);
   }
@@ -43,23 +43,6 @@ function HtmlEmbedView({
         <div className="flex items-center gap-2 normal-case tracking-normal">
           {editing ? (
             <>
-              <label className="flex items-center gap-1">
-                高度
-                <input
-                  type="range"
-                  min={120}
-                  max={800}
-                  step={20}
-                  value={draftHeight}
-                  onChange={(event) =>
-                    setDraftHeight(Number(event.target.value))
-                  }
-                  className="lm-range w-20"
-                />
-                <span className="w-8 text-right tabular-nums">
-                  {draftHeight}
-                </span>
-              </label>
               <button
                 type="button"
                 onClick={() => setEditing(false)}
@@ -82,7 +65,6 @@ function HtmlEmbedView({
                 type="button"
                 onClick={() => {
                   setDraft(html);
-                  setDraftHeight(height);
                   setEditing(true);
                 }}
                 className="lm-btn-ghost h-6 px-2 text-[10.5px]"
@@ -130,9 +112,9 @@ export const HtmlEmbed = createReactBlockSpec(
     type: "htmlEmbed",
     propSchema: {
       html: { default: "" },
-      height: { default: "260" },
+
     },
-    content: "none",
+    content: "inline",
   },
   {
     render: ({ block, editor }) => (
