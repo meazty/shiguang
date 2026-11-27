@@ -77,6 +77,13 @@ export function denyComment(request: Request, pageId: string): Response | null {
     : Response.json({ error: "当前账号没有评论权限" }, { status: 403 });
 }
 
+export function denyAdmin(request: Request): Response | null {
+  const account = accountForRequest(request);
+  return !account || account.role === "owner"
+    ? null
+    : Response.json({ error: "仅管理员可访问" }, { status: 403 });
+}
+
 export { getAccount };
 
 export function listPageOverrides(pageId: string): Array<{

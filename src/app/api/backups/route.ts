@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { createBackup, getBackupsDir, listBackups } from "@/lib/db";
+import { denyAdmin } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = denyAdmin(request);
+  if (denied) return denied;
   return NextResponse.json({
     backups: listBackups(),
     dir: getBackupsDir(),
@@ -11,6 +14,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = denyAdmin(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     force?: boolean;
   };

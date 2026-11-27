@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { restoreBackup } from "@/lib/db";
+import { denyAdmin } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const denied = denyAdmin(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as { name?: string };
   if (!body.name) {
     return NextResponse.json({ error: "缺少备份文件名" }, { status: 400 });
