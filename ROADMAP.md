@@ -2158,3 +2158,10 @@
 - 发现并修复 `accountForRequestAsync` 在未启用认证时不返回 owner 的问题。
 - 发现运行时配置读取仍被旧环境变量判断覆盖，已改为配置文件优先。
 - 待修：PostgreSQL 搜索返回 0，需检查 page_docs 搜索查询。
+## 第一百七十八阶段：PostgreSQL 搜索修复
+
+### [x] 298. 配置文件驱动下的搜索
+
+- `asyncSearchPages` 改为使用 `databaseUrl()` 判断 PostgreSQL，不再依赖环境变量。
+- 实测配置文件切到 PostgreSQL 后搜索命中 1 条「PG 安装页」。
+- 已恢复 SQLite 配置，服务继续运行 SQLite。

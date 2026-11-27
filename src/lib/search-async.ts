@@ -1,4 +1,4 @@
-import { databaseProvider } from "@/lib/database-config";
+import { databaseProvider, databaseUrl } from "@/lib/database-config";
 import { searchPages, type SearchHit } from "@/lib/pages";
 import type { Page } from "@/lib/types";
 import { getPostgresPool } from "./db/postgres-pool";
@@ -29,7 +29,7 @@ export async function asyncSearchPages(
   query: string,
   limit = 30,
 ): Promise<SearchHit[]> {
-  if (databaseProvider() !== "postgres" || !process.env.DATABASE_URL) {
+  if (databaseProvider() !== "postgres" || !databaseUrl()) {
     return searchPages(query, limit);
   }
 
