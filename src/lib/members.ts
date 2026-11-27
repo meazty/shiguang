@@ -7,6 +7,7 @@ export type WorkspaceMember = {
   name: string;
   email: string;
   role: MemberRole;
+  accountId: string | null;
   createdAt: string;
 };
 
@@ -23,6 +24,7 @@ function asMember(row: Record<string, unknown>): WorkspaceMember {
     workspaceId: String(row.workspace_id),
     name: String(row.name ?? ""),
     email: String(row.email ?? ""),
+    accountId: row.account_id ? String(row.account_id) : null,
     role: ROLES.has(String(row.role) as MemberRole)
       ? (String(row.role) as MemberRole)
       : "viewer",
@@ -41,12 +43,12 @@ export function listMembers(workspaceId: string): WorkspaceMember[] {
 
 export function addMember(
   workspaceId: string,
-  input: { name: string; email?: string; role?: MemberRole },
+  input: { name: string; email?: string; role?: MemberRole; accountId?: string | null },
 ): WorkspaceMember {
   const id = newId();
   getDb()
     .prepare(
-      "INSERT INTO workspace_members (id, workspace_id, name, email, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO workspace_members (id, workspace_id, name, email, role, account_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       id,
@@ -54,6 +56,7 @@ export function addMember(
       input.name.trim() || "未命名成员",
       input.email?.trim() ?? "",
       input.role && ROLES.has(input.role) ? input.role : "viewer",
+      input.accountId ?? null,
       nowIso(),
     );
   return listMembers(workspaceId).find((member) => member.id === id)!;
@@ -62,7 +65,7 @@ export function addMember(
 export function updateMember(
   workspaceId: string,
   id: string,
-  patch: { name?: string; email?: string; role?: MemberRole },
+  patch: { name?: string; email?: string; role?: MemberRole; accountId?: string | null },
 ): WorkspaceMember | null {
   const sets: string[] = [];
   const values: string[] = [];
@@ -77,6 +80,10 @@ export function updateMember(
   if (patch.role !== undefined && ROLES.has(patch.role)) {
     sets.push("role = ?");
     values.push(patch.role);
+  }
+  if (patch.accountId !== undefined) {
+    sets.push("account_id = ?");
+    values.push(patch.accountId ?? "");
   }
   if (sets.length > 0) {
     getDb()

@@ -9,7 +9,9 @@ type Member = {
   name: string;
   email: string;
   role: Role;
+  accountId: string | null;
 };
+type Account = { id: string; username: string; displayName: string };
 
 const ROLES: Array<{ value: Role; label: string }> = [
   { value: "viewer", label: "查看" },
@@ -20,6 +22,7 @@ const ROLES: Array<{ value: Role; label: string }> = [
 
 export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const [members, setMembers] = useState<Member[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("viewer");
@@ -104,6 +107,23 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
                   </p>
                 )}
               </div>
+              <select
+                value={member.accountId ?? ""}
+                onChange={(event) =>
+                  void patch(member, {
+                    accountId: event.target.value || null,
+                  } as Partial<Member>)
+                }
+                className="h-7 max-w-[110px] rounded-[var(--lm-radius-control)] border border-line bg-canvas px-1.5 text-[11.5px] text-muted outline-none"
+                aria-label="绑定账号"
+              >
+                <option value="">未绑定</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.displayName || account.username}
+                  </option>
+                ))}
+              </select>
               <select
                 value={member.role}
                 onChange={(event) =>

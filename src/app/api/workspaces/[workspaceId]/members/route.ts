@@ -16,6 +16,7 @@ export async function POST(request: Request, { params }: Params) {
     name?: string;
     email?: string;
     role?: "viewer" | "commenter" | "editor" | "manager";
+    accountId?: string | null;
   };
   if (!body.name?.trim()) {
     return NextResponse.json({ error: "缺少成员名称" }, { status: 400 });
@@ -24,6 +25,7 @@ export async function POST(request: Request, { params }: Params) {
     name: body.name,
     email: body.email,
     role: body.role,
+    accountId: body.accountId ?? null,
   });
   logAudit({ action: "member.add", target: member.id, detail: member.name });
   return NextResponse.json({ member }, { status: 201 });

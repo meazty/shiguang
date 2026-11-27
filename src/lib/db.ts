@@ -287,6 +287,12 @@ function migrate(db: DatabaseSync): void {
   if (!sessionColumns.some((column) => column.name === "account_id")) {
     db.exec("ALTER TABLE auth_sessions ADD COLUMN account_id TEXT");
   }
+  const memberColumns = db
+    .prepare("PRAGMA table_info(workspace_members)")
+    .all() as Array<{ name?: string }>;
+  if (!memberColumns.some((column) => column.name === "account_id")) {
+    db.exec("ALTER TABLE workspace_members ADD COLUMN account_id TEXT");
+  }
   const columns = db
     .prepare("PRAGMA table_info(pages)")
     .all() as Array<{ name?: string }>;
