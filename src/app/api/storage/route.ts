@@ -3,9 +3,9 @@ import { invalidateGalleryCache } from "@/lib/gallery-cache";
 import {
   galleryReady,
   listBuckets,
-  readStorageConfig,
+  readStorageConfigAsync,
   resolveGallery,
-  saveStorageConfig,
+  saveStorageConfigAsync,
   s3Ready,
   type StorageConfig,
 } from "@/lib/s3";
@@ -15,7 +15,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const account = accountForRequest(request);
-  const config = readStorageConfig(account?.id);
+  const config = await readStorageConfigAsync(
+    account?.role === "owner" ? undefined : account?.id,
+  );
   return NextResponse.json({
     mode: config.mode,
     s3: {
@@ -43,7 +45,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as Partial<StorageConfig>;
-  const current = readStorageConfig(account?.id);
+  const current = await readStorageConfigAsync(account?.id);
   const next: StorageConfig = {
     mode: body.mode === "s3" ? "s3" : "local",
     s3: {
@@ -63,7 +65,7 @@ export async function PUT(request: Request) {
           : current.gallery.secretKey,
     },
   };
-  saveStorageConfig(next, account?.id);
+  await saveStorageConfigAsync(next, account?.id);
   invalidateGalleryCache();
   return NextResponse.json({
     ok: true,
@@ -77,7 +79,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     target?: "files" | "gallery";
   };
-  const config = readStorageConfig(account?.id);
+  const config = await readStorageConfigAsync(
+    account?.role === "owner" ? undefined : account?.id,
+  );
   const target = body.target === "gallery" ? "gallery" : "files";
   const s3 = target === "gallery" ? resolveGallery(config) : config.s3;
   if (!s3) {

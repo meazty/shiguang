@@ -1942,3 +1942,12 @@
 - 首页页面统计改用 `asyncListPages`。
 - 实测应用身份返回「拾光」，首页 200。
 - 仍待：存储/AI 配置读取异步化，运行时切换。
+## 第一百五十三阶段：A6 存储配置异步化
+
+### [x] 273. 存储配置读写异步
+
+- 新增 `readStorageConfigAsync` / `saveStorageConfigAsync`。
+- `/api/storage` GET/PUT/POST 改为异步读取配置。
+- 修复普通账号无存储设置时回退到管理员全局 S3 配置的问题：非管理员现在返回本地默认配置。
+- 实测新账号 storage mode=local、ready=false、无 accessKey。
+- 仍待：AI 配置异步化、上传/图库内部读取配置异步化、运行时切换。

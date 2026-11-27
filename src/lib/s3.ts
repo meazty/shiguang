@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
-import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
+import { getAccountSetting, getAccountSettingAsync, setAccountSetting, setAccountSettingAsync } from "@/lib/account-settings";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type S3Config = {
   endpoint: string;
@@ -57,9 +58,10 @@ export function readStorageConfig(accountId?: string): StorageConfig {
           gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
         };
       } catch {
-        /* fall through to global */
+        /* fall through */
       }
     }
+    return structuredClone(DEFAULT_CONFIG);
   }
   try {
     const row = getDb()
@@ -380,4 +382,53 @@ export async function deleteGalleryObject(key: string): Promise<void> {
   if (!config) throw new Error("图库存储尚未配置");
   const response = await request(config, "DELETE", key);
   if (!response.ok) throw new Error(`图库删除失败 (${response.status})`);
+}
+export async function readStorageConfigAsync(
+  accountId?: string,
+): Promise<StorageConfig> {
+  if (accountId) {
+    const scoped = await getAccountSettingAsync(accountId, "storage");
+    if (scoped) {
+      try {
+        const parsed = JSON.parse(scoped) as Partial<StorageConfig>;
+        return {
+          mode: parsed.mode === "s3" ? "s3" : "local",
+          s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
+          gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
+        };
+      } catch {
+        /* fall through */
+      }
+    }
+    return structuredClone(DEFAULT_CONFIG);
+  }
+  const row = await getAsyncDbAdapter().get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    [META_KEY],
+  );
+  if (!row?.value) return structuredClone(DEFAULT_CONFIG);
+  try {
+    const parsed = JSON.parse(row.value) as Partial<StorageConfig>;
+    return {
+      mode: parsed.mode === "s3" ? "s3" : "local",
+      s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
+      gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
+    };
+  } catch {
+    return structuredClone(DEFAULT_CONFIG);
+  }
+}
+
+export async function saveStorageConfigAsync(
+  next: StorageConfig,
+  accountId?: string,
+): Promise<void> {
+  if (accountId) {
+    await setAccountSettingAsync(accountId, "storage", JSON.stringify(next));
+    return;
+  }
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [META_KEY, JSON.stringify(next)],
+  );
 }
