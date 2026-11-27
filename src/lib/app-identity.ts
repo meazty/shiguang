@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getAccountSetting, setAccountSetting } from "@/lib/account-settings";
 
 export type AppIdentity = {
   name: string;
@@ -14,7 +15,20 @@ export const DEFAULT_APP_IDENTITY: AppIdentity = {
   description: "把散落的片刻收进一页纸",
 };
 
-export function readAppIdentity(): AppIdentity {
+export function readAppIdentity(accountId?: string): AppIdentity {
+  if (accountId) {
+    const scoped = getAccountSetting(accountId, KEY);
+    if (scoped) {
+      try {
+        return {
+          ...DEFAULT_APP_IDENTITY,
+          ...(JSON.parse(scoped) as Partial<AppIdentity>),
+        };
+      } catch {
+        /* fall through */
+      }
+    }
+  }
   try {
     const row = getDb()
       .prepare("SELECT value FROM meta WHERE key = ?")

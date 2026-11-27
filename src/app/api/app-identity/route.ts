@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readAppIdentity, writeAppIdentity } from "@/lib/app-identity";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
