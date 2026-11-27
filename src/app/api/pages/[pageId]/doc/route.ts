@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDoc, saveDoc } from "@/lib/pages";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
+import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function PUT(request: Request, { params }: Params) {
   const { pageId } = await params;
+  const denied = denyWrite(request, pageId);
+  if (denied) return denied;
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }

@@ -6,6 +6,7 @@ import {
   purgePage,
   updatePage,
 } from "@/lib/pages";
+import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "没有选择页面" }, { status: 400 });
   }
   const action = body.action;
+  for (const id of ids) {
+    const denied = denyWrite(request, id);
+    if (denied) return denied;
+  }
 
   if (action === "archive") {
     let count = 0;

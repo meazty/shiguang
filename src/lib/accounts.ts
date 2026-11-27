@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getDb, newId, nowIso } from "./db";
+import { sessionIdFromToken, verifySession } from "./auth";
 
 export type Account = {
   id: string;
@@ -119,4 +120,18 @@ export function ensureOwnerAccount(): Account {
     )
     .run(id, "admin", "管理员", hashValue, salt, nowIso());
   return getAccount(id)!;
+}
+
+export function accountForRequest(request: Request): Account | null {
+  const token = request.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1];
+  if (!token || !verifySession(token)) return null;
+  const id = sessionIdFromToken(token);
+  if (!id) return null;
+  const row = getDb()
+    .prepare("SELECT account_id FROM auth_sessions WHERE id = ?")
+    .get(id) as { account_id?: string | null } | undefined;
+  if (row?.account_id) return getAccount(row.account_id);
+  return ensureOwnerAccount();
 }

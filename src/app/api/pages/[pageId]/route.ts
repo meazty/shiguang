@@ -7,6 +7,7 @@ import {
   unarchivePage,
   updatePage,
 } from "@/lib/pages";
+import { denyWrite } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const { pageId } = await params;
+  const denied = denyWrite(request, pageId);
+  if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     title?: string;
     icon?: string | null;
@@ -44,8 +47,10 @@ export async function PATCH(request: Request, { params }: Params) {
   return NextResponse.json({ page });
 }
 
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
   const { pageId } = await params;
+  const denied = denyWrite(request, pageId);
+  if (denied) return denied;
   purgePage(pageId);
   return NextResponse.json({ ok: true });
 }
