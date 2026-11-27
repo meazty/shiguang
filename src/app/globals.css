@@ -3396,3 +3396,43 @@ html[data-accent-material="ceramic"] .lm-btn-accent:active {
     inset 0 -1px 0 rgba(255, 255, 255, 0.4),
     0 1px 2px rgba(0, 0, 0, 0.06);
 }
+html[data-accent-material="ceramic"] .lm-btn-accent {
+  background-color: transparent;
+}
+/* Ceramic uses plain rgba layers for reliable painting across browsers. */
+html[data-accent-material="ceramic"] .lm-btn-accent {
+  background-color: var(--lm-accent);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.42) 36%,
+    rgba(255, 255, 255, 0.2) 72%,
+    rgba(0, 0, 0, 0.06) 100%
+  );
+  color: #1f2a26;
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.12),
+    0 1px 1px rgba(0, 0, 0, 0.06),
+    0 5px 14px rgba(0, 0, 0, 0.08);
+}
+html[data-accent-material="ceramic"] .lm-btn-accent:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 2px rgba(0, 0, 0, 0.08);
+}
+/* Ceramic: solid glazed tint avoids gradient paint inconsistencies. */
+html[data-accent-material="ceramic"] .lm-btn-accent {
+  background: color-mix(in srgb, var(--lm-accent) 18%, white) !important;
+  background-image: none !important;
+  color: #1f2a26 !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 3px rgba(0, 0, 0, 0.12),
+    0 1px 1px rgba(0, 0, 0, 0.06),
+    0 5px 14px rgba(0, 0, 0, 0.08) !important;
+}
