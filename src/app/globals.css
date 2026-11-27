@@ -3172,7 +3172,7 @@ html[data-keyboard="1"] .mobile-page-bar {
     var(--lm-accent-fill, var(--lm-accent)) 0%,
     var(--lm-accent-fill-2, var(--lm-accent-2, color-mix(in srgb, var(--lm-accent) 62%, white))) 100%
   );
-  color: #fff;
+  color: var(--lm-accent-contrast, #fff);
   border-color: transparent;
 }
 .lm-btn-accent:hover {
