@@ -4,7 +4,7 @@ import {
   deleteGalleryObject,
   galleryReady,
   listGallery,
-  readStorageConfig,
+  readStorageConfigAsync,
 } from "@/lib/s3";
 import {
   galleryReferenceText,
@@ -29,7 +29,7 @@ function etagOf(items: unknown): string {
 
 export async function GET(request: Request) {
   const account = accountForRequest(request);
-  const config = readStorageConfig(account?.id);
+  const config = await readStorageConfigAsync(account?.id);
   if (!galleryReady(config)) {
     return NextResponse.json({ items: [], ready: false });
   }
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 
   if (!items) {
     try {
-      items = await listGallery();
+      items = await listGallery(200, config);
       if (account && account.role !== "owner") {
         items = items.filter((item) =>
           item.key.startsWith(`accounts/${account.id}/`),
@@ -80,12 +80,22 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "缺少文件 key" }, { status: 400 });
   }
 
-  const config = readStorageConfig();
+  const account = accountForRequest(request);
+  const config = await readStorageConfigAsync(account?.id);
   if (!galleryReady(config)) {
     return NextResponse.json({ error: "图库尚未配置" }, { status: 400 });
   }
+  if (
+    account &&
+    account.role !== "owner" &&
+    !key.startsWith(`accounts/${account.id}/`)
+  ) {
+    return NextResponse.json({ error: "文件不存在" }, { status: 404 });
+  }
 
-  const items = readGalleryCache(galleryConfigKey(config)) ?? (await listGallery());
+  const items =
+    readGalleryCache(`${galleryConfigKey(config)}|${account?.id ?? "all"}`) ??
+    (await listGallery(200, config));
   const usage = galleryUsage(items, galleryReferenceText());
   const referenced = usage[key] ?? 0;
   if (referenced > 0) {
@@ -96,7 +106,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    await deleteGalleryObject(key);
+    await deleteGalleryObject(key, config);
     invalidateGalleryCache();
     return NextResponse.json({ ok: true });
   } catch (error) {

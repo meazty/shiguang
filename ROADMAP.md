@@ -1984,3 +1984,11 @@
 - `/api/upload` 改为 `readStorageConfigAsync(account?.id)`，S3 上传显式传当前账号配置。
 - 本地/S3 上传仍按 `accounts/<id>/` 隔离。
 - 仍待：图库列表/缩略图配置读取异步化，运行时切换。
+## 第一百五十八阶段：A6 图库配置异步化
+
+### [x] 278. 图库列表/删除使用账号配置
+
+- `listGallery` / `deleteGalleryObject` 支持传入存储配置。
+- `/api/gallery` GET/DELETE 改用 `readStorageConfigAsync(account?.id)`，列表和缓存 key 使用当前账号配置。
+- 普通账号删除图库对象前校验 `accounts/<id>/` 前缀。
+- 仍待：缩略图路由、运行时切换。
