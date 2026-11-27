@@ -191,6 +191,14 @@ CREATE TABLE IF NOT EXISTS workspace_members (
 );
 CREATE INDEX IF NOT EXISTS idx_members_workspace ON workspace_members(workspace_id, created_at);
 
+CREATE TABLE IF NOT EXISTS page_permissions (
+  page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  role       TEXT NOT NULL DEFAULT 'viewer',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (page_id, account_id)
+);
+
 CREATE TABLE IF NOT EXISTS audit_events (
   id         TEXT PRIMARY KEY,
   actor      TEXT NOT NULL,

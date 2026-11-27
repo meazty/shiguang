@@ -2,6 +2,7 @@ import { getAccount, accountForRequest, type Account } from "./accounts";
 import { getDb } from "./db";
 import { getPage } from "./pages";
 import type { MemberRole } from "./members";
+type Role = MemberRole;
 
 export type AccessRole = MemberRole | "owner";
 
@@ -33,6 +34,18 @@ export function roleForPage(
 ): AccessRole | null {
   if (!account) return null;
   if (account.role === "owner") return "owner";
+  let cursor: string | null = pageId;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor)) {
+    seen.add(cursor);
+    const row = getDb()
+      .prepare(
+        "SELECT role FROM page_permissions WHERE page_id = ? AND account_id = ?",
+      )
+      .get(cursor, account.id) as { role?: string } | undefined;
+    if (row?.role) return row.role as AccessRole;
+    cursor = getPage(cursor)?.parentId ?? null;
+  }
   const page = getPage(pageId);
   if (!page) return null;
   return roleForWorkspace(account, page.workspaceId ?? null);
@@ -65,3 +78,34 @@ export function denyComment(request: Request, pageId: string): Response | null {
 }
 
 export { getAccount };
+
+export function listPageOverrides(pageId: string): Array<{
+  accountId: string;
+  role: AccessRole;
+}> {
+  return getDb()
+    .prepare(
+      "SELECT account_id AS accountId, role FROM page_permissions WHERE page_id = ?",
+    )
+    .all(pageId) as Array<{ accountId: string; role: AccessRole }>;
+}
+
+export function setPageOverride(
+  pageId: string,
+  accountId: string,
+  role: Role,
+): void {
+  getDb()
+    .prepare(
+      "INSERT INTO page_permissions (page_id, account_id, role, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(page_id, account_id) DO UPDATE SET role = excluded.role",
+    )
+    .run(pageId, accountId, role, new Date().toISOString());
+}
+
+export function removePageOverride(pageId: string, accountId: string): void {
+  getDb()
+    .prepare(
+      "DELETE FROM page_permissions WHERE page_id = ? AND account_id = ?",
+    )
+    .run(pageId, accountId);
+}
