@@ -99,7 +99,11 @@ export function ensureOwnerAccount(): Account {
   const existing = getDb()
     .prepare("SELECT * FROM accounts WHERE role = 'owner' LIMIT 1")
     .get() as Row | undefined;
-  if (existing) return asAccount(existing);
+  if (existing) {
+    const account = asAccount(existing);
+    bootstrapOwnerSettings(account.id);
+    return account;
+  }
   const auth = getDb()
     .prepare("SELECT value FROM meta WHERE key = 'auth'")
     .get() as { value?: string } | undefined;
@@ -121,7 +125,39 @@ export function ensureOwnerAccount(): Account {
       "INSERT INTO accounts (id, username, display_name, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?, 'owner', ?)",
     )
     .run(id, "admin", "管理员", hashValue, salt, nowIso());
-  return getAccount(id)!;
+  const account = getAccount(id)!;
+  bootstrapOwnerSettings(account.id);
+  return account;
+}
+
+function bootstrapOwnerSettings(accountId: string): void {
+  try {
+    const db = getDb();
+    db.prepare(
+      "UPDATE workspaces SET owner_account_id = ? WHERE owner_account_id IS NULL",
+    ).run(accountId);
+    const keys = [
+      "ai_config",
+      "app_identity",
+      "storage",
+      "backup_retention",
+      "sync_device_id",
+      "sync_last_report",
+      "active_workspace",
+    ];
+    const rows = db
+      .prepare(
+        `SELECT key, value FROM meta WHERE key IN (${keys.map(() => "?").join(",")})`,
+      )
+      .all(...keys) as Array<{ key: string; value: string }>;
+    for (const row of rows) {
+      db.prepare(
+        "INSERT INTO account_settings (account_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, key) DO NOTHING",
+      ).run(accountId, row.key, row.value, nowIso());
+    }
+  } catch {
+    /* best effort */
+  }
 }
 
 export function accountForToken(token: string | undefined): Account | null {

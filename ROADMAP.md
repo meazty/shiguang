@@ -1684,3 +1684,12 @@
 - `loadSettings/saveSettings` 的 localStorage key 改为 `lumen-settings:<accountId>`。
 - 管理员账号继续沿用原 key，避免旧偏好丢失。
 - 仍未隔离：服务端存储配置、备份目录、附件、会话列表。
+## 第一百二十三阶段：多账户隔离 A1
+
+### [x] 243. 租户数据模型与管理员迁移
+
+- 新增 `ACCOUNT_ISOLATION_PLAN.md`：共享数据库 + `account_id` 租户列，明确不做一账号一 SQLite，兼容后续 PostgreSQL。
+- 新增 `account_settings(account_id,key,value,updated_at)`；`workspaces` 增加 `owner_account_id`。
+- 管理员账号初始化时把现有工作空间归属管理员，并复制 AI/存储/备份策略/同步等全局设置到账号设置。
+- 验收：构建通过；旧全局 meta 保留作为迁移回退。
+- 下一阶段 A2：设置 API 改为按当前账号读写。

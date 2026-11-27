@@ -174,7 +174,8 @@ CREATE TABLE IF NOT EXISTS workspaces (
   name        TEXT NOT NULL,
   icon        TEXT,
   description TEXT NOT NULL DEFAULT '',
-  created_at  TEXT NOT NULL
+  created_at  TEXT NOT NULL,
+  owner_account_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS meta (
@@ -190,6 +191,14 @@ CREATE TABLE IF NOT EXISTS workspace_members (
   created_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_members_workspace ON workspace_members(workspace_id, created_at);
+
+CREATE TABLE IF NOT EXISTS account_settings (
+  account_id TEXT NOT NULL,
+  key        TEXT NOT NULL,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (account_id, key)
+);
 
 CREATE TABLE IF NOT EXISTS page_permissions (
   page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
@@ -294,6 +303,12 @@ function migrate(db: DatabaseSync): void {
     .all() as Array<{ name?: string }>;
   if (!sessionColumns.some((column) => column.name === "account_id")) {
     db.exec("ALTER TABLE auth_sessions ADD COLUMN account_id TEXT");
+  }
+  const workspaceColumns = db
+    .prepare("PRAGMA table_info(workspaces)")
+    .all() as Array<{ name?: string }>;
+  if (!workspaceColumns.some((column) => column.name === "owner_account_id")) {
+    db.exec("ALTER TABLE workspaces ADD COLUMN owner_account_id TEXT");
   }
   const memberColumns = db
     .prepare("PRAGMA table_info(workspace_members)")
