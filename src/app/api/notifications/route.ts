@@ -3,6 +3,7 @@ import {
   createPageReminder,
   createReminder,
   listNotifications,
+  setNotificationAccount,
   unreadNotificationCount,
   type RepeatRule,
 } from "@/lib/notifications";
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const account = accountForRequest(request);
   const body = (await request.json().catch(() => ({}))) as {
     pageId?: string;
     dueAt?: string;
@@ -42,6 +44,7 @@ export async function POST(request: Request) {
       body: "看到这条，说明提醒和桌面通知已经接通。",
       dueAt: new Date().toISOString(),
     });
+    if (account) setNotificationAccount(notification.id, account.id);
     return NextResponse.json({ notification }, { status: 201 });
   }
   if (!body.pageId || !body.dueAt) {
@@ -65,5 +68,6 @@ export async function POST(request: Request) {
   if (!notification) {
     return NextResponse.json({ error: "页面不存在" }, { status: 404 });
   }
+  if (account) setNotificationAccount(notification.id, account.id);
   return NextResponse.json({ notification }, { status: 201 });
 }

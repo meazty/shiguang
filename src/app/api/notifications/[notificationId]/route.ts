@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { markNotification } from "@/lib/notifications";
+import { markNotification, notificationOwned } from "@/lib/notifications";
+import { accountForRequest } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,10 @@ type Params = { params: Promise<{ notificationId: string }> };
 
 export async function PATCH(request: Request, { params }: Params) {
   const { notificationId } = await params;
+  const account = accountForRequest(request);
+  if (!notificationOwned(notificationId, account?.id)) {
+    return NextResponse.json({ error: "通知不存在" }, { status: 404 });
+  }
   const body = (await request.json().catch(() => ({}))) as {
     action?: "read" | "unread" | "snooze";
     minutes?: number;
@@ -23,8 +28,12 @@ export async function PATCH(request: Request, { params }: Params) {
   return NextResponse.json({ notification });
 }
 
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
   const { notificationId } = await params;
+  const account = accountForRequest(request);
+  if (!notificationOwned(notificationId, account?.id)) {
+    return NextResponse.json({ error: "通知不存在" }, { status: 404 });
+  }
   markNotification(notificationId, "delete");
   return NextResponse.json({ ok: true });
 }

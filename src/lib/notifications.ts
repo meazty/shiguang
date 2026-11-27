@@ -190,3 +190,23 @@ export function markNotification(
     .get(id) as Row | undefined;
   return row ? asNotification(row) : null;
 }
+
+export function setNotificationAccount(
+  id: string,
+  accountId: string,
+): void {
+  getDb()
+    .prepare("UPDATE notifications SET account_id = ? WHERE id = ?")
+    .run(accountId, id);
+}
+
+export function notificationOwned(
+  id: string,
+  accountId: string | undefined,
+): boolean {
+  if (!accountId) return true;
+  const row = getDb()
+    .prepare("SELECT account_id FROM notifications WHERE id = ?")
+    .get(id) as { account_id?: string | null } | undefined;
+  return Boolean(row && (!row.account_id || row.account_id === accountId));
+}
