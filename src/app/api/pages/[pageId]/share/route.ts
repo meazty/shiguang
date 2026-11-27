@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getShareForPage, revokeShare, upsertShare } from "@/lib/pages";
+import { asyncGetShareForPage, asyncRevokeShare, asyncUpsertShare } from "@/lib/pages-async";
 import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: Params) {
   const { pageId } = await params;
   const denied = await denyPageReadAsync(request, pageId);
   if (denied) return denied;
-  return NextResponse.json({ share: getShareForPage(pageId) });
+  return NextResponse.json({ share: await asyncGetShareForPage(pageId) });
 }
 
 export async function POST(request: Request, { params }: Params) {
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: Params) {
     expiresAt?: string | null;
     accessKey?: string | null;
   };
-  const share = upsertShare(pageId, body);
+  const share = await asyncUpsertShare(pageId, body);
   return NextResponse.json({ share }, { status: 201 });
 }
 
@@ -30,6 +30,6 @@ export async function DELETE(request: Request, { params }: Params) {
   const { pageId } = await params;
   const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
-  revokeShare(pageId);
+  await asyncRevokeShare(pageId);
   return NextResponse.json({ ok: true });
 }

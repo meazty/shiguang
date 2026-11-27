@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { restoreVersion } from "@/lib/pages";
+import { asyncRestoreVersion } from "@/lib/pages-async";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyWriteAsync } from "@/lib/permissions";
 
@@ -14,7 +14,7 @@ export async function POST(request: Request, { params }: Params) {
   if (isPageLocked(pageId) && !(await hasPageUnlock(pageId))) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  const doc = restoreVersion(pageId, versionId);
+  const doc = await asyncRestoreVersion(pageId, versionId);
   if (!doc) return NextResponse.json({ error: "版本不存在" }, { status: 404 });
   return NextResponse.json({ doc });
 }

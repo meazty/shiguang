@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVersionDoc } from "@/lib/pages";
+import { asyncGetVersionDoc } from "@/lib/pages-async";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyPageReadAsync } from "@/lib/permissions";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request, { params }: Params) {
   if (isPageLocked(pageId) && !(await hasPageUnlock(pageId))) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  const version = getVersionDoc(versionId);
+  const version = await asyncGetVersionDoc(versionId);
   if (!version || version.pageId !== pageId) {
     return NextResponse.json({ error: "版本不存在" }, { status: 404 });
   }

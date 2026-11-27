@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { duplicatePage } from "@/lib/pages";
+import { asyncDuplicatePage } from "@/lib/pages-async";
 import { denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: Params) {
   const { pageId } = await params;
   const denied = await denyWriteAsync(request, pageId);
   if (denied) return denied;
-  const page = duplicatePage(pageId);
+  const page = await asyncDuplicatePage(pageId);
   if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ page });
 }

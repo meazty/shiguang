@@ -1,3 +1,4 @@
+import nodeCrypto from "node:crypto";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { newId, nowIso } from "@/lib/db";
 import type { Page } from "@/lib/types";
@@ -220,4 +221,179 @@ export async function asyncArchivePageTree(id: string): Promise<number> {
     );
   }
   return rows.length;
+}
+export async function asyncListVersions(pageId: string) {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT id, page_id, created_at FROM page_versions WHERE page_id = ? ORDER BY created_at DESC",
+    [pageId],
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    pageId: String(row.page_id),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export async function asyncGetVersionDoc(versionId: string) {
+  const row = await getAsyncDbAdapter().get<{ page_id: string; doc: string }>(
+    "SELECT page_id, doc FROM page_versions WHERE id = ?",
+    [versionId],
+  );
+  return row ? { pageId: row.page_id, doc: row.doc } : null;
+}
+
+export async function asyncCreateVersion(
+  pageId: string,
+  docJson: string,
+) {
+  const db = getAsyncDbAdapter();
+  const id = newId();
+  const createdAt = nowIso();
+  await db.run(
+    "INSERT INTO page_versions (id, page_id, doc, created_at) VALUES (?, ?, ?, ?)",
+    [id, pageId, docJson, createdAt],
+  );
+  await db.run(
+    `DELETE FROM page_versions WHERE page_id = ? AND id NOT IN (
+       SELECT id FROM page_versions WHERE page_id = ? ORDER BY created_at DESC LIMIT 50
+     )`,
+    [pageId, pageId],
+  );
+  return { id, pageId, createdAt };
+}
+
+export async function asyncRestoreVersion(
+  pageId: string,
+  versionId: string,
+): Promise<string | null> {
+  const version = await asyncGetVersionDoc(versionId);
+  if (!version || version.pageId !== pageId) return null;
+  const current = await asyncGetDoc(pageId);
+  if (current) await asyncCreateVersion(pageId, current);
+  await asyncSaveDocImport(pageId, version.doc);
+  return version.doc;
+}
+
+async function asyncSaveDocImport(pageId: string, doc: string) {
+  const { asyncSaveDoc } = await import("./pages-async-save");
+  await asyncSaveDoc(pageId, doc);
+}
+
+export type AsyncShareSettings = {
+  token: string;
+  pageId: string;
+  permission: "viewer" | "commenter";
+  expiresAt: string | null;
+  hasKey: boolean;
+  createdAt: string;
+};
+
+function asShare(row: Record<string, unknown>): AsyncShareSettings {
+  return {
+    token: String(row.token),
+    pageId: String(row.page_id),
+    permission: row.permission === "commenter" ? "commenter" : "viewer",
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+    hasKey: Boolean(row.key_hash),
+    createdAt: String(row.created_at),
+  };
+}
+
+export async function asyncGetShareForPage(pageId: string) {
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE page_id = ? LIMIT 1",
+    [pageId],
+  );
+  return row ? asShare(row) : null;
+}
+
+export async function asyncUpsertShare(
+  pageId: string,
+  input: {
+    permission?: "viewer" | "commenter";
+    expiresAt?: string | null;
+    accessKey?: string | null;
+  },
+) {
+  const db = getAsyncDbAdapter();
+  const existing = await asyncGetShareForPage(pageId);
+  const permission = input.permission ?? existing?.permission ?? "viewer";
+  const expiresAt =
+    input.expiresAt !== undefined
+      ? input.expiresAt
+      : (existing?.expiresAt ?? null);
+  if (!existing) {
+    const token = nodeCrypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const salt = input.accessKey
+      ? nodeCrypto.randomBytes(16).toString("hex")
+      : null;
+    const hash = input.accessKey
+      ? nodeCrypto.scryptSync(input.accessKey, salt!, 32).toString("hex")
+      : null;
+    await db.run(
+      "INSERT INTO page_shares (token, page_id, role, permission, expires_at, key_salt, key_hash, created_at) VALUES (?, ?, 'viewer', ?, ?, ?, ?, ?)",
+      [token, pageId, permission, expiresAt, salt, hash, nowIso()],
+    );
+  } else {
+    const salt = input.accessKey
+      ? nodeCrypto.randomBytes(16).toString("hex")
+      : null;
+    const hash = input.accessKey
+      ? nodeCrypto.scryptSync(input.accessKey, salt!, 32).toString("hex")
+      : null;
+    await db.run(
+      `UPDATE page_shares SET permission = ?, expires_at = ?,
+       key_salt = COALESCE(?, key_salt), key_hash = COALESCE(?, key_hash) WHERE page_id = ?`,
+      [permission, expiresAt, salt, hash, pageId],
+    );
+  }
+  return asyncGetShareForPage(pageId);
+}
+
+export async function asyncRevokeShare(pageId: string): Promise<void> {
+  await getAsyncDbAdapter().run("DELETE FROM page_shares WHERE page_id = ?", [
+    pageId,
+  ]);
+}
+
+export async function asyncDuplicatePage(id: string): Promise<Page | null> {
+  const source = await asyncGetPage(id);
+  if (!source) return null;
+  const db = getAsyncDbAdapter();
+  const copyId = newId();
+  const now = nowIso();
+  const last = await db.get<{ position?: string }>(
+    source.parentId
+      ? "SELECT position FROM pages WHERE parent_id = ? ORDER BY position DESC LIMIT 1"
+      : "SELECT position FROM pages WHERE parent_id IS NULL ORDER BY position DESC LIMIT 1",
+    source.parentId ? [source.parentId] : [],
+  );
+  const position = String(
+    Number.parseInt(last?.position ?? "0", 10) + 1000,
+  ).padStart(8, "0");
+  await db.run(
+    `INSERT INTO pages (id, parent_id, title, icon, cover, cover_y, position, pinned, tags, created_at, updated_at, workspace_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+    [
+      copyId,
+      source.parentId,
+      source.title.trim() ? `${source.title.trim()} 副本` : "未命名 副本",
+      source.icon,
+      source.cover,
+      source.coverY,
+      position,
+      JSON.stringify(source.tags),
+      now,
+      now,
+      source.workspaceId,
+    ],
+  );
+  const doc = await asyncGetDoc(id);
+  if (doc) {
+    await db.run(
+      "INSERT INTO page_docs (page_id, doc, updated_at) VALUES (?, ?, ?)",
+      [copyId, doc, now],
+    );
+  }
+  return asyncGetPage(copyId);
 }

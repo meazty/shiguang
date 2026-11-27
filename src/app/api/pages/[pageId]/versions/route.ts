@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createVersion, getDoc, listVersions } from "@/lib/pages";
+import { asyncCreateVersion, asyncGetDoc, asyncListVersions } from "@/lib/pages-async";
 import { hasPageUnlock, isPageLocked } from "@/lib/page-lock";
 import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: Params) {
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  return NextResponse.json({ versions: listVersions(pageId) });
+  return NextResponse.json({ versions: await asyncListVersions(pageId) });
 }
 
 export async function POST(request: Request, { params }: Params) {
@@ -28,8 +28,8 @@ export async function POST(request: Request, { params }: Params) {
   if (await locked(pageId)) {
     return NextResponse.json({ error: "页面已锁定" }, { status: 423 });
   }
-  const doc = getDoc(pageId);
+  const doc = await asyncGetDoc(pageId);
   if (!doc) return NextResponse.json({ error: "文档为空" }, { status: 400 });
-  const version = createVersion(pageId, doc);
+  const version = await asyncCreateVersion(pageId, doc);
   return NextResponse.json({ version }, { status: 201 });
 }

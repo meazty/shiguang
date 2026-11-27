@@ -2119,3 +2119,13 @@
 - `visiblePagesAsync` 改为异步查询成员工作空间。
 - 实测新账号工作空间 1 个、成员 1 个。
 - 仍待：版本、分享、页面锁、复制仍同步。
+## 第一百七十四阶段：A6 版本/分享/复制异步化
+
+### [x] 294. 版本、分享、复制改异步
+
+- 新增 `asyncListVersions`、`asyncGetVersionDoc`、`asyncCreateVersion`、`asyncRestoreVersion`。
+- 新增 `asyncGetShareForPage`、`asyncUpsertShare`、`asyncRevokeShare`。
+- 新增 `asyncDuplicatePage`，并修复复制页面丢失 workspace_id、tags、page_docs.updated_at 的问题。
+- 版本、分享、复制接口改为异步。
+- 实测：版本 1 个、分享 token 创建成功、复制页面成功且继承工作空间。
+- 仍待：页面锁、运行时切换。
