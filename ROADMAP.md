@@ -2461,3 +2461,11 @@
 - 自定义块默认按内容收缩，导致 iframe 只有约 480px。
 - 为 `[data-content-type="htmlEmbed"]` 和 `.lm-html-embed` 设置 `width: 100%`、`align-self: stretch`。
 - 块外框、头部、iframe 与正文同宽。
+## 第二百一十七阶段：HTML 块刷新崩溃修复
+
+### [x] 338. 刷新后页面可打开
+
+- 根因：BlockNote 从 `initialContent` 创建文档时拒绝 `htmlEmbed` 自定义块，导致整页错误边界。
+- 加载时把历史 `htmlEmbed` 块降级为 `codeBlock`（language=html），保留 HTML 源码，页面可正常打开。
+- 块类型白名单补齐 `htmlEmbed`。
+- 新插入的 HTML 块仍以片段预览显示；刷新后暂时显示为 HTML 代码块。

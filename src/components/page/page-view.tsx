@@ -194,6 +194,22 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
     .map((block) => {
       if (!block || typeof block !== "object") return block;
       const record = block as Record<string, unknown>;
+      if (record.type === "htmlEmbed") {
+        const props = (record.props ?? {}) as Record<string, unknown>;
+        return {
+          id: record.id,
+          type: "codeBlock",
+          props: { language: "html" },
+          content: [
+            {
+              type: "text",
+              text: String(props.html ?? ""),
+              styles: {},
+            },
+          ],
+          children: [],
+        };
+      }
       const content = record.content as
         | { type?: string; rows?: unknown[] }
         | null

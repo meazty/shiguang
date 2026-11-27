@@ -18,7 +18,7 @@ function HtmlEmbedView({
   block,
   editor,
 }: {
-  block: { props: { html?: string; height?: number } };
+  block: { props: { html?: string; height?: number | string } };
   editor: {
     updateBlock: (...args: any[]) => void;
   };
@@ -31,7 +31,7 @@ function HtmlEmbedView({
 
   function save() {
     editor.updateBlock(block, {
-      props: { html: draft, height: draftHeight },
+      props: { html: draft, height: String(draftHeight) },
     });
     setEditing(false);
   }
@@ -130,7 +130,7 @@ export const HtmlEmbed = createReactBlockSpec(
     type: "htmlEmbed",
     propSchema: {
       html: { default: "" },
-      height: { default: 260 },
+      height: { default: "260" },
     },
     content: "none",
   },
