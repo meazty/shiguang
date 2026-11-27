@@ -170,7 +170,7 @@ export async function POST(request: Request) {
       if (page.parentId && known.has(page.parentId) && !parentId) continue;
 
       const nextPage = createPage({
-        title: page.title || "未命名",
+        title: page.title ?? "未命名",
         parentId,
         icon: remap(page.icon),
       });
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
 
     if (!progressed) {
       for (const page of pending) {
-        const nextPage = createPage({ title: page.title || "未命名" });
+        const nextPage = createPage({ title: page.title ?? "未命名" });
         created.set(page.id, nextPage.id);
         const documentEntry = page.document
           ? archive.get(page.document)
