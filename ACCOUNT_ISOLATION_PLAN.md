@@ -70,14 +70,14 @@ SQLite 专有部分（FTS5、WAL、`VACUUM INTO`）封装在存储层，迁移 P
 - 管理员可跨账号查看，普通账号不可；
 - 验收：账号设置只显示自己的会话，管理员可管理全部。
 
-### A6 PostgreSQL 兼容收口（已完成，页面同步除外）
+### A6 PostgreSQL 兼容收口（已完成，页面同步暂缓）
 
 - 目标 schema、迁移说明、`AsyncDbAdapter`、PostgreSQL 适配器已实现；
 - 运行时按 `install.json` / 环境变量选择 SQLite 或 PostgreSQL；
 - 登录、页面、搜索、评论、版本、分享、页面锁、账号、成员、通知、AI 配置均已异步化；
 - PostgreSQL 双账号隔离已实测通过；
 - PostgreSQL JSON 备份导出与恢复已实测通过；
-- 页面同步仍仅支持 SQLite，PostgreSQL 模式明确返回 501 并在界面说明；
+- 页面同步目前仅支持 SQLite；PostgreSQL 模式返回 501 并在界面说明，后续再实现；
 - 验收：两种数据库均可安装、登录、建页、保存、搜索，普通账号无法访问管理员数据。
 
 ## 执行顺序

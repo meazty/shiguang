@@ -130,4 +130,4 @@ PostgreSQL：
 - 从 SQLite 自动迁移到 PostgreSQL；
 - PostgreSQL 附件同步。
 
-页面同步继续只在 SQLite 模式提供；如果以后要做，需要单独迁移同步状态、冲突处理与附件映射。
+页面同步继续只在 SQLite 模式提供；后续实现时需要迁移同步状态、冲突处理与附件映射。同步目标始终是 S3 兼容对象存储，不是 PostgreSQL。
