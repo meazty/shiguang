@@ -43,6 +43,8 @@ export function BackupPanel() {
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [provider, setProvider] = useState<string | null>(null);
+  const pgFileRef = useRef<HTMLInputElement>(null);
   const [retention, setRetention] = useState<Retention>({ local: 7, remote: 10 });
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -125,7 +127,36 @@ export function BackupPanel() {
     void loadRetention();
     void checkHealth();
     void loadRemote();
+    void fetch("/api/database/status")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { provider?: string } | null) => {
+        if (data?.provider) setProvider(data.provider);
+      })
+      .catch(() => {});
   }, [load, loadRetention, checkHealth, loadRemote]);
+
+  async function restorePostgres(file: File) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch("/api/backups/restore-pg", {
+        method: "POST",
+        body: form,
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setMessage(data.error ?? "恢复失败");
+        return;
+      }
+      setMessage("PostgreSQL 备份已恢复，请刷新页面并重新登录。");
+    } catch {
+      setMessage("恢复失败");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function uploadRemote() {
     setRemoteBusy(true);
@@ -249,6 +280,49 @@ export function BackupPanel() {
     }
   }
 
+  if (provider === "postgres") {
+    return (
+      <div className="mt-3 rounded-[var(--lm-radius-card)] border border-line bg-bg p-4">
+        <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+          <Archive size={14} />
+          PostgreSQL 备份
+        </p>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-faint">
+          导出全部业务表为 JSON；恢复前会自动保存当前库快照。
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a
+            href="/api/backups/export"
+            className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink"
+          >
+            导出 JSON
+          </a>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => pgFileRef.current?.click()}
+            className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink disabled:opacity-40"
+          >
+            恢复 JSON
+          </button>
+          <input
+            ref={pgFileRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void restorePostgres(file);
+              event.target.value = "";
+            }}
+          />
+        </div>
+        {message ? (
+          <p className="mt-3 text-[11.5px] text-faint">{message}</p>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="mt-3 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3.5">
