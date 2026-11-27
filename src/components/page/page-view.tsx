@@ -176,6 +176,7 @@ type SaveStatus = "saved" | "saving" | "dirty" | "offline" | "error";
 export type PageViewData = {
   page: Page;
   doc: string | null;
+  docLazy?: boolean;
   ancestors: Page[];
   backlinks: Backlink[];
   openComments: number;

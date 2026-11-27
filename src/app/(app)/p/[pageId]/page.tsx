@@ -52,9 +52,12 @@ export default async function PageRoute({ params }: Params) {
     }
   }
 
+  const doc = getDoc(pageId);
+  const lazyDoc = (doc?.length ?? 0) > 120_000;
   const data = {
     page,
-    doc: getDoc(pageId),
+    doc: lazyDoc ? null : doc,
+    docLazy: lazyDoc,
     ancestors: getAncestors(pageId),
     backlinks: listBacklinks(pageId),
     openComments: listComments(pageId).filter((c) => !c.resolvedAt).length,
