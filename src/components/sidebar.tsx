@@ -1017,6 +1017,7 @@ function SidebarComponent({
             href="/daily"
             icon={<CalendarDots size={18} />}
             label="今日笔记"
+            active={pathname === "/daily"}
             onNavigate={onNavigate}
           />
         )}
