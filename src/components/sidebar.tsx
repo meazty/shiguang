@@ -116,6 +116,7 @@ function SidebarComponent({
     [scopedPages],
   );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [childLimits, setChildLimits] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [prefs, setPrefs] = useState({
@@ -869,7 +870,27 @@ function SidebarComponent({
           )}
         </div>
         {hasChildren && !isCollapsed && (
-          <div>{node.children.map((child) => renderNode(child, depth + 1))}</div>
+          <div>
+            {node.children
+              .slice(0, childLimits[node.id] ?? 40)
+              .map((child) => renderNode(child, depth + 1))}
+            {node.children.length > (childLimits[node.id] ?? 40) && (
+              <button
+                type="button"
+                onClick={() =>
+                  setChildLimits((current) => ({
+                    ...current,
+                    [node.id]: (current[node.id] ?? 40) + 40,
+                  }))
+                }
+                className="mt-0.5 flex h-7 w-full items-center rounded-[var(--lm-radius-control)] pr-1 text-[11.5px] text-faint transition-colors hover:bg-hover hover:text-muted"
+                style={{ paddingLeft: (depth + 1) * 12 + 26 }}
+              >
+                显示更多（剩余{" "}
+                {node.children.length - (childLimits[node.id] ?? 40)}）
+              </button>
+            )}
+          </div>
         )}
       </div>
     );
