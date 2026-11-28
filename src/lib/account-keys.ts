@@ -9,6 +9,7 @@ function hash(key: string, salt: string): string {
 export type AccountKeyStatus = {
   hint: string;
   createdAt: string;
+  lastUsedAt: string | null;
 } | null;
 
 export async function accountKeyStatusAsync(
@@ -17,15 +18,17 @@ export async function accountKeyStatusAsync(
   const row = await getAsyncDbAdapter().get<{
     access_key_hint?: string | null;
     access_key_created_at?: string | null;
+    access_key_last_used_at?: string | null;
     access_key_hash?: string | null;
   }>(
-    "SELECT access_key_hint, access_key_created_at, access_key_hash FROM accounts WHERE id = ?",
+    "SELECT access_key_hint, access_key_created_at, access_key_last_used_at, access_key_hash FROM accounts WHERE id = ?",
     [accountId],
   );
   if (!row?.access_key_hash) return null;
   return {
     hint: row.access_key_hint ?? "",
     createdAt: row.access_key_created_at ?? "",
+    lastUsedAt: row.access_key_last_used_at ?? null,
   };
 }
 
@@ -38,7 +41,7 @@ export async function createAccountKeyAsync(
   const hint = key.slice(-4);
   await getAsyncDbAdapter().run(
     `UPDATE accounts
-     SET access_key_hash = ?, access_key_salt = ?, access_key_hint = ?, access_key_created_at = ?
+     SET access_key_hash = ?, access_key_salt = ?, access_key_hint = ?, access_key_created_at = ?, access_key_last_used_at = NULL
      WHERE id = ?`,
     [hash(key, salt), salt, hint, createdAt, accountId],
   );
@@ -48,7 +51,7 @@ export async function createAccountKeyAsync(
 export async function revokeAccountKeyAsync(accountId: string) {
   await getAsyncDbAdapter().run(
     `UPDATE accounts
-     SET access_key_hash = NULL, access_key_salt = NULL, access_key_hint = NULL, access_key_created_at = NULL
+     SET access_key_hash = NULL, access_key_salt = NULL, access_key_hint = NULL, access_key_created_at = NULL, access_key_last_used_at = NULL
      WHERE id = ?`,
     [accountId],
   );
@@ -71,6 +74,10 @@ export async function accountForKeyAsync(key: string): Promise<Account | null> {
       expected.length === actual.length &&
       crypto.timingSafeEqual(expected, actual)
     ) {
+      await getAsyncDbAdapter().run(
+        "UPDATE accounts SET access_key_last_used_at = ? WHERE id = ?",
+        [new Date().toISOString(), row.id],
+      );
       return getAccountAsync(row.id);
     }
   }

@@ -10,7 +10,7 @@ export function AccountSecurity() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [keyStatus, setKeyStatus] = useState<{ hint: string; createdAt: string } | null>(null);
+  const [keyStatus, setKeyStatus] = useState<{ hint: string; createdAt: string; lastUsedAt: string | null } | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [keyBusy, setKeyBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -18,7 +18,7 @@ export function AccountSecurity() {
   useEffect(() => {
     fetch("/api/account/access-key")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { key?: { hint: string; createdAt: string } | null } | null) =>
+      .then((data: { key?: { hint: string; createdAt: string; lastUsedAt: string | null } | null } | null) =>
         setKeyStatus(data?.key ?? null),
       )
       .catch(() => undefined);
@@ -145,6 +145,7 @@ export function AccountSecurity() {
                 setKeyStatus({
                   hint: data.accessKey.hint,
                   createdAt: data.accessKey.createdAt,
+                  lastUsedAt: null,
                 });
               } catch (cause) {
                 setError((cause as Error).message);

@@ -20,7 +20,8 @@ CREATE TABLE accounts (
   access_key_hash text,
   access_key_salt text,
   access_key_hint text,
-  access_key_created_at timestamptz
+  access_key_created_at timestamptz,
+  access_key_last_used_at timestamptz
 );
 
 CREATE TABLE account_requests (

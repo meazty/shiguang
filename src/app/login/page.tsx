@@ -167,7 +167,7 @@ function LoginForm() {
             type="password"
             value={key}
             onChange={(event) => setKey(event.target.value)}
-            placeholder="访问密钥"
+            placeholder="访问密钥（实例或个人）"
             className="lm-field mt-5 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
           />
         )}
