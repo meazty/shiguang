@@ -19,8 +19,15 @@ export async function PATCH(request: Request, { params }: Params) {
   const body = (await request.json().catch(() => ({}))) as {
     values?: Record<string, unknown>;
   };
-  await updateRow(databaseId, rowId, body.values ?? {});
-  return NextResponse.json({ ok: true });
+  try {
+    await updateRow(databaseId, rowId, body.values ?? {});
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json(
+      { error: (error as Error).message || "数据格式不正确" },
+      { status: 400 },
+    );
+  }
 }
 
 export async function DELETE(request: Request, { params }: Params) {

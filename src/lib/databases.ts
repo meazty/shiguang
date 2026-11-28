@@ -265,6 +265,7 @@ export async function createRow(
   databaseId: string,
   values: Record<string, unknown> = {},
 ): Promise<DatabaseRow> {
+  const safeValues = await normalizeRowValues(databaseId, values);
   const id = newId();
   const now = nowIso();
   await getAsyncDbAdapter().run(
@@ -273,7 +274,7 @@ export async function createRow(
     [
       id,
       databaseId,
-      JSON.stringify(values),
+      JSON.stringify(safeValues),
       await nextPosition("database_rows", databaseId),
       now,
       now,
@@ -291,9 +292,10 @@ export async function updateRow(
   rowId: string,
   values: Record<string, unknown>,
 ): Promise<void> {
+  const safeValues = await normalizeRowValues(databaseId, values);
   await getAsyncDbAdapter().run(
     "UPDATE database_rows SET data = ?, updated_at = ? WHERE database_id = ? AND id = ?",
-    [JSON.stringify(values), nowIso(), databaseId, rowId],
+    [JSON.stringify(safeValues), nowIso(), databaseId, rowId],
   );
 }
 
@@ -407,4 +409,79 @@ export async function cloneDatabase(
     );
   }
   return id;
+}
+async function normalizeRowValues(
+  databaseId: string,
+  values: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const db = getAsyncDbAdapter();
+  const rows = await db.all<Record<string, unknown>>(
+    "SELECT * FROM database_properties WHERE database_id = ?",
+    [databaseId],
+  );
+  const properties = rows.map(asProperty);
+  const clean: Record<string, unknown> = {};
+  for (const property of properties) {
+    const value = values[property.id];
+    if (value === undefined) continue;
+    if (value === null || value === "") {
+      clean[property.id] = property.type === "checkbox" ? false : null;
+      continue;
+    }
+    if (property.type === "number") {
+      const number = typeof value === "number" ? value : Number(value);
+      if (!Number.isFinite(number)) {
+        throw new Error(`「${property.name}」需要数字`);
+      }
+      clean[property.id] = number;
+      continue;
+    }
+    if (property.type === "checkbox") {
+      if (typeof value !== "boolean") {
+        throw new Error(`「${property.name}」需要布尔值`);
+      }
+      clean[property.id] = value;
+      continue;
+    }
+    if (property.type === "multi_select") {
+      if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+        throw new Error(`「${property.name}」需要多选数组`);
+      }
+      const choices = choicesFrom(property.options);
+      if (choices.length > 0 && value.some((item) => !choices.includes(item))) {
+        throw new Error(`「${property.name}」包含无效选项`);
+      }
+      clean[property.id] = value;
+      continue;
+    }
+    if (typeof value !== "string") {
+      throw new Error(`「${property.name}」需要文本`);
+    }
+    if (property.type === "select") {
+      const choices = choicesFrom(property.options);
+      if (choices.length > 0 && !choices.includes(value)) {
+        throw new Error(`「${property.name}」选项不存在`);
+      }
+      clean[property.id] = value;
+      continue;
+    }
+    if (property.type === "date" && !/^\d{4}-\d{2}-\d{2}/.test(value)) {
+      throw new Error(`「${property.name}」需要日期`);
+    }
+    clean[property.id] = value;
+  }
+  return clean;
+}
+
+function choicesFrom(options: Record<string, unknown>): string[] {
+  const raw = options.choices;
+  return Array.isArray(raw)
+    ? raw
+        .map((item) =>
+          typeof item === "string"
+            ? item
+            : String((item as { label?: unknown })?.label ?? ""),
+        )
+        .filter(Boolean)
+    : [];
 }

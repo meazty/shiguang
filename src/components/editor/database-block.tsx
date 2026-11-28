@@ -331,11 +331,15 @@ export function DatabaseView({
         item.id === row.id ? { ...item, values } : item,
       ),
     });
-    await fetch(`/api/databases/${databaseId}/rows/${row.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ values }),
-    });
+    const response = await fetch(
+      `/api/databases/${databaseId}/rows/${row.id}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values }),
+      },
+    );
+    if (!response.ok) await load();
   }
 
   async function addRow() {
@@ -857,7 +861,7 @@ export function DatabaseView({
                   <td
                     key={property.id}
                     className={
-                      editable ? "p-0 align-middle" : "px-2 align-middle"
+                      editable ? "p-0 align-middle" : "h-10 px-2 align-middle"
                     }
                   >
                     <CellInput

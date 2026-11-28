@@ -17,6 +17,13 @@ export async function POST(request: Request, { params }: Params) {
   const body = (await request.json().catch(() => ({}))) as {
     values?: Record<string, unknown>;
   };
-  const row = await createRow(databaseId, body.values ?? {});
-  return NextResponse.json({ row }, { status: 201 });
+  try {
+    const row = await createRow(databaseId, body.values ?? {});
+    return NextResponse.json({ row }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: (error as Error).message || "数据格式不正确" },
+      { status: 400 },
+    );
+  }
 }

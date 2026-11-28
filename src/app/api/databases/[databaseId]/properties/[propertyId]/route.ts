@@ -40,6 +40,26 @@ export async function PATCH(request: Request, { params }: Params) {
   const type = TYPES.has(body.type as DatabasePropertyType)
     ? (body.type as DatabasePropertyType)
     : undefined;
+  const property = database.properties.find((item) => item.id === propertyId);
+  if (!property) {
+    return NextResponse.json({ error: "not found" }, { status: 404 });
+  }
+  if (property.type === "title" && type && type !== "title") {
+    return NextResponse.json(
+      { error: "标题列不能改成其他类型" },
+      { status: 400 },
+    );
+  }
+  if (
+    type === "title" &&
+    property.type !== "title" &&
+    database.properties.some((item) => item.type === "title")
+  ) {
+    return NextResponse.json(
+      { error: "已存在标题列" },
+      { status: 400 },
+    );
+  }
   await updateProperty(databaseId, propertyId, {
     name: body.name !== undefined ? String(body.name) : undefined,
     type,
