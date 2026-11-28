@@ -2824,3 +2824,10 @@
 - `/api/backups/restore-pg` 支持 password 字段与自动解密。
 - 备份面板 PostgreSQL 模式新增加密导出/恢复。
 - 当前环境无 PostgreSQL，仅完成代码与构建验证；SQLite 回归 30 项仍全 PASS。
+## 第二百五十四阶段：HTML 对话框按钮样式
+
+### [x] 383. 作为片段插入按钮统一
+
+- 移除对话框按钮上多余的 `disabled:opacity-40`，禁用态交给全局 `.lm-btn-accent:disabled` / `.lm-btn-secondary:disabled`。
+- 「作为片段插入」补齐 32px 高、横向内边距、控件圆角与透明边框，与取消/解析按钮同尺寸。
+- 「解析为笔记」禁用时不再整块淡化到几乎不可见。

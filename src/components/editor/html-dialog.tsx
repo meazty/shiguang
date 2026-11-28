@@ -47,7 +47,7 @@ export function HtmlImportDialog({
               onImport(source);
               close();
             }}
-            className="lm-btn-secondary disabled:opacity-40"
+            className="lm-btn-secondary"
           >
             解析为笔记
           </button>
@@ -58,7 +58,7 @@ export function HtmlImportDialog({
               onSnippet(source);
               close();
             }}
-            className="lm-btn-accent disabled:opacity-40"
+            className="lm-btn-accent h-8 rounded-[var(--lm-radius-control)] border border-transparent px-3 text-[12px] font-medium"
           >
             作为片段插入
           </button>
