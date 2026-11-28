@@ -1,113 +1,92 @@
-# 拾光桌面版
+# 拾光桌面版（Tauri）
 
-Windows 桌面版使用 **WebView2 外壳 + Node sidecar + Next standalone**，不打包 Chromium。
-
-```text
-Shiguang.exe
-  └─ WebView2 窗口
-       └─ runtime/node.exe
-            └─ app/server.js
-                 └─ http://127.0.0.1:随机端口
-```
-
-## 安装包
+Windows 桌面版使用：
 
 ```text
-dist/installer/Shiguang-Setup-0.1.0.exe
+Tauri 2
+  └─ 系统 WebView2
+       └─ Node sidecar
+            └─ Next standalone
 ```
 
-安装向导默认：
+不打包 Chromium。
+
+## 产物
 
 ```text
-安装目录：%LOCALAPPDATA%\Programs\Shiguang
+dist/Shiguang-Tauri/Shiguang.exe
+dist/installer/Shiguang-Tauri-Setup-0.1.0.exe
 ```
 
-安装目录可以修改，也可以选择“为所有用户安装”后装到：
-
-```text
-C:\Program Files\Shiguang
-```
-
-## 数据目录
-
-数据不跟随安装目录，固定为：
+安装目录可选，数据固定：
 
 ```text
 %LOCALAPPDATA%\Shiguang\
-├─ shiguang.db
-├─ uploads\
-├─ backups\
-├─ logs\
-└─ WebView2\
 ```
 
-因此：
+## 目录
 
-- 安装到 D 盘，数据仍在当前 Windows 用户目录；
-- 卸载程序不会删除数据；
-- 每个 Windows 用户各自一份数据。
+```text
+desktop-tauri/
+├─ ui/                      占位前端入口
+└─ src-tauri/
+   ├─ src/main.rs           启动 Node / 创建窗口 / 退出回收
+   ├─ tauri.conf.json
+   ├─ Cargo.toml
+   └─ installer.iss
+```
 
-## 构建环境
+运行时资源：
 
-- Node.js 24（当前构建使用）
-- .NET 8 SDK
-- Inno Setup 6
-- WebView2 Runtime（Windows 10 21H2+ / Windows 11 通常自带）
-
-安装构建工具：
-
-```powershell
-winget install Microsoft.DotNet.SDK.8
-winget install JRSoftware.InnoSetup
+```text
+desktop/app/       Next standalone
+desktop/runtime/   node.exe
 ```
 
 ## 构建
 
-```powershell
-npm run desktop:build
-```
-
-脚本会：
-
-1. 执行 `next build`，生成 standalone；
-2. 复制 `.next/static`、`public`；
-3. 补齐 pnpm 隔离依赖；
-4. 复制 `node.exe`；
-5. 编译 C# 外壳；
-6. 组装 `dist/Shiguang`；
-7. 生成 Inno Setup 安装包。
-
-## 输出
+环境：
 
 ```text
-dist/
-├─ Shiguang/                   免安装目录
-│  ├─ Shiguang.exe
-│  ├─ app/
-│  ├─ runtime/node.exe
-│  └─ WebView2 DLL
-└─ installer/
-   └─ Shiguang-Setup-0.1.0.exe
+Rust GNU 工具链
+MinGW-w64
+Tauri CLI
 ```
 
-免安装目录可以直接运行 `Shiguang.exe`，但数据仍写入 `%LOCALAPPDATA%`。
+示例：
 
-## 已验证
+```powershell
+$env:PATH = "<mingw64>\bin;C:\Users\<user>\.cargo\bin;" + $env:PATH
+pnpm dlx @tauri-apps/cli@latest build --no-bundle --target x86_64-pc-windows-gnu
+```
 
-- 安装到 `%LOCALAPPDATA%\Programs\Shiguang` 成功；
-- 桌面版登录成功并加载已有页面数据；
-- 服务使用随机端口并绑定 `127.0.0.1`；
-- WebView2 用户数据位于应用数据目录；
-- 卸载后 `shiguang.db` 与用户文件保留。
+当前机器没有 MSVC Build Tools，所以使用 GNU target；正式分发建议安装 Visual Studio Build Tools 后用 MSVC target 重新编译。
 
-'## 高 DPI
+## 当前状态
 
-外壳声明 PerMonitorV2 DPI awareness，WebView2 用户数据独立；启动时默认最大化，避免 Windows 对窗口做位图缩放。
+- Tauri 源码已编译出 `Shiguang.exe`；
+- 在当前 DSH 沙箱会话中启动时，WebView2 创建失败：
 
-## 限制'
+```text
+HRESULT 0x800700AA
+请求的资源在使用中
+```
 
-- 当前只面向 Windows x64；
-- 分享链接只在本机可访问（绑定 127.0.0.1）；
-- 未做代码签名，首次运行可能出现 SmartScreen 提示；
-- 未做自动更新；
-- 安装包内置 Node 24，体积约 160MB，安装后约 160MB。
+- 这是当前沙箱环境的限制，尚未在普通 Windows 用户会话/真机验证通过；
+- 安装包和资源目录已生成，但需要真机复测后才能对外发布。
+
+## 数据
+
+```text
+%LOCALAPPDATA%\Shiguang\
+├─ shiguang.db
+├─ uploads/
+└─ logs/
+```
+
+## 限制
+
+- Windows x64；
+- WebView2 Runtime；
+- 未代码签名；
+- Tauri 运行时待真机验证。

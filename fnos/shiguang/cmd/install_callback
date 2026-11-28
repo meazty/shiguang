@@ -1,0 +1,16 @@
+#!/bin/bash
+
+export PATH="/var/apps/nodejs_v22/target/bin:${PATH}"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "缺少 nodejs_v22 运行时，无法启动拾光。" > "${TRIM_TEMP_LOGFILE}"
+  exit 1
+fi
+
+if ! node --experimental-sqlite -e "require('node:sqlite')" >/dev/null 2>&1; then
+  echo "当前 Node 运行时不支持 node:sqlite，请升级 nodejs_v22。" > "${TRIM_TEMP_LOGFILE}"
+  exit 1
+fi
+
+mkdir -p "${TRIM_PKGVAR}" "${TRIM_PKGHOME}"
+exit 0

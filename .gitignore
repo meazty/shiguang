@@ -18,3 +18,15 @@ desktop/runtime/
 desktop/Shiguang/bin/
 desktop/Shiguang/obj/
 dist/
+
+desktop-tauri/src-tauri/target/
+fnos/shiguang/app/.next/
+fnos/shiguang/app/node_modules/
+fnos/shiguang/app/public/
+fnos/shiguang/app/server.js
+fnos/shiguang/app/package.json
+fnos/build/
+fnos/tmp*/
+fnos/*.fpk
+fnpack.exe
+tauri-run*.log
