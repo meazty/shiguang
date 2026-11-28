@@ -2,7 +2,9 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { getUploadsDir } from "@/lib/db";
+import { defaultWorkspaceForAsync } from "@/lib/isolation";
 import { createPage, saveDoc, updatePage } from "@/lib/pages";
 import { readZip } from "@/lib/zip-read";
 import { notionMarkdownToBlocks, titleFromMarkdown } from "@/lib/notion-import";
@@ -39,6 +41,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "文件超过 200MB" }, { status: 413 });
   }
 
+  const account = await accountForRequestAsync(request);
+  const workspace = account ? await defaultWorkspaceForAsync(account) : null;
+  const workspaceId = workspace?.id ?? null;
+  const uploads = getUploadsDir(account?.id);
+  await fs.mkdir(uploads, { recursive: true });
+
   let archive: Map<string, Buffer>;
   try {
     archive = readZip(Buffer.from(await file.arrayBuffer()));
@@ -65,8 +73,6 @@ export async function POST(request: Request) {
     }
 
     const folders = new Map<string, string>();
-    const uploads = getUploadsDir();
-    await fs.mkdir(uploads, { recursive: true });
     const assets = new Map<string, string>();
     let attachmentCount = 0;
     for (const [name, data] of archive) {
@@ -92,7 +98,7 @@ export async function POST(request: Request) {
         folderPath = folderPath ? `${folderPath}/${folder}` : folder;
         let id = folders.get(folderPath);
         if (!id) {
-          id = createPage({ title: folder || "未命名" }).id;
+          id = createPage({ title: folder || "未命名", workspaceId }).id;
           folders.set(folderPath, id);
         }
         parentId = id;
@@ -102,7 +108,7 @@ export async function POST(request: Request) {
         markdown = markdown.split(original).join(url);
       }
       const title = titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
-      const page = createPage({ title, parentId });
+      const page = createPage({ title, parentId, workspaceId });
       saveDoc(page.id, JSON.stringify(notionMarkdownToBlocks(markdown)));
       imported += 1;
     }
@@ -121,9 +127,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-
-  const uploads = getUploadsDir();
-  await fs.mkdir(uploads, { recursive: true });
 
   const rewrite = new Map<string, string>();
   let attachmentCount = 0;
@@ -173,6 +176,7 @@ export async function POST(request: Request) {
         title: page.title ?? "未命名",
         parentId,
         icon: remap(page.icon),
+        workspaceId,
       });
       const cover = remap(page.cover);
       if (cover) updatePage(nextPage.id, { cover });
@@ -193,7 +197,10 @@ export async function POST(request: Request) {
 
     if (!progressed) {
       for (const page of pending) {
-        const nextPage = createPage({ title: page.title ?? "未命名" });
+        const nextPage = createPage({
+          title: page.title ?? "未命名",
+          workspaceId,
+        });
         created.set(page.id, nextPage.id);
         const documentEntry = page.document
           ? archive.get(page.document)
