@@ -241,7 +241,15 @@ CREATE TABLE IF NOT EXISTS accounts (
   access_key_hint TEXT,
   access_key_created_at TEXT,
   access_key_last_used_at TEXT,
-  username_changed_at TEXT
+  username_changed_at TEXT,
+  totp_secret TEXT,
+  totp_enabled_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS auth_account_attempts (
+  id          TEXT PRIMARY KEY,
+  username    TEXT NOT NULL,
+  failed_at   TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS auth_events (
@@ -358,6 +366,12 @@ function migrate(db: DatabaseSync): void {
   }
   if (!accountColumns.some((column) => column.name === "username_changed_at")) {
     db.exec("ALTER TABLE accounts ADD COLUMN username_changed_at TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "totp_secret")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN totp_secret TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "totp_enabled_at")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN totp_enabled_at TEXT");
   }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")

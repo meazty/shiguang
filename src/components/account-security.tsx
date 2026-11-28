@@ -14,12 +14,24 @@ export function AccountSecurity() {
   const [newKey, setNewKey] = useState<string | null>(null);
   const [keyBusy, setKeyBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [totpSetup, setTotpSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [totpCode, setTotpCode] = useState("");
+  const [totpPassword, setTotpPassword] = useState("");
+  const [totpBusy, setTotpBusy] = useState(false);
+  const [totpError, setTotpError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/account/access-key")
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { key?: { hint: string; createdAt: string; lastUsedAt: string | null } | null } | null) =>
         setKeyStatus(data?.key ?? null),
+      )
+      .catch(() => undefined);
+    fetch("/api/account/totp")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { enabled?: boolean } | null) =>
+        setTotpEnabled(Boolean(data?.enabled)),
       )
       .catch(() => undefined);
   }, []);
@@ -177,6 +189,126 @@ export function AccountSecurity() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="space-y-2 border-t border-line pt-3">
+        <p className="text-[12px] font-medium text-ink">两步验证</p>
+        {totpEnabled ? (
+          <>
+            <p className="text-[11.5px] text-accent">已开启，登录时需要输入验证码。</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="password"
+                value={totpPassword}
+                onChange={(event) => setTotpPassword(event.target.value)}
+                placeholder="输入当前密码以关闭"
+                className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[11.5px] outline-none"
+              />
+              <button
+                type="button"
+                disabled={totpBusy || !totpPassword}
+                onClick={async () => {
+                  setTotpBusy(true);
+                  setTotpError(null);
+                  try {
+                    const response = await fetch("/api/account/totp", {
+                      method: "DELETE",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ password: totpPassword }),
+                    });
+                    const data = (await response.json()) as { error?: string };
+                    if (!response.ok) throw new Error(data.error ?? "关闭失败");
+                    setTotpEnabled(false);
+                    setTotpPassword("");
+                  } catch (cause) {
+                    setTotpError((cause as Error).message);
+                  } finally {
+                    setTotpBusy(false);
+                  }
+                }}
+                className="lm-btn-secondary h-8 shrink-0 px-2.5 text-[11px]"
+              >
+                关闭
+              </button>
+            </div>
+          </>
+        ) : totpSetup ? (
+          <>
+            <p className="text-[11.5px] leading-relaxed text-faint">
+              在验证器中添加以下密钥，然后输入 6 位验证码完成开启。
+            </p>
+            <code className="block select-all break-all rounded border border-line bg-surface px-2 py-1.5 font-mono text-[11px]">
+              {totpSetup.secret}
+            </code>
+            <div className="flex items-center gap-2">
+              <input
+                inputMode="numeric"
+                value={totpCode}
+                onChange={(event) => setTotpCode(event.target.value)}
+                placeholder="6 位验证码"
+                className="lm-field h-8 min-w-0 flex-1 px-2.5 text-center font-mono text-[12px] tracking-[0.2em] outline-none"
+              />
+              <button
+                type="button"
+                disabled={totpBusy || totpCode.length !== 6}
+                onClick={async () => {
+                  setTotpBusy(true);
+                  setTotpError(null);
+                  try {
+                    const response = await fetch("/api/account/totp", {
+                      method: "PUT",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ code: totpCode }),
+                    });
+                    const data = (await response.json()) as { error?: string };
+                    if (!response.ok) throw new Error(data.error ?? "验证失败");
+                    setTotpEnabled(true);
+                    setTotpSetup(null);
+                    setTotpCode("");
+                  } catch (cause) {
+                    setTotpError((cause as Error).message);
+                  } finally {
+                    setTotpBusy(false);
+                  }
+                }}
+                className="lm-btn-accent h-8 shrink-0 px-2.5 text-[11px]"
+              >
+                启用
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={totpBusy}
+            onClick={async () => {
+              setTotpBusy(true);
+              setTotpError(null);
+              try {
+                const response = await fetch("/api/account/totp", {
+                  method: "POST",
+                });
+                const data = (await response.json()) as {
+                  secret?: string;
+                  uri?: string;
+                  error?: string;
+                };
+                if (!response.ok || !data.secret) {
+                  throw new Error(data.error ?? "生成失败");
+                }
+                setTotpSetup({ secret: data.secret, uri: data.uri ?? "" });
+              } catch (cause) {
+                setTotpError((cause as Error).message);
+              } finally {
+                setTotpBusy(false);
+              }
+            }}
+            className="lm-btn-secondary h-8 px-2.5 text-[11px]"
+          >
+            开启两步验证
+          </button>
+        )}
+        {totpError && <p className="text-[11px] text-danger">{totpError}</p>}
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-line pt-3">

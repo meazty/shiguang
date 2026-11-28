@@ -16,6 +16,8 @@ function LoginForm() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [totpRequired, setTotpRequired] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [app, setApp] = useState({
     name: "拾光",
@@ -71,12 +73,22 @@ function LoginForm() {
       const response = await fetch("/api/auth", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(accountMode ? { username, password } : { key }),
+        body: JSON.stringify(
+          accountMode
+            ? { username, password, code: totpCode || undefined }
+            : { key },
+        ),
       });
       const data = (await response.json()) as {
         error?: string;
+        totpRequired?: boolean;
         account?: { id?: string };
       };
+      if (data.totpRequired) {
+        setTotpRequired(true);
+        setError(null);
+        return;
+      }
       if (!response.ok) throw new Error(data.error ?? "登录失败");
       if (data.account?.id) {
         window.localStorage.setItem("shiguang:account-id", data.account.id);
@@ -160,6 +172,16 @@ function LoginForm() {
               placeholder="密码"
               className="lm-field mt-2 h-10 w-full rounded-md px-3 text-[13.5px] outline-none"
             />
+            {totpRequired && (
+              <input
+                autoFocus
+                inputMode="numeric"
+                value={totpCode}
+                onChange={(event) => setTotpCode(event.target.value)}
+                placeholder="两步验证码（6 位）"
+                className="lm-field mt-2 h-10 w-full rounded-md px-3 text-center font-mono text-[15px] tracking-[0.3em] outline-none"
+              />
+            )}
           </>
         ) : (
           <input

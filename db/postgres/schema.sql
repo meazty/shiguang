@@ -22,7 +22,15 @@ CREATE TABLE accounts (
   access_key_hint text,
   access_key_created_at timestamptz,
   access_key_last_used_at timestamptz,
-  username_changed_at timestamptz
+  username_changed_at timestamptz,
+  totp_secret text,
+  totp_enabled_at timestamptz
+);
+
+CREATE TABLE auth_account_attempts (
+  id          text PRIMARY KEY,
+  username    text NOT NULL,
+  failed_at   timestamptz NOT NULL
 );
 
 CREATE TABLE auth_events (

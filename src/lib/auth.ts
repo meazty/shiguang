@@ -398,6 +398,52 @@ export async function recordAuthFailureAsync(ip: string): Promise<void> {
 export async function clearAuthFailuresAsync(ip: string): Promise<void> {
   await getAsyncDbAdapter().run("DELETE FROM auth_attempts WHERE ip = ?", [ip]);
 }
+
+export async function rateLimitUsernameAsync(
+  username: string,
+): Promise<{ limited: boolean; retryAfter: number }> {
+  const key = username.trim().toLowerCase();
+  if (!key) return { limited: false, retryAfter: 0 };
+  const db = getAsyncDbAdapter();
+  const now = Date.now();
+  await db.run("DELETE FROM auth_account_attempts WHERE failed_at < ?", [
+    new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+  ]);
+  const since = new Date(now - ATTEMPT_WINDOW_MS).toISOString();
+  const rows = await db.all<{ failed_at: string }>(
+    "SELECT failed_at FROM auth_account_attempts WHERE username = ? AND failed_at >= ? ORDER BY failed_at ASC",
+    [key, since],
+  );
+  if (rows.length < 10) return { limited: false, retryAfter: 0 };
+  const oldest = new Date(rows[0].failed_at).getTime();
+  return {
+    limited: true,
+    retryAfter: Math.max(
+      1,
+      Math.ceil((oldest + ATTEMPT_WINDOW_MS - now) / 1000),
+    ),
+  };
+}
+
+export async function recordAccountFailureAsync(
+  username: string,
+): Promise<void> {
+  const key = username.trim().toLowerCase();
+  if (!key) return;
+  await getAsyncDbAdapter().run(
+    "INSERT INTO auth_account_attempts (id, username, failed_at) VALUES (?, ?, ?)",
+    [crypto.randomUUID(), key, new Date().toISOString()],
+  );
+}
+
+export async function clearAccountFailuresAsync(
+  username: string,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "DELETE FROM auth_account_attempts WHERE username = ?",
+    [username.trim().toLowerCase()],
+  );
+}
 export async function saveAuthAsync(config: AuthConfig): Promise<void> {
   await getAsyncDbAdapter().run(
     "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

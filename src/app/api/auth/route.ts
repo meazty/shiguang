@@ -5,14 +5,17 @@ import {
   disableAuthAsync,
   clearAuthFailures,
   clearAuthFailuresAsync,
+  clearAccountFailuresAsync,
   issueSession,
   issueSessionAsync,
   rateLimitStatus,
   rateLimitStatusAsync,
+  rateLimitUsernameAsync,
   readAuth,
   readAuthAsync,
   recordAuthFailure,
   recordAuthFailureAsync,
+  recordAccountFailureAsync,
   revokeAllSessions,
   revokeAllSessionsAsync,
   revokeSession,
@@ -29,6 +32,8 @@ import { denyAdminAsync } from "@/lib/permissions";
 import { purgeDueAccountsAsync } from "@/lib/account-deletion";
 import { accountForKeyAsync } from "@/lib/account-keys";
 import { recordAuthEventAsync } from "@/lib/auth-events";
+import { getAsyncDbAdapter } from "@/lib/db/client";
+import { verifyTotp } from "@/lib/totp";
 import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
@@ -81,12 +86,26 @@ export async function POST(request: Request) {
     key?: string;
     username?: string;
     password?: string;
+    code?: string;
   };
   let accountId: string | null = null;
   if (body.username) {
+    const accountLimit = await rateLimitUsernameAsync(body.username);
+    if (accountLimit.limited) {
+      return NextResponse.json(
+        {
+          error: `该账号尝试次数过多，请在 ${accountLimit.retryAfter} 秒后再试`,
+        },
+        {
+          status: 429,
+          headers: { "retry-after": String(accountLimit.retryAfter) },
+        },
+      );
+    }
     const account = await verifyAccountAsync(body.username, body.password ?? "");
     if (!account) {
       await recordAuthFailureAsync(ip);
+      await recordAccountFailureAsync(body.username);
       await recordAuthEventAsync({
         username: body.username,
         method: "password",
@@ -98,6 +117,26 @@ export async function POST(request: Request) {
         { error: "用户名或密码不正确" },
         { status: 401 },
       );
+    }
+    const totp = await getAsyncDbAdapter().get<{
+      totp_secret?: string | null;
+      totp_enabled_at?: string | null;
+    }>(
+      "SELECT totp_secret, totp_enabled_at FROM accounts WHERE id = ?",
+      [account.id],
+    );
+    if (totp?.totp_secret && totp?.totp_enabled_at) {
+      if (!body.code) {
+        return NextResponse.json({ totpRequired: true }, { status: 401 });
+      }
+      if (!verifyTotp(totp.totp_secret, body.code)) {
+        await recordAuthFailureAsync(ip);
+        await recordAccountFailureAsync(body.username);
+        return NextResponse.json(
+          { error: "两步验证码不正确" },
+          { status: 401 },
+        );
+      }
     }
     accountId = account.id;
   } else {
@@ -137,6 +176,7 @@ export async function POST(request: Request) {
     ip,
     userAgent: request.headers.get("user-agent") ?? "",
   });
+  if (body.username) await clearAccountFailuresAsync(body.username);
   await clearAuthFailuresAsync(ip);
   const response = NextResponse.json({ ok: true, account: signedIn });
   response.cookies.set(

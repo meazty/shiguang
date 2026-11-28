@@ -2752,3 +2752,17 @@
 - `src/instrumentation.ts` 启动每小时清理：到期注销账号、30 天回收站。
 - 启动日志 `[cleanup] scheduler started`。
 - `PUT /api/auth` 返回 410，实例密钥写入入口彻底移除。
+## 第二百四十六阶段：P1 账号限流与 TOTP
+
+### [x] 374. 按账号登录限流
+
+- 新增 auth_account_attempts，按用户名小写记录失败。
+- 15 分钟内同一账号失败 10 次返回 429，成功登录后清零。
+- IP 限流仍保留。
+
+### [x] 375. TOTP 两步验证基础版
+
+- accounts 增加 totp_secret / totp_enabled_at。
+- 账号安全可生成密钥、输入 6 位验证码启用、密码关闭。
+- 登录密码正确但缺少验证码时返回 `{ totpRequired: true }`，登录页显示验证码输入框。
+- 实测启用 200，无码返回 totpRequired，带码登录 200。
