@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
+import { csvValuesForRow, downloadCsv, parseCsv } from "@/lib/database-csv";
 import { Plus, Trash } from "@/components/ui/icons";
 
 type PropertyType =
@@ -431,6 +432,7 @@ export function DatabaseView({
   );
   const saveViewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingViewId = useRef<string | null>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const shareToken =
@@ -720,6 +722,27 @@ export function DatabaseView({
       return sortDir === "asc" ? result : -result;
     });
 
+  function exportCsv() {
+    if (!data) return;
+    downloadCsv(data.title, data.properties, visibleRows);
+  }
+
+  async function importCsv(file: File) {
+    if (!data) return;
+    const rows = parseCsv((await file.text()).replace(/^\uFEFF/, ""));
+    if (rows.length < 2) return;
+    const header = rows[0].map((item) => item.trim());
+    for (const row of rows.slice(1)) {
+      const values = csvValuesForRow(data.properties, header, row);
+      await fetch(`/api/databases/${databaseId}/rows`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values }),
+      });
+    }
+    await load();
+  }
+
   return (
     <div className="lm-database my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
       <div className="border-b border-line">
@@ -807,6 +830,37 @@ export function DatabaseView({
             >
               列
             </button>
+          )}
+          {editable && (
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+            >
+              导出 CSV
+            </button>
+          )}
+          {editable && (
+            <>
+              <button
+                type="button"
+                onClick={() => csvInputRef.current?.click()}
+                className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+              >
+                导入 CSV
+              </button>
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void importCsv(file);
+                }}
+              />
+            </>
           )}
         </div>
       </div>
@@ -1122,7 +1176,7 @@ export function DatabaseView({
                   <td
                     key={property.id}
                     style={{ verticalAlign: "middle" }}
-                    className={editable ? "p-0" : "h-9 px-2"}
+                    className={editable ? "p-0" : "h-8 px-2"}
                   >
                     <CellInput
                       type={property.type}
