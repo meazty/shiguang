@@ -860,9 +860,8 @@ export function DatabaseView({
                 {visibleProperties.map((property) => (
                   <td
                     key={property.id}
-                    className={
-                      editable ? "p-0 align-middle" : "h-10 px-2 align-middle"
-                    }
+                    style={{ verticalAlign: "middle" }}
+                    className={editable ? "p-0" : "h-9 px-2"}
                   >
                     <CellInput
                       type={property.type}
