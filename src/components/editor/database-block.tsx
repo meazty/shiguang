@@ -655,6 +655,7 @@ export function DatabaseView({
 }) {
   const confirm = useConfirm();
   const [data, setData] = useState<DatabaseData | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -684,6 +685,27 @@ export function DatabaseView({
   const saveViewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingViewId = useRef<string | null>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const inside = (target: EventTarget | null) =>
+      Boolean(rootRef.current?.contains(target as Node));
+    const sync = (target: EventTarget | null) => {
+      if (inside(target)) {
+        document.documentElement.setAttribute("data-database-editing", "1");
+      } else {
+        document.documentElement.removeAttribute("data-database-editing");
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => sync(event.target);
+    const onFocusIn = (event: FocusEvent) => sync(event.target);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("focusin", onFocusIn);
+      document.documentElement.removeAttribute("data-database-editing");
+    };
+  }, []);
 
   const load = useCallback(async () => {
     const shareToken =
@@ -1080,7 +1102,10 @@ export function DatabaseView({
   }
 
   return (
-    <div className="lm-database my-2 w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+    <div
+      ref={rootRef}
+      className="lm-database my-2 w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
+    >
       <div className="border-b border-line">
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1.5 pt-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
