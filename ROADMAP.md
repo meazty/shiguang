@@ -2710,3 +2710,12 @@
 - 文档读取改用 `asyncGetDoc`，归档改用 `asyncArchivePage`，兼容 PostgreSQL。
 - 已恢复本次误归档的 9 个管理员空白页面。
 - 实测：管理员待清理 9，成员待清理 0，成员回收站 0。
+## 第二百四十三阶段：回收站按账号可见与清空隔离
+
+### [x] 368. 普通用户回收站恢复
+
+- 根因：`asyncListPages` 默认过滤 `archived_at IS NULL`，回收站查询再从结果里找已归档页面，永远为空。
+- `asyncListPages` 增加 `includeArchived` 参数；`visiblePagesAsync` 透传。
+- `/api/pages?archived=1` 按账号可见性加载已归档页面。
+- `DELETE /api/pages/trash` 改为只清空当前账号可见的归档页；仍有未删除子页的保留。
+- 实测：成员空白页清理后回收站 1 条；清空后 0；管理员回收站 34 条前后不变。

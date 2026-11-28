@@ -38,11 +38,15 @@ function asPage(row: Record<string, unknown>): Page {
   };
 }
 
-export async function asyncListPages(workspaceId?: string): Promise<Page[]> {
+export async function asyncListPages(
+  workspaceId?: string,
+  includeArchived = false,
+): Promise<Page[]> {
+  const archived = includeArchived ? "" : "archived_at IS NULL AND ";
   const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
     workspaceId
-      ? "SELECT * FROM pages WHERE archived_at IS NULL AND workspace_id = ? ORDER BY position ASC"
-      : "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY position ASC",
+      ? `SELECT * FROM pages WHERE ${archived}workspace_id = ? ORDER BY position ASC`
+      : `SELECT * FROM pages WHERE ${archived}1 = 1 ORDER BY position ASC`,
     workspaceId ? [workspaceId] : [],
   );
   return rows.map(asPage);

@@ -59,8 +59,11 @@ export function defaultWorkspaceFor(account: Account): Workspace {
   return listWorkspaces().find((item) => item.id === id)!;
 }
 
-export async function visiblePagesAsync(account: Account): Promise<Page[]> {
-  const pages = await asyncListPages();
+export async function visiblePagesAsync(
+  account: Account,
+  includeArchived = false,
+): Promise<Page[]> {
+  const pages = await asyncListPages(undefined, includeArchived);
   if (account.role === "owner") return pages;
   const ids = new Set(accessibleWorkspaceIds(account));
   if (ids.size === 0) {

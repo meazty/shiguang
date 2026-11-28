@@ -14,8 +14,8 @@ export async function GET(request: Request) {
   const workspaceId = url.searchParams.get("workspaceId") ?? undefined;
   const account = await accountForRequestAsync(request);
   const pages = account
-    ? await visiblePagesAsync(account)
-    : await asyncListPages(workspaceId);
+    ? await visiblePagesAsync(account, archived)
+    : await asyncListPages(workspaceId, archived);
   return NextResponse.json({
     pages: archived
       ? pages.filter((page) => page.archivedAt)
