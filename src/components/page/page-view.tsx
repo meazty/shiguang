@@ -189,7 +189,10 @@ export type PageViewData = {
  * which crashes BlockNote on load. Repair on the way in, and drop tables that
  * end up with no usable rows so one bad block cannot blank the whole page.
  */
-const pendingHtmlEmbeds = new Map<string, string>();
+const pendingHtmlEmbeds = new Map<
+  string,
+  { html: string; width: number; height: number }
+>();
 
 function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
   return blocks
@@ -200,7 +203,13 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
         const props = (record.props ?? {}) as Record<string, unknown>;
         const html = String(props.html ?? "");
         const id = String(record.id ?? "");
-        if (id) pendingHtmlEmbeds.set(id, html);
+        if (id) {
+          pendingHtmlEmbeds.set(id, {
+            html,
+            width: Number(props.width ?? 0),
+            height: Number(props.height ?? 260),
+          });
+        }
         return {
           id: record.id,
           type: "codeBlock",
@@ -457,12 +466,21 @@ export function PageView({ data }: { data: PageViewData }) {
           ? content.map((item) => item.text ?? "").join("")
           : "";
         const stored = pendingHtmlEmbeds.get(block.id);
-        const html = stored ?? raw;
+        const html = stored?.html ?? raw;
         if (stored !== undefined) pendingHtmlEmbeds.delete(block.id);
         if (html.trim() && html.trim() !== "正在加载 HTML…") {
           editor.replaceBlocks(
             [block.id],
-            [{ type: "htmlEmbed", props: { html } }] as never,
+            [
+              {
+                type: "htmlEmbed",
+                props: {
+                  html,
+                  width: stored?.width ?? 0,
+                  height: stored?.height ?? 260,
+                },
+              },
+            ] as never,
           );
         }
       }

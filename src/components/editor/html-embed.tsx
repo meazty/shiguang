@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createReactBlockSpec } from "@blocknote/react";
 
 function documentFor(html: string, dark: boolean): string {
@@ -32,15 +32,23 @@ function HtmlEmbedView({
   block,
   editor,
 }: {
-  block: { props: { html?: string; height?: number | string } };
+  block: {
+    props: { html?: string; height?: number | string; width?: number | string };
+  };
   editor: {
     updateBlock: (...args: any[]) => void;
   };
 }) {
   const html = String(block.props.html ?? "");
-  const height = 260;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(html);
+  const [size, setSize] = useState(() => ({
+    width: Number(block.props.width ?? 0),
+    height: Number(block.props.height ?? 260) || 260,
+  }));
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
   useEffect(() => {
     const sync = () =>
@@ -59,6 +67,40 @@ function HtmlEmbedView({
   }, []);
 
 
+  function startResize(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth =
+      sizeRef.current.width || wrapRef.current?.offsetWidth || 640;
+    const startHeight = sizeRef.current.height;
+    const maxWidth =
+      wrapRef.current?.parentElement?.clientWidth ?? startWidth;
+    const move = (moveEvent: PointerEvent) => {
+      const nextWidth = Math.max(
+        200,
+        Math.min(maxWidth, startWidth + moveEvent.clientX - startX),
+      );
+      const nextHeight = Math.max(
+        80,
+        Math.min(1200, startHeight + moveEvent.clientY - startY),
+      );
+      setSize({ width: nextWidth, height: nextHeight });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const next = sizeRef.current;
+      editor.updateBlock(block, {
+        props: { width: next.width, height: next.height },
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
   function save() {
     editor.updateBlock(block, {
       props: { html: draft },
@@ -67,7 +109,11 @@ function HtmlEmbedView({
   }
 
   return (
-    <div className="lm-html-embed my-2 w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+    <div
+      ref={wrapRef}
+      style={{ width: size.width ? `${size.width}px` : "100%" }}
+      className="lm-html-embed relative my-2 max-w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
+    >
       <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
         <span>HTML 片段</span>
         <div className="flex items-center gap-2 normal-case tracking-normal">
@@ -119,15 +165,34 @@ function HtmlEmbedView({
           </p>
         </div>
       ) : html.trim() ? (
-        <iframe
-          title="HTML 片段预览"
-          sandbox=""
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          srcDoc={documentFor(html, dark)}
-          style={{ height: Math.max(80, Math.min(1200, height)) }}
-          className="block w-full border-0 bg-transparent"
-        />
+        <>
+          <iframe
+            title="HTML 片段预览"
+            sandbox=""
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            srcDoc={documentFor(html, dark)}
+            style={{ height: Math.max(80, Math.min(1200, size.height)) }}
+            className="block w-full border-0 bg-transparent"
+          />
+          <div
+            role="separator"
+            aria-label="调整 HTML 片段大小"
+            onPointerDown={startResize}
+            className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none text-faint/70 hover:text-accent"
+            title="拖动调整大小"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4">
+              <path
+                d="M14 2 2 14M14 7 7 14"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+          </div>
+        </>
       ) : (
         <div className="px-4 py-6 text-center text-[12px] text-faint">
           空 HTML 块，点击「编辑源码」开始。
@@ -142,7 +207,8 @@ export const HtmlEmbed = createReactBlockSpec(
     type: "htmlEmbed",
     propSchema: {
       html: { default: "" },
-
+      height: { default: 260 },
+      width: { default: 0 },
     },
     content: "inline",
   },
