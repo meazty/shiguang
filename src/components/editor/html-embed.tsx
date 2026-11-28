@@ -11,6 +11,17 @@ function documentFor(html: string): string {
     img, video, svg { max-width: 100%; height: auto; }
     pre { overflow: auto; }
     a { color: #2f6f63; }
+    html { scrollbar-width: thin; scrollbar-color: rgba(155, 154, 151, 0.5) transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+    ::-webkit-scrollbar-button { width: 0; height: 0; display: none; }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-track-piece,
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(155, 154, 151, 0.42);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(155, 154, 151, 0.72); }
   </style></head><body>${html}</body></html>`;
 }
 

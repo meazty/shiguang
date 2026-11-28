@@ -2494,3 +2494,11 @@
 - 已有自定义标题不被覆盖。
 - 解析前移除 script/style/link/meta/base。
 - 端到端实测导入：H1、段落、列表正确生成。
+## 第二百二十一阶段：HTML iframe 滚动条
+
+### [x] 342. iframe 滚动条与主界面一致
+
+- iframe 文档内补 6px 滚动条规则：轨道、轨道片段、角落透明。
+- 默认滑块透明，悬停 iframe 内出现，滑块本身悬停加深。
+- 使用 `scrollbar-width: thin` 与 `scrollbar-color` 兼容 Firefox。
+- 隐藏滚动条按钮，避免出现上下箭头。
