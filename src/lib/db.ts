@@ -234,7 +234,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   salt          TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'member',
   created_at    TEXT NOT NULL,
-  deletion_requested_at TEXT
+  deletion_requested_at TEXT,
+  disabled_at   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS account_requests (
@@ -319,6 +320,9 @@ function migrate(db: DatabaseSync): void {
     .all() as Array<{ name?: string }>;
   if (!accountColumns.some((column) => column.name === "deletion_requested_at")) {
     db.exec("ALTER TABLE accounts ADD COLUMN deletion_requested_at TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "disabled_at")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN disabled_at TEXT");
   }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")

@@ -8,6 +8,8 @@ type Account = {
   username: string;
   displayName: string;
   role: "owner" | "member";
+  deletionRequestedAt?: string | null;
+  disabledAt?: string | null;
 };
 
 type Registration = {
@@ -93,6 +95,26 @@ export function AccountsPanel() {
     }
   }
 
+  async function toggleDisabled(account: Account) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/accounts/${account.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ disabled: !account.disabledAt }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "操作失败");
+      setMessage(account.disabledAt ? "账号已启用" : "账号已禁用");
+      await load();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove(account: Account) {
     if (account.role === "owner") return;
     await fetch(`/api/accounts/${account.id}`, { method: "DELETE" });
@@ -162,17 +184,29 @@ export function AccountsPanel() {
               <p className="truncate text-[10.5px] text-faint">
                 @{account.username} ·{" "}
                 {account.role === "owner" ? "管理员" : "成员"}
+                {account.disabledAt ? " · 已禁用" : ""}
+                {account.deletionRequestedAt ? " · 待注销" : ""}
               </p>
             </div>
             {account.role !== "owner" && (
-              <button
-                type="button"
-                onClick={() => void remove(account)}
-                className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
-                aria-label="删除账号"
-              >
-                <Trash size={14} />
-              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void toggleDisabled(account)}
+                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                >
+                  {account.disabledAt ? "启用" : "禁用"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(account)}
+                  className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
+                  aria-label="删除账号"
+                >
+                  <Trash size={14} />
+                </button>
+              </div>
             )}
           </div>
         ))}

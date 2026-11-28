@@ -12,6 +12,7 @@ export type Account = {
   role: "owner" | "member";
   createdAt: string;
   deletionRequestedAt: string | null;
+  disabledAt: string | null;
 };
 
 type Row = Record<string, unknown>;
@@ -26,6 +27,7 @@ function asAccount(row: Row): Account {
     deletionRequestedAt: row.deletion_requested_at
       ? String(row.deletion_requested_at)
       : null,
+    disabledAt: row.disabled_at ? String(row.disabled_at) : null,
   };
 }
 
@@ -87,7 +89,7 @@ export function verifyAccount(
     .get(username.trim()) as
     | (Row & { password_hash?: string; salt?: string })
     | undefined;
-  if (!row?.password_hash || !row.salt) return null;
+  if (!row?.password_hash || !row.salt || row.disabled_at) return null;
   const expected = Buffer.from(row.password_hash, "hex");
   const actual = Buffer.from(hash(password, row.salt), "hex");
   if (
@@ -225,7 +227,7 @@ export async function verifyAccountAsync(
   >("SELECT * FROM accounts WHERE lower(username) = lower(?)", [
     username.trim(),
   ]);
-  if (!row?.password_hash || !row.salt) return null;
+  if (!row?.password_hash || !row.salt || row.disabled_at) return null;
   const expected = Buffer.from(row.password_hash, "hex");
   const actual = Buffer.from(hash(password, row.salt), "hex");
   if (

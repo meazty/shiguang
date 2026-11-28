@@ -52,9 +52,12 @@ function cookieToken(request: Request): string | undefined {
 
 export async function GET(request: Request) {
   const config = await readAuthAsync();
+  const account = await accountForRequestAsync(request);
   return NextResponse.json({
     enabled: config.enabled,
     authenticated: !config.enabled || await verifySessionAsync(cookieToken(request)),
+    role: account?.role ?? null,
+    username: account?.username ?? null,
   });
 }
 
