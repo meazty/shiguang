@@ -28,6 +28,7 @@ import {
 import { denyAdminAsync } from "@/lib/permissions";
 import { purgeDueAccountsAsync } from "@/lib/account-deletion";
 import { accountForKeyAsync } from "@/lib/account-keys";
+import { recordAuthEventAsync } from "@/lib/auth-events";
 import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
@@ -86,6 +87,13 @@ export async function POST(request: Request) {
     const account = await verifyAccountAsync(body.username, body.password ?? "");
     if (!account) {
       await recordAuthFailureAsync(ip);
+      await recordAuthEventAsync({
+        username: body.username,
+        method: "password",
+        success: false,
+        ip,
+        userAgent: request.headers.get("user-agent") ?? "",
+      });
       return NextResponse.json(
         { error: "用户名或密码不正确" },
         { status: 401 },
@@ -95,6 +103,12 @@ export async function POST(request: Request) {
   } else {
     if (!body.key) {
       await recordAuthFailureAsync(ip);
+      await recordAuthEventAsync({
+        method: "key",
+        success: false,
+        ip,
+        userAgent: request.headers.get("user-agent") ?? "",
+      });
       return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
     }
     const personal = await accountForKeyAsync(body.key);
@@ -102,14 +116,29 @@ export async function POST(request: Request) {
       accountId = personal.id;
     } else {
       await recordAuthFailureAsync(ip);
+      await recordAuthEventAsync({
+        method: "key",
+        success: false,
+        ip,
+        userAgent: request.headers.get("user-agent") ?? "",
+      });
       return NextResponse.json(
         { error: "访问密钥不正确，或该账号未生成个人密钥" },
         { status: 401 },
       );
     }
   }
+  const signedIn = accountId ? await getAccountAsync(accountId) : null;
+  await recordAuthEventAsync({
+    accountId,
+    username: signedIn?.username ?? body.username ?? "",
+    method: body.username ? "password" : "key",
+    success: true,
+    ip,
+    userAgent: request.headers.get("user-agent") ?? "",
+  });
   await clearAuthFailuresAsync(ip);
-  const response = NextResponse.json({ ok: true, account: accountId ? await getAccountAsync(accountId) : null });
+  const response = NextResponse.json({ ok: true, account: signedIn });
   response.cookies.set(
     AUTH_COOKIE,
     await issueSessionAsync({
@@ -128,60 +157,11 @@ export async function POST(request: Request) {
   return response;
 }
 
-export async function PUT(request: Request) {
-  const denied = await denyAdminAsync(request);
-  if (denied) return denied;
-  const config = await readAuthAsync();
-  if (config.enabled) {
-    const cookie = cookieToken(request);
-    if (!(await verifySessionAsync(cookie))) {
-      return NextResponse.json({ error: "需要登录" }, { status: 401 });
-    }
-  }
-  const body = (await request.json().catch(() => ({}))) as {
-    enabled?: boolean;
-    key?: string;
-  };
-  if (body.enabled === false) {
-    await disableAuthAsync();
-    await revokeAllSessionsAsync();
-    const response = NextResponse.json({ ok: true, enabled: false });
-    response.cookies.set(AUTH_COOKIE, "", { path: "/", maxAge: 0 });
-    return response;
-  }
-  if (body.key) {
-    if (body.key.length < 6) {
-      return NextResponse.json({ error: "密钥至少 6 位" }, { status: 400 });
-    }
-    await setAccessKeyAsync(body.key);
-    await revokeAllSessionsAsync();
-    const response = NextResponse.json({ ok: true, enabled: true });
-    response.cookies.set(
-      AUTH_COOKIE,
-      await issueSessionAsync({
-        userAgent: request.headers.get("user-agent") ?? "",
-        ip: clientIp(request),
-      }),
-      {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: secure(request),
-        path: "/",
-        maxAge: 30 * 24 * 60 * 60,
-      },
-    );
-    return response;
-  }
-  if (body.enabled === true) {
-    if (!config.hash) {
-      return NextResponse.json({ error: "请先设置访问密钥" }, { status: 400 });
-    }
-    const next = { ...config, enabled: true };
-    const { saveAuthAsync } = await import("@/lib/auth");
-    await saveAuthAsync(next);
-    return NextResponse.json({ ok: true, enabled: true });
-  }
-  return NextResponse.json({ error: "缺少参数" }, { status: 400 });
+export async function PUT() {
+  return NextResponse.json(
+    { error: "实例访问密钥已移除，请使用账号密码或个人访问密钥" },
+    { status: 410 },
+  );
 }
 
 export async function DELETE(request: Request) {

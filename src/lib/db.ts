@@ -244,6 +244,17 @@ CREATE TABLE IF NOT EXISTS accounts (
   username_changed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS auth_events (
+  id          TEXT PRIMARY KEY,
+  account_id  TEXT,
+  username    TEXT NOT NULL DEFAULT '',
+  method      TEXT NOT NULL DEFAULT 'password',
+  success     INTEGER NOT NULL DEFAULT 0,
+  ip          TEXT NOT NULL DEFAULT '',
+  user_agent  TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS account_requests (
   id            TEXT PRIMARY KEY,
   username      TEXT NOT NULL,

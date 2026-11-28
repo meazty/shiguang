@@ -25,6 +25,17 @@ CREATE TABLE accounts (
   username_changed_at timestamptz
 );
 
+CREATE TABLE auth_events (
+  id          text PRIMARY KEY,
+  account_id  text,
+  username    text NOT NULL DEFAULT '',
+  method      text NOT NULL DEFAULT 'password',
+  success     boolean NOT NULL DEFAULT false,
+  ip          text NOT NULL DEFAULT '',
+  user_agent  text NOT NULL DEFAULT '',
+  created_at  timestamptz NOT NULL
+);
+
 CREATE TABLE account_requests (
   id            text PRIMARY KEY,
   username      text NOT NULL,

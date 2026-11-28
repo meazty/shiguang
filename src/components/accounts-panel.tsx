@@ -12,6 +12,15 @@ type Account = {
   disabledAt?: string | null;
 };
 
+type AuthEvent = {
+  id: string;
+  username: string;
+  method: "password" | "key";
+  success: boolean;
+  ip: string;
+  createdAt: string;
+};
+
 type Registration = {
   id: string;
   username: string;
@@ -29,6 +38,9 @@ export function AccountsPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [requests, setRequests] = useState<Registration[]>([]);
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [resetId, setResetId] = useState<string | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [events, setEvents] = useState<AuthEvent[]>([]);
 
   async function loadRequests() {
     const response = await fetch("/api/accounts/requests");
@@ -64,6 +76,13 @@ export function AccountsPanel() {
       const data = (await response.json()) as { accounts?: Account[] };
       setAccounts(data.accounts ?? []);
     }
+    const eventResponse = await fetch("/api/accounts/events");
+    if (eventResponse.ok) {
+      const eventData = (await eventResponse.json()) as {
+        events?: AuthEvent[];
+      };
+      setEvents(eventData.events ?? []);
+    }
   }
 
   useEffect(() => {
@@ -87,6 +106,49 @@ export function AccountsPanel() {
       setPassword("");
       setDisplayName("");
       setMessage("账号已创建");
+      await load();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeSessions(account: Account) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/accounts/${account.id}/sessions`, {
+        method: "DELETE",
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "操作失败");
+      setMessage(`已退出 @${account.username} 的所有设备`);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetAccountPassword() {
+    if (!resetId || resetPassword.length < 6) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch(
+        `/api/accounts/${resetId}/reset-password`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ password: resetPassword }),
+        },
+      );
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "重置失败");
+      setMessage("密码已重置，该账号的所有登录设备已退出");
+      setResetId(null);
+      setResetPassword("");
       await load();
     } catch (error) {
       setMessage((error as Error).message);
@@ -193,6 +255,26 @@ export function AccountsPanel() {
                 <button
                   type="button"
                   disabled={busy}
+                  onClick={() => void revokeSessions(account)}
+                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                >
+                  下线
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setResetId(account.id);
+                    setResetPassword("");
+                    setMessage(null);
+                  }}
+                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                >
+                  重置密码
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
                   onClick={() => void toggleDisabled(account)}
                   className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
                 >
@@ -211,6 +293,79 @@ export function AccountsPanel() {
           </div>
         ))}
       </div>
+
+      {events.length > 0 && (
+        <div className="mt-3 rounded-[var(--lm-radius-control)] border border-line p-3">
+          <p className="text-[12px] font-medium text-ink">最近登录</p>
+          <div className="mt-1.5 flex flex-col gap-1">
+            {events.slice(0, 6).map((event) => (
+              <div
+                key={event.id}
+                className="flex items-center justify-between gap-2 text-[10.5px]"
+              >
+                <span className="min-w-0 truncate text-muted">
+                  @{event.username || "未知"} ·{" "}
+                  {event.method === "key" ? "密钥" : "密码"}
+                  {event.ip ? ` · ${event.ip}` : ""}
+                </span>
+                <span
+                  className={
+                    event.success
+                      ? "shrink-0 text-accent"
+                      : "shrink-0 text-danger"
+                  }
+                >
+                  {event.success ? "成功" : "失败"} ·{" "}
+                  {new Date(event.createdAt).toLocaleString("zh-CN", {
+                    month: "numeric",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {resetId && (
+        <div className="mt-3 rounded-[var(--lm-radius-control)] border border-line p-3">
+          <p className="text-[12px] text-muted">
+            为 @{accounts.find((item) => item.id === resetId)?.username} 设置新密码
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              type="password"
+              value={resetPassword}
+              onChange={(event) => setResetPassword(event.target.value)}
+              placeholder="至少 6 位"
+              className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
+            />
+            <button
+              type="button"
+              disabled={busy || resetPassword.length < 6}
+              onClick={() => void resetAccountPassword()}
+              className="lm-btn-accent h-8 shrink-0 px-3 text-[11.5px]"
+            >
+              确认重置
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setResetId(null);
+                setResetPassword("");
+              }}
+              className="lm-btn-secondary h-8 shrink-0 px-3 text-[11.5px]"
+            >
+              取消
+            </button>
+          </div>
+          <p className="mt-1.5 text-[10.5px] text-faint">
+            重置后该账号的所有登录设备会被退出。
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
