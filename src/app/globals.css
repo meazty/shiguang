@@ -3688,32 +3688,3 @@ html[data-whiteboard-max] body {
 .lm-database tbody button[title="删除行"]:focus {
   opacity: 1;
 }
-/* Database multi-select checks follow the app checklist checkbox. */
-.lm-database-check {
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid var(--lm-border);
-  border-radius: 4px;
-  background: var(--lm-bg);
-  box-sizing: border-box;
-}
-.lm-database-check:hover {
-  border-color: var(--lm-accent);
-}
-.lm-database-check.is-checked {
-  border-color: var(--lm-accent);
-  background: var(--lm-accent);
-}
-.lm-database-check.is-checked::after {
-  content: "";
-  width: 4px;
-  height: 7px;
-  margin-top: -1px;
-  border: solid #fff;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}

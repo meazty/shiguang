@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
 import { csvValuesForRow, downloadCsv, parseCsv } from "@/lib/database-csv";
 import { Plus, Trash } from "@/components/ui/icons";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type PropertyType =
   | "title"
@@ -152,27 +153,30 @@ function MultiSelectInput({
           >
             {choices.map((choice) => {
               const checked = selected.includes(choice);
+              const toggle = () => {
+                const next = checked
+                  ? selected.filter((item) => item !== choice)
+                  : [...selected, choice];
+                onCommit(next);
+              };
               return (
-                <button
+                <div
                   key={choice}
-                  type="button"
-                  onClick={() => {
-                    const next = checked
-                      ? selected.filter((item) => item !== choice)
-                      : [...selected, choice];
-                    onCommit(next);
-                  }}
                   className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-hover"
                 >
-                  <span
-                    className={
-                      checked
-                        ? "lm-database-check is-checked"
-                        : "lm-database-check"
-                    }
+                  <Checkbox
+                    checked={checked}
+                    onChange={toggle}
+                    label={choice}
                   />
-                  <span className="truncate">{choice}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    className="min-w-0 flex-1 truncate text-left"
+                  >
+                    {choice}
+                  </button>
+                </div>
               );
             })}
           </div>,
