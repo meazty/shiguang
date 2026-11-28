@@ -12,6 +12,7 @@ import {
   normalizeReadonlyEmbeds,
 } from "@/components/editor/readonly-embeds";
 import { CodeBlockTools } from "@/components/editor/code-tools";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { coverStyle, isImageCover } from "@/components/page/pickers";
 import { loadSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,8 @@ export function ShareView({
   }, [doc, editor]);
 
   return (
-    <div className="min-h-dvh bg-canvas">
+    <ConfirmProvider>
+      <div className="min-h-dvh bg-canvas">
       {cover && (
         <div
           className="h-[180px] w-full md:h-[240px]"
@@ -144,6 +146,7 @@ export function ShareView({
           })}
         </p>
       </div>
-    </div>
+      </div>
+    </ConfirmProvider>
   );
 }

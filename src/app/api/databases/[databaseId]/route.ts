@@ -1,4 +1,11 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import {
+  getShareByToken,
+  shareCookieName,
+  shareCookieValue,
+} from "@/lib/pages";
+import { asyncGetPage } from "@/lib/pages-async";
 import {
   deleteDatabase,
   getDatabase,
@@ -15,6 +22,31 @@ export async function GET(request: Request, { params }: Params) {
   const database = await getDatabase(databaseId);
   if (!database) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
+  }
+  const shareToken = new URL(request.url).searchParams.get("share");
+  if (shareToken) {
+    const share = getShareByToken(shareToken);
+    if (
+      !share ||
+      share.pageId !== database.pageId ||
+      (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now())
+    ) {
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    if (share.hasKey) {
+      const store = await cookies();
+      if (
+        store.get(shareCookieName(shareToken))?.value !==
+        shareCookieValue(shareToken)
+      ) {
+        return NextResponse.json({ error: "需要访问密码" }, { status: 401 });
+      }
+    }
+    const page = await asyncGetPage(database.pageId);
+    if (!page || page.locked) {
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    return NextResponse.json({ database });
   }
   const denied = await denyPageReadAsync(request, database.pageId);
   if (denied) return denied;

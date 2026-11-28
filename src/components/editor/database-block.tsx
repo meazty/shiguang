@@ -52,14 +52,29 @@ const TYPE_LABELS: Record<string, string> = {
   url: "URL",
 };
 
+function choicesOf(options: Record<string, unknown>): string[] {
+  const raw = options.choices;
+  return Array.isArray(raw)
+    ? raw
+        .map((item) =>
+          typeof item === "string"
+            ? item
+            : String((item as { label?: unknown })?.label ?? ""),
+        )
+        .filter(Boolean)
+    : [];
+}
+
 function CellInput({
   type,
   value,
+  options,
   readOnly,
   onCommit,
 }: {
   type: PropertyType;
   value: unknown;
+  options: Record<string, unknown>;
   readOnly: boolean;
   onCommit: (value: unknown) => void;
 }) {
@@ -74,6 +89,27 @@ function CellInput({
       return <span className="text-[13px]">{value ? "✓" : ""}</span>;
     }
     return <span className="block truncate text-[13px]">{draft}</span>;
+  }
+
+  const choices = choicesOf(options);
+  if (type === "select" && choices.length > 0) {
+    return (
+      <select
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onCommit(event.target.value);
+        }}
+        className="h-7 w-full rounded-[var(--lm-radius-control)] border border-transparent bg-transparent px-1 text-[13px] outline-none hover:border-line focus:border-line"
+      >
+        <option value="">—</option>
+        {choices.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+      </select>
+    );
   }
 
   if (type === "checkbox") {
@@ -120,12 +156,24 @@ export function DatabaseView({
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<PropertyType>("text");
+  const [newOptions, setNewOptions] = useState("");
   const [editingProp, setEditingProp] = useState<Property | null>(null);
   const [editingName, setEditingName] = useState("");
   const [editingType, setEditingType] = useState<PropertyType>("text");
+  const [editingOptions, setEditingOptions] = useState("");
+  const [search, setSearch] = useState("");
+  const [sortProp, setSortProp] = useState("");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/databases/${databaseId}`);
+    const shareToken =
+      typeof window !== "undefined"
+        ? window.location.pathname.match(/^\/s\/([^/]+)/)?.[1]
+        : undefined;
+    const url = shareToken
+      ? `/api/share/${encodeURIComponent(shareToken)}/databases/${databaseId}`
+      : `/api/databases/${databaseId}`;
+    const response = await fetch(url);
     if (!response.ok) {
       setError("数据表格加载失败");
       setLoading(false);
@@ -185,12 +233,25 @@ export function DatabaseView({
     const response = await fetch(`/api/databases/${databaseId}/properties`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: newName.trim(), type: newType }),
+      body: JSON.stringify({
+        name: newName.trim(),
+        type: newType,
+        options:
+          newType === "select" || newType === "multi_select"
+            ? {
+                choices: newOptions
+                  .split(",")
+                  .map((item) => item.trim())
+                  .filter(Boolean),
+              }
+            : {},
+      }),
     });
     if (!response.ok) return;
     setAdding(false);
     setNewName("");
     setNewType("text");
+    setNewOptions("");
     await load();
   }
 
@@ -201,7 +262,19 @@ export function DatabaseView({
       {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: editingName, type: editingType }),
+        body: JSON.stringify({
+          name: editingName,
+          type: editingType,
+          options:
+            editingType === "select" || editingType === "multi_select"
+              ? {
+                  choices: editingOptions
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                }
+              : editingProp.options,
+        }),
       },
     );
     setEditingProp(null);
@@ -250,6 +323,22 @@ export function DatabaseView({
     );
   }
 
+  const query = search.trim().toLowerCase();
+  const visibleRows = data.rows
+    .filter((row) => {
+      if (!query) return true;
+      return Object.values(row.values).some((value) =>
+        String(value ?? "").toLowerCase().includes(query),
+      );
+    })
+    .sort((a, b) => {
+      if (!sortProp) return 0;
+      const left = String(a.values[sortProp] ?? "");
+      const right = String(b.values[sortProp] ?? "");
+      const result = left.localeCompare(right, "zh-CN", { numeric: true });
+      return sortDir === "asc" ? result : -result;
+    });
+
   return (
     <div className="lm-database my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
@@ -259,6 +348,37 @@ export function DatabaseView({
           onBlur={(event) => void renameDatabase(event.target.value)}
           className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-semibold text-ink outline-none"
         />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="筛选…"
+            className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-2 text-[11.5px]"
+          />
+          <select
+            value={sortProp}
+            onChange={(event) => setSortProp(event.target.value)}
+            className="lm-field h-7 max-w-[120px] rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px]"
+          >
+            <option value="">排序</option>
+            {data.properties.map((property) => (
+              <option key={property.id} value={property.id}>
+                {property.name}
+              </option>
+            ))}
+          </select>
+          {sortProp && (
+            <button
+              type="button"
+              onClick={() =>
+                setSortDir((value) => (value === "asc" ? "desc" : "asc"))
+              }
+              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+            >
+              {sortDir === "asc" ? "升序" : "降序"}
+            </button>
+          )}
+        </div>
         {editable && (
           <div className="flex items-center gap-1.5">
             <button
@@ -309,6 +429,14 @@ export function DatabaseView({
                 </option>
               ))}
           </select>
+          {(newType === "select" || newType === "multi_select") && (
+            <input
+              value={newOptions}
+              onChange={(event) => setNewOptions(event.target.value)}
+              placeholder="选项，用逗号分隔"
+              className="lm-field h-7 min-w-[160px] rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+            />
+          )}
           <button
             type="button"
             onClick={() => void addProperty()}
@@ -342,6 +470,14 @@ export function DatabaseView({
                 </option>
               ))}
           </select>
+          {(editingType === "select" || editingType === "multi_select") && (
+            <input
+              value={editingOptions}
+              onChange={(event) => setEditingOptions(event.target.value)}
+              placeholder="选项，用逗号分隔"
+              className="lm-field h-7 min-w-[160px] rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+            />
+          )}
           <button
             type="button"
             onClick={() => void saveProperty()}
@@ -386,6 +522,7 @@ export function DatabaseView({
                       setEditingType(
                         property.type === "title" ? "text" : property.type,
                       );
+                      setEditingOptions(choicesOf(property.options).join(", "));
                     }}
                     className="flex w-full items-center gap-1 text-left hover:text-ink"
                   >
@@ -407,6 +544,7 @@ export function DatabaseView({
                     <CellInput
                       type={property.type}
                       value={row.values[property.id]}
+                      options={property.options}
                       readOnly={!editable}
                       onCommit={(value) => void commitCell(row, property, value)}
                     />

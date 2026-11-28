@@ -3,7 +3,7 @@ const AUTH_COOKIE = "sg_session";
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|login|api/auth|s/|api/files|.*\\..*).*)",
+    "/((?!_next/static|_next/image|favicon.ico|login|api/auth|api/share|s/|api/files|.*\\..*).*)",
   ],
 };
 
