@@ -1239,7 +1239,7 @@ export function DatabaseView({
             <button
               type="button"
               onClick={() => applyView(view)}
-              className="h-full px-2 text-[11.5px] font-medium"
+              className="h-full pl-2.5 pr-1.5 text-[12px] font-medium"
             >
               {view.name}
             </button>
@@ -1250,11 +1250,11 @@ export function DatabaseView({
                 onClick={() => void removeView(view)}
                 className={
                   view.id === viewId
-                    ? "flex w-7 items-center justify-center text-white/80 hover:bg-white/15 hover:text-white"
-                    : "flex w-7 items-center justify-center text-faint hover:bg-danger/10 hover:text-danger"
+                    ? "mr-1 flex h-5 w-5 items-center justify-center self-center rounded-full text-white/65 transition-colors hover:bg-white/20 hover:text-white"
+                    : "mr-1 flex h-5 w-5 items-center justify-center self-center rounded-full text-faint transition-colors hover:bg-danger/10 hover:text-danger"
                 }
               >
-                <X size={16} />
+                <X size={13} />
               </button>
             )}
           </div>
@@ -1272,7 +1272,7 @@ export function DatabaseView({
             }}
             className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-muted"
           >
-            <option value="">+ 视图</option>
+            <option value="">视图</option>
             <option value="table">表格</option>
             <option value="board">看板</option>
             <option value="calendar">日历</option>
