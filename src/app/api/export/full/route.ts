@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { getUploadsDir } from "@/lib/db";
+import { visiblePagesAsync } from "@/lib/isolation";
 import { blocksToMarkdown } from "@/lib/markdown";
-import {
-  getDoc,
-  listArchivedPages,
-  listPages,
-} from "@/lib/pages";
+import { asyncGetDoc, asyncListPages } from "@/lib/pages-async";
 import {
   getObject,
   listStoredObjects,
@@ -27,13 +25,16 @@ function safeName(value: string, fallback: string): string {
   return name || fallback;
 }
 
-export async function GET() {
-  const pages = [...listPages(), ...listArchivedPages()];
+export async function GET(request: Request) {
+  const account = await accountForRequestAsync(request);
+  const pages = account
+    ? await visiblePagesAsync(account, true)
+    : await asyncListPages(undefined, true);
   const entries: ZipEntry[] = [];
   const seenNames = new Set<string>();
 
-  const metadata = pages.map((page, index) => {
-    const doc = getDoc(page.id);
+  const metadata = await Promise.all(pages.map(async (page, index) => {
+    const doc = await asyncGetDoc(page.id);
     let markdown = "";
     try {
       markdown = doc ? blocksToMarkdown(JSON.parse(doc)) : "";
@@ -74,7 +75,7 @@ export async function GET() {
       markdown: `pages/${fileBase}.md`,
       document: doc ? `documents/${fileBase}.json` : null,
     };
-  });
+  }));
 
   entries.push({
     name: "metadata.json",
@@ -109,8 +110,12 @@ export async function GET() {
         });
       }
     } else {
-      const dir = getUploadsDir();
-      const names = await fs.readdir(dir).catch(() => []);
+      const dir = getUploadsDir(account?.id);
+      const names = (
+        await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
+      )
+        .filter((entry) => entry.isFile())
+        .map((entry) => entry.name);
       for (const [index, name] of names.entries()) {
         try {
           const body = await fs.readFile(path.join(dir, name));

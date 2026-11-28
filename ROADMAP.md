@@ -3044,3 +3044,10 @@
 - 根因：`uploads/accounts` 被当成附件文件加入孤儿列表，删除时 `fs.rm` 返回 EISDIR。
 - 本地附件扫描现在用 `stat.isFile()` 过滤目录，只列出真实文件。
 - 实测 `accounts` 不再出现在候选，测试文件可正常删除且目录保留；回归 30 项 PASS。
+## 第二百八十阶段：全库导出账户隔离
+
+### [x] 412. 全库 ZIP 按账号导出
+
+- `/api/export/full` 由同步全表读取改为 `visiblePagesAsync(account)` / `asyncListPages`，避免多账号下导出他人页面。
+- 文档读取改用异步 `asyncGetDoc`，附件目录改用 `getUploadsDir(account?.id)`，并跳过目录项。
+- 实测 ZIP 200、710KB，包含 metadata、pages、documents 与 attachments；回归 30 项 PASS。
