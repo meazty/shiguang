@@ -104,7 +104,7 @@ function CellInput({
   const selected = Array.isArray(value)
     ? value.map(String)
     : String(value ?? "")
-        .split(",")
+        .split(/[,，]/)
         .map((item) => item.trim())
         .filter(Boolean);
 
@@ -374,7 +374,7 @@ export function DatabaseView({
           newType === "select" || newType === "multi_select"
             ? {
                 choices: newOptions
-                  .split(",")
+                  .split(/[,，]/)
                   .map((item) => item.trim())
                   .filter(Boolean),
               }
@@ -406,13 +406,12 @@ export function DatabaseView({
             editingType === "select" || editingType === "multi_select"
               ? {
                   choices: editingOptions
-                    .split(",")
+                    .split(/[,，]/)
                     .map((item) => item.trim())
                     .filter(Boolean),
+                  alignment: editingAlign,
                 }
-              : titleColumn
-                ? { ...editingProp.options, alignment: editingAlign }
-                : editingProp.options,
+              : { ...editingProp.options, alignment: editingAlign },
         }),
       },
     );
@@ -745,9 +744,7 @@ export function DatabaseView({
               className="lm-field h-7 min-w-[160px] rounded-[var(--lm-radius-control)] px-2 text-[12px]"
             />
           )}
-          {(editingProp.type === "title" ||
-            data.properties[0]?.id === editingProp.id) && (
-            <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1">
               {(["left", "center", "right"] as const).map((value) => (
                 <button
                   key={value}
@@ -766,8 +763,7 @@ export function DatabaseView({
                       : "居右"}
                 </button>
               ))}
-            </div>
-          )}
+          </div>
           <button
             type="button"
             onClick={() => void saveProperty()}
