@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createReactBlockSpec } from "@blocknote/react";
 
-function documentFor(html: string): string {
+function documentFor(html: string, dark: boolean): string {
   if (/<html[\s>]/i.test(html)) return html;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    :root { color-scheme: light dark; }
-    body { margin: 0; padding: 14px 16px; font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #37352f; background: transparent; }
+    :root { color-scheme: ${dark ? "dark" : "light"}; }
+    body { margin: 0; padding: 14px 16px; font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: ${dark ? "#d4d4d4" : "#37352f"}; background: transparent; }
     img, video, svg { max-width: 100%; height: auto; }
     pre { overflow: auto; }
-    a { color: #2f6f63; }
+    a { color: ${dark ? "#7fc4b2" : "#2f6f63"}; }
     html { scrollbar-width: thin; scrollbar-color: rgba(155, 154, 151, 0.5) transparent; }
     ::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
     ::-webkit-scrollbar-button { width: 0; height: 0; display: none; }
@@ -18,8 +18,11 @@ function documentFor(html: string): string {
     ::-webkit-scrollbar-track-piece,
     ::-webkit-scrollbar-corner { background: transparent; }
     ::-webkit-scrollbar-thumb {
-      background: rgba(155, 154, 151, 0.42);
+      background: transparent;
       border-radius: 999px;
+    }
+    html:hover ::-webkit-scrollbar-thumb {
+      background: rgba(155, 154, 151, 0.45);
     }
     ::-webkit-scrollbar-thumb:hover { background: rgba(155, 154, 151, 0.72); }
   </style></head><body>${html}</body></html>`;
@@ -38,6 +41,22 @@ function HtmlEmbedView({
   const height = 260;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(html);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const sync = () =>
+      setDark(document.documentElement.classList.contains("dark"));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    window.addEventListener("lumen:settings", sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("lumen:settings", sync);
+    };
+  }, []);
 
 
   function save() {
@@ -105,9 +124,9 @@ function HtmlEmbedView({
           sandbox=""
           referrerPolicy="no-referrer"
           loading="lazy"
-          srcDoc={documentFor(html)}
+          srcDoc={documentFor(html, dark)}
           style={{ height: Math.max(80, Math.min(1200, height)) }}
-          className="block w-full border-0 bg-white"
+          className="block w-full border-0 bg-transparent"
         />
       ) : (
         <div className="px-4 py-6 text-center text-[12px] text-faint">

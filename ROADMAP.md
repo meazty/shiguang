@@ -2502,3 +2502,11 @@
 - 默认滑块透明，悬停 iframe 内出现，滑块本身悬停加深。
 - 使用 `scrollbar-width: thin` 与 `scrollbar-color` 兼容 Firefox。
 - 隐藏滚动条按钮，避免出现上下箭头。
+## 第二百二十二阶段：HTML iframe 深色适配
+
+### [x] 343. 预览随主题切换
+
+- HtmlEmbed 监听根元素 `dark` 类与 `lumen:settings` 事件。
+- iframe 文档按主题切换 color-scheme、正文色和链接色。
+- iframe 背景改为透明，透出当前纸面；深色下不再白底黑字。
+- 用户完整 HTML 页面仍保留自身样式。
