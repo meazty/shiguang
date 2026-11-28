@@ -5,6 +5,7 @@ import { databaseProvider } from "@/lib/database-config";
 import { getDataDir } from "@/lib/db";
 import { getPostgresPool } from "@/lib/db/postgres-pool";
 import { denyAdminAsync } from "@/lib/permissions";
+import { decryptBackup, isEncryptedBackup } from "@/lib/backup-crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -57,9 +58,26 @@ export async function POST(request: Request) {
 
   let dump: Dump;
   try {
-    dump = JSON.parse(await file.text()) as Dump;
+    const bytes = Buffer.from(await file.arrayBuffer());
+    let text: string;
+    if (isEncryptedBackup(bytes)) {
+      const password = String(form.get("password") ?? "");
+      if (password.length < 6) {
+        return NextResponse.json(
+          { error: "加密备份需要密码" },
+          { status: 400 },
+        );
+      }
+      text = decryptBackup(bytes, password).toString("utf8");
+    } else {
+      text = bytes.toString("utf8");
+    }
+    dump = JSON.parse(text) as Dump;
   } catch {
-    return NextResponse.json({ error: "不是有效 JSON" }, { status: 400 });
+    return NextResponse.json(
+      { error: "不是有效 JSON，或加密备份密码不正确" },
+      { status: 400 },
+    );
   }
   if (
     dump.format !== "shiguang-postgres-json" ||

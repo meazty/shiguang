@@ -2816,3 +2816,11 @@
 - 新增 qrcode 依赖，客户端根据 otpauth URI 生成二维码。
 - 设置页显示 160px 二维码与手动密钥。
 - 实测二维码 data URL 生成成功。
+## 第二百五十三阶段：PostgreSQL 加密 JSON 备份
+
+### [x] 382. PG JSON 备份加密
+
+- `/api/backups/export?password=` 输出 SGB1 加密 JSON。
+- `/api/backups/restore-pg` 支持 password 字段与自动解密。
+- 备份面板 PostgreSQL 模式新增加密导出/恢复。
+- 当前环境无 PostgreSQL，仅完成代码与构建验证；SQLite 回归 30 项仍全 PASS。

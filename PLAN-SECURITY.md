@@ -138,3 +138,9 @@ PUT /api/auth 不再能写实例密钥
 - 2026-11-28：安装 qrcode 依赖，设置页根据 otpauth URI 生成 200px PNG 二维码。
 - 同时保留手动密钥，二维码生成失败不影响密钥展示。
 - 实测 QR data URL 生成成功（2798 字符）。
+## PostgreSQL 加密 JSON 备份
+
+- 2026-11-28：导出接口支持 `?password=`，使用同一 SGB1 AES-256-GCM 格式。
+- 恢复接口读取 `password` 表单字段，自动识别 SGB1 并解密。
+- 备份面板 PostgreSQL 模式新增「加密导出」「加密恢复」。
+- 当前无 PostgreSQL 实例，未做真实恢复验证。

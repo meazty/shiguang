@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { databaseProvider } from "@/lib/database-config";
 import { getPostgresPool } from "@/lib/db/postgres-pool";
 import { denyAdminAsync } from "@/lib/permissions";
+import { encryptBackup } from "@/lib/backup-crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
       const result = await pool.query(`SELECT * FROM ${table}`);
       data[table] = result.rows;
     }
-    const body = JSON.stringify(
+    const json = JSON.stringify(
       {
         format: "shiguang-postgres-json",
         version: 1,
@@ -49,7 +50,25 @@ export async function GET(request: Request) {
       null,
       2,
     );
-    return new NextResponse(body, {
+    const password = new URL(request.url).searchParams.get("password");
+    if (password) {
+      if (password.length < 6) {
+        return NextResponse.json(
+          { error: "备份密码至少 6 位" },
+          { status: 400 },
+        );
+      }
+      const encrypted = encryptBackup(Buffer.from(json, "utf8"), password);
+      return new NextResponse(new Uint8Array(encrypted), {
+        headers: {
+          "content-type": "application/octet-stream",
+          "content-disposition": `attachment; filename="shiguang-pg-${new Date()
+            .toISOString()
+            .slice(0, 10)}.sgb"`,
+        },
+      });
+    }
+    return new NextResponse(json, {
       headers: {
         "content-type": "application/json; charset=utf-8",
         "content-disposition": `attachment; filename="shiguang-pg-${new Date()

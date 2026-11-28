@@ -135,12 +135,13 @@ export function BackupPanel() {
       .catch(() => {});
   }, [load, loadRetention, checkHealth, loadRemote]);
 
-  async function restorePostgres(file: File) {
+  async function restorePostgres(file: File, password?: string) {
     setBusy(true);
     setMessage(null);
     try {
       const form = new FormData();
       form.set("file", file);
+      if (password) form.set("password", password);
       const response = await fetch("/api/backups/restore-pg", {
         method: "POST",
         body: form,
@@ -156,6 +157,40 @@ export function BackupPanel() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function exportPgEncrypted() {
+    const password = window.prompt("设置加密备份密码（至少 6 位）");
+    if (!password) return;
+    const response = await fetch(
+      `/api/backups/export?password=${encodeURIComponent(password)}`,
+    );
+    if (!response.ok) {
+      const data = (await response.json()) as { error?: string };
+      setMessage(data.error ?? "加密导出失败");
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `shiguang-pg-${new Date().toISOString().slice(0, 10)}.sgb`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setMessage("加密 JSON 已下载");
+  }
+
+  async function restorePgEncrypted() {
+    const password = window.prompt("输入加密备份密码");
+    if (!password) return;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".sgb";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) void restorePostgres(file, password);
+    };
+    input.click();
   }
 
   async function uploadRemote() {
@@ -347,6 +382,20 @@ export function BackupPanel() {
           >
             导出 JSON
           </a>
+          <button
+            type="button"
+            onClick={() => void exportPgEncrypted()}
+            className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink"
+          >
+            加密导出
+          </button>
+          <button
+            type="button"
+            onClick={() => void restorePgEncrypted()}
+            className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink"
+          >
+            加密恢复
+          </button>
           <button
             type="button"
             disabled={busy}
