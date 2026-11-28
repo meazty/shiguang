@@ -391,6 +391,9 @@ export function DatabaseView({
 
   async function saveProperty() {
     if (!editingProp) return;
+    const titleColumn =
+      editingProp.type === "title" ||
+      data?.properties[0]?.id === editingProp.id;
     await fetch(
       `/api/databases/${databaseId}/properties/${editingProp.id}`,
       {
@@ -398,7 +401,7 @@ export function DatabaseView({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name: editingName,
-          type: editingType,
+          type: titleColumn ? "title" : editingType,
           options:
             editingType === "select" || editingType === "multi_select"
               ? {
@@ -407,7 +410,7 @@ export function DatabaseView({
                     .map((item) => item.trim())
                     .filter(Boolean),
                 }
-              : editingProp.type === "title"
+              : titleColumn
                 ? { ...editingProp.options, alignment: editingAlign }
                 : editingProp.options,
         }),
@@ -721,7 +724,10 @@ export function DatabaseView({
               setEditingType(event.target.value as PropertyType)
             }
             className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
-            disabled={editingProp.type === "title"}
+            disabled={
+              editingProp.type === "title" ||
+              data.properties[0]?.id === editingProp.id
+            }
           >
             {Object.entries(TYPE_LABELS)
               .filter(([value]) => value !== "title")
@@ -739,6 +745,29 @@ export function DatabaseView({
               className="lm-field h-7 min-w-[160px] rounded-[var(--lm-radius-control)] px-2 text-[12px]"
             />
           )}
+          {(editingProp.type === "title" ||
+            data.properties[0]?.id === editingProp.id) && (
+            <div className="flex items-center gap-1">
+              {(["left", "center", "right"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setEditingAlign(value)}
+                  className={
+                    editingAlign === value
+                      ? "h-7 rounded-[var(--lm-radius-control)] bg-accent-soft px-2 text-[12px] text-accent"
+                      : "lm-btn-ghost h-7 px-2 text-[12px]"
+                  }
+                >
+                  {value === "left"
+                    ? "居左"
+                    : value === "center"
+                      ? "居中"
+                      : "居右"}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => void saveProperty()}
@@ -753,7 +782,8 @@ export function DatabaseView({
           >
             取消
           </button>
-          {editingProp.type !== "title" && (
+          {editingProp.type !== "title" &&
+            data.properties[0]?.id !== editingProp.id && (
             <button
               type="button"
               onClick={() => void removeProperty(editingProp)}

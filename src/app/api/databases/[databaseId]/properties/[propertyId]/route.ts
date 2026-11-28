@@ -10,6 +10,7 @@ import { denyWriteAsync } from "@/lib/permissions";
 export const dynamic = "force-dynamic";
 
 const TYPES = new Set<DatabasePropertyType>([
+  "title",
   "text",
   "number",
   "select",
