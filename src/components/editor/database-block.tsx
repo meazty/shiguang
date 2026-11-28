@@ -74,16 +74,23 @@ function choicesOf(options: Record<string, unknown>): string[] {
     : [];
 }
 
+function alignmentOf(property: Property): "left" | "center" | "right" {
+  const value = property.options.alignment;
+  return value === "center" || value === "right" ? value : "left";
+}
+
 function CellInput({
   type,
   value,
   options,
+  align = "left",
   readOnly,
   onCommit,
 }: {
   type: PropertyType;
   value: unknown;
   options: Record<string, unknown>;
+  align?: "left" | "center" | "right";
   readOnly: boolean;
   onCommit: (value: unknown) => void;
 }) {
@@ -112,7 +119,14 @@ function CellInput({
         </span>
       );
     }
-    return <span className="block truncate text-[13px]">{draft}</span>;
+    return (
+      <span
+        style={{ textAlign: align }}
+        className="block truncate text-[13px]"
+      >
+        {draft}
+      </span>
+    );
   }
 
   if (type === "select" && choices.length > 0) {
@@ -188,6 +202,7 @@ function CellInput({
     <input
       type={type === "number" ? "number" : type === "date" ? "date" : "text"}
       value={draft}
+      style={{ textAlign: align }}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
         if (draft !== String(value ?? "")) onCommit(draft);
@@ -222,6 +237,7 @@ export function DatabaseView({
   const [editingName, setEditingName] = useState("");
   const [editingType, setEditingType] = useState<PropertyType>("text");
   const [editingOptions, setEditingOptions] = useState("");
+  const [editingAlign, setEditingAlign] = useState<"left" | "center" | "right">("left");
   const [search, setSearch] = useState("");
   const [sortProp, setSortProp] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -391,7 +407,9 @@ export function DatabaseView({
                     .map((item) => item.trim())
                     .filter(Boolean),
                 }
-              : editingProp.options,
+              : editingProp.type === "title"
+                ? { ...editingProp.options, alignment: editingAlign }
+                : editingProp.options,
         }),
       },
     );
@@ -754,6 +772,7 @@ export function DatabaseView({
               {visibleProperties.map((property) => (
                 <th
                   key={property.id}
+                  style={{ textAlign: alignmentOf(property) }}
                   className="min-w-[140px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
                 >
                   <button
@@ -766,8 +785,22 @@ export function DatabaseView({
                         property.type === "title" ? "text" : property.type,
                       );
                       setEditingOptions(choicesOf(property.options).join(", "));
+                      setEditingAlign(
+                        property.options.alignment === "center" ||
+                          property.options.alignment === "right"
+                          ? property.options.alignment
+                          : "left",
+                      );
                     }}
-                    className="flex w-full items-center gap-1 text-left hover:text-ink"
+                    style={{
+                      justifyContent:
+                        alignmentOf(property) === "center"
+                          ? "center"
+                          : alignmentOf(property) === "right"
+                            ? "flex-end"
+                            : "flex-start",
+                    }}
+                    className="flex w-full items-center gap-1 hover:text-ink"
                   >
                     {property.name}
                     <span className="text-[10px] text-faint/70">
@@ -800,6 +833,7 @@ export function DatabaseView({
                       type={property.type}
                       value={row.values[property.id]}
                       options={property.options}
+                      align={alignmentOf(property)}
                       readOnly={!editable}
                       onCommit={(value) => void commitCell(row, property, value)}
                     />
@@ -863,6 +897,7 @@ export function DatabaseView({
                       type={property.type}
                       value={detailRow.values[property.id]}
                       options={property.options}
+                      align={alignmentOf(property)}
                       readOnly={!editable}
                       onCommit={(value) =>
                         void commitCell(detailRow, property, value)
