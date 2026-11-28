@@ -233,7 +233,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   password_hash TEXT NOT NULL,
   salt          TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'member',
-  created_at    TEXT NOT NULL
+  created_at    TEXT NOT NULL,
+  deletion_requested_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS account_requests (
@@ -313,6 +314,12 @@ CREATE TABLE IF NOT EXISTS page_templates (
 `;
 
 function migrate(db: DatabaseSync): void {
+  const accountColumns = db
+    .prepare("PRAGMA table_info(accounts)")
+    .all() as Array<{ name?: string }>;
+  if (!accountColumns.some((column) => column.name === "deletion_requested_at")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN deletion_requested_at TEXT");
+  }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")
     .all() as Array<{ name?: string }>;

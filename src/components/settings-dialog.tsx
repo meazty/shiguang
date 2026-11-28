@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountSettings } from "@/components/account-settings";
+import { AccountDeletion } from "@/components/account-deletion";
 import { AccentPicker } from "@/components/accent-picker";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { AISettings } from "@/components/ai-settings";

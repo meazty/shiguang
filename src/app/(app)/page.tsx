@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { CalendarDays, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
-import { getDoc } from "@/lib/pages";
-import { asyncListPages } from "@/lib/pages-async";
+import { cookies } from "next/headers";
+import { accountForTokenAsync } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
+import { asyncGetDoc } from "@/lib/pages-async";
 import { asyncReadAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
 import { HomeTabs } from "@/components/home-tabs";
@@ -60,9 +62,12 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const app = await asyncReadAppIdentity();
-  const pages = await asyncListPages();
-  const totalWords = pages.reduce(
-    (total, page) => total + countWords(getDoc(page.id)),
+  const token = (await cookies()).get("sg_session")?.value;
+  const account = await accountForTokenAsync(token);
+  const pages = account ? await visiblePagesAsync(account) : [];
+  const docs = await Promise.all(pages.map((page) => asyncGetDoc(page.id)));
+  const totalWords = docs.reduce(
+    (total, doc) => total + countWords(doc),
     0,
   );
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;

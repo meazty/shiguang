@@ -2572,3 +2572,20 @@
 - 设置页读取 `/api/auth` 返回的 role，仅 owner 渲染「访问保护」「登录账号」区块。
 - 普通成员设置页不再展示账号列表、创建用户、访问密钥设置。
 - 实测：成员查看账号 403、更新密钥 403、创建用户 403；管理员创建成员 201。
+## 第二百二十九阶段：普通用户首页隔离与自助注销
+
+### [x] 352. 首页只读取账号可见页面
+
+- 首页从 `asyncListPages()` 改为按会话账号调用 `visiblePagesAsync`。
+- owner 仍看到全部；member 只看到自己可访问工作空间的页面。
+- 文档字数改用 `asyncGetDoc`，兼容 PostgreSQL。
+- 实测 member 首页不再出现管理员页面。
+
+### [x] 353. 账号 7 天自助注销
+
+- accounts 增加 `deletion_requested_at`（SQLite 迁移 + PostgreSQL schema）。
+- `POST /api/account/deletion` 申请注销；`DELETE` 取消；`GET` 查询状态。
+- 管理员账号禁止注销。
+- 7 天后 `/api/auth` 请求触发 `purgeDueAccountsAsync`，删除账号、工作空间、页面、附件、会话与通知。
+- 设置页新增「注销账号」，显示删除时间与取消入口。
+- 实测：成员申请 200、查询有 deleteAt、取消 200。

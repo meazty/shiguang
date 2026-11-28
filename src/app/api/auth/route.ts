@@ -26,6 +26,7 @@ import {
   verifySessionAsync,
 } from "@/lib/auth";
 import { denyAdminAsync } from "@/lib/permissions";
+import { purgeDueAccountsAsync } from "@/lib/account-deletion";
 import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";

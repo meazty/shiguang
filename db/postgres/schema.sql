@@ -14,7 +14,8 @@ CREATE TABLE accounts (
   password_hash text NOT NULL,
   salt          text NOT NULL,
   role          text NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
-  created_at    timestamptz NOT NULL
+  created_at    timestamptz NOT NULL,
+  deletion_requested_at timestamptz
 );
 
 CREATE TABLE account_requests (
