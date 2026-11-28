@@ -168,6 +168,7 @@ export function SettingsDialog({
   const [bgError, setBgError] = useState<string | null>(null);
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
   const [lockedPages, setLockedPages] = useState<Page[]>([]);
+  const [role, setRole] = useState<string | null>(null);
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
@@ -197,6 +198,14 @@ export function SettingsDialog({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/auth")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { role?: string } | null) => setRole(data?.role ?? null))
+      .catch(() => setRole(null));
+  }, [open]);
 
   useEffect(() => {
     if (open && tab === "trash") void loadTrash();
@@ -486,15 +495,19 @@ export function SettingsDialog({
                   当前为单账号模式。开启访问密钥后，其他人需要密钥才能打开这个实例。
                 </p>
               </Section>
-              <Section title="访问保护">
-                <AccountSettings />
-              </Section>
-              <Section title="登录账号">
-                <p className="pt-4 text-[12px] leading-relaxed text-faint">
-                  为协作成员创建登录账号，再到工作空间成员里绑定角色。
-                </p>
-                <AccountsPanel />
-              </Section>
+              {role === "owner" && (
+                <>
+                  <Section title="访问保护">
+                    <AccountSettings />
+                  </Section>
+                  <Section title="登录账号">
+                    <p className="pt-4 text-[12px] leading-relaxed text-faint">
+                      为协作成员创建登录账号，再到工作空间成员里绑定角色。
+                    </p>
+                    <AccountsPanel />
+                  </Section>
+                </>
+              )}
               <Section title="页面锁">
                 <div className="pt-3">
                   {lockedPages.length === 0 ? (

@@ -25,7 +25,8 @@ import {
   verifySession,
   verifySessionAsync,
 } from "@/lib/auth";
-import { ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
+import { denyAdminAsync } from "@/lib/permissions";
+import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +115,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const denied = await denyAdminAsync(request);
+  if (denied) return denied;
   const config = await readAuthAsync();
   if (config.enabled) {
     const cookie = cookieToken(request);
