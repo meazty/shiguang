@@ -3548,3 +3548,30 @@ html[data-deletion-banner] .app-root {
 .lm-whiteboard .sidebar-trigger__label-element {
   border-radius: var(--lm-radius-control) !important;
 }
+/* Compact Excalidraw sidebar triggers to match app control density. */
+.lm-whiteboard .sidebar-trigger {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px;
+  padding: 0 !important;
+  border-radius: var(--lm-radius-control) !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.lm-whiteboard .sidebar-trigger svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.lm-whiteboard .sidebar-trigger:hover {
+  background: var(--lm-bg-hover) !important;
+}
+.lm-whiteboard .sidebar-trigger.active {
+  background: var(--lm-accent-soft) !important;
+  color: var(--lm-accent) !important;
+}
+.lm-whiteboard .sidebar-trigger.active svg {
+  color: var(--lm-accent) !important;
+}
+.lm-whiteboard .sidebar-triggers {
+  gap: 4px;
+}
