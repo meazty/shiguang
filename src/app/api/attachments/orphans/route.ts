@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { accountForRequestAsync } from "@/lib/accounts";
 import { getDb, getUploadsDir } from "@/lib/db";
 import {
   deleteObject,
@@ -24,7 +25,7 @@ function kind(name: string): string {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-async function listAttachments(): Promise<{
+async function listAttachments(accountId?: string): Promise<{
   items: Orphan[];
   source: "local" | "s3";
 }> {
@@ -44,7 +45,7 @@ async function listAttachments(): Promise<{
     };
   }
 
-  const dir = getUploadsDir();
+  const dir = getUploadsDir(accountId);
   const names = await fs.readdir(dir);
   const items = (
     await Promise.all(
@@ -96,9 +97,10 @@ function findOrphans(items: Orphan[], text: string): Orphan[] {
   });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const { items, source } = await listAttachments();
+    const account = await accountForRequestAsync(request);
+    const { items, source } = await listAttachments(account?.id);
     const text = referencedText();
     const orphans = findOrphans(items, text);
     return NextResponse.json({ items: orphans, source });
@@ -111,6 +113,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as {
     keys?: string[];
   };
@@ -120,7 +123,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { items, source } = await listAttachments();
+    const { items, source } = await listAttachments(account?.id);
     const text = referencedText();
     const targets = findOrphans(items, text).filter((item) =>
       keys.has(item.key),
@@ -131,7 +134,9 @@ export async function POST(request: Request) {
         await deleteObject(item.key);
       } else {
         if (item.name.includes("/") || item.name.includes("..")) continue;
-        await fs.rm(path.join(getUploadsDir(), item.name), { force: true });
+        await fs.rm(path.join(getUploadsDir(account?.id), item.name), {
+          force: true,
+        });
       }
     }
 

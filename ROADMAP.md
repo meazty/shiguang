@@ -3051,3 +3051,10 @@
 - `/api/export/full` 由同步全表读取改为 `visiblePagesAsync(account)` / `asyncListPages`，避免多账号下导出他人页面。
 - 文档读取改用异步 `asyncGetDoc`，附件目录改用 `getUploadsDir(account?.id)`，并跳过目录项。
 - 实测 ZIP 200、710KB，包含 metadata、pages、documents 与 attachments；回归 30 项 PASS。
+## 第二百八十一阶段：附件未使用检查修复
+
+### [x] 413. 按账号扫描附件目录
+
+- 根因：附件列表读取账号目录 `uploads/accounts/<id>`，未使用检查却扫描 `uploads` 根目录，只看到 `accounts` 目录，过滤后候选为空。
+- `listAttachments` 现在接收 accountId，GET/POST 都通过 `accountForRequestAsync` 获取当前账号并使用对应目录；删除也写入账号目录。
+- 实测当前账号 6 个未使用附件被列出；临时账号附件可正常删除；回归 30 项 PASS。
