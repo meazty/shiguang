@@ -8,6 +8,11 @@ import { defaultWorkspaceForAsync } from "@/lib/isolation";
 import { createPage, saveDoc, updatePage } from "@/lib/pages";
 import { readZip } from "@/lib/zip-read";
 import { notionMarkdownToBlocks, titleFromMarkdown } from "@/lib/notion-import";
+import {
+  restoreDatabase,
+  rewriteDatabaseIds,
+  type DatabaseExportPayload,
+} from "@/lib/database-transfer";
 
 export const dynamic = "force-dynamic";
 
@@ -116,11 +121,25 @@ export async function POST(request: Request) {
   }
 
   let pages: ImportPage[] = [];
+  let exportedDatabases: Array<{
+    id: string;
+    pageId: string;
+    file: string;
+  }> = [];
   try {
     const metadata = JSON.parse(metadataEntry.toString("utf8")) as {
       pages?: ImportPage[];
+      databases?: Array<{ id: string; pageId: string; file: string }>;
     };
     pages = Array.isArray(metadata.pages) ? metadata.pages : [];
+    exportedDatabases = Array.isArray(metadata.databases)
+      ? metadata.databases.filter(
+          (item) =>
+            item &&
+            typeof item.id === "string" &&
+            typeof item.file === "string",
+        )
+      : [];
   } catch {
     return NextResponse.json(
       { error: "metadata.json 格式不正确" },
@@ -214,5 +233,41 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ imported, attachments: attachmentCount });
+  const databaseMap = new Map<string, string>();
+  for (const entry of exportedDatabases) {
+    const nextPageId = created.get(entry.pageId);
+    const file = archive.get(entry.file);
+    if (!nextPageId || !file) continue;
+    try {
+      const payload = JSON.parse(
+        file.toString("utf8"),
+      ) as DatabaseExportPayload;
+      if (payload.format !== "shiguang-database") continue;
+      const nextId = await restoreDatabase(payload, nextPageId);
+      if (nextId) databaseMap.set(entry.id, nextId);
+    } catch {
+      /* skip malformed database */
+    }
+  }
+
+  if (databaseMap.size > 0) {
+    for (const page of pages) {
+      const nextPageId = created.get(page.id);
+      const documentEntry = page.document
+        ? archive.get(page.document)
+        : undefined;
+      if (!nextPageId || !documentEntry) continue;
+      const doc = rewriteDatabaseIds(
+        remap(documentEntry.toString("utf8")) ?? "[]",
+        databaseMap,
+      );
+      saveDoc(nextPageId, doc);
+    }
+  }
+
+  return NextResponse.json({
+    imported,
+    attachments: attachmentCount,
+    databases: databaseMap.size,
+  });
 }

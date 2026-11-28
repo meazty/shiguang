@@ -7,6 +7,10 @@ import { visiblePagesAsync } from "@/lib/isolation";
 import { blocksToMarkdown } from "@/lib/markdown";
 import { asyncGetDoc, asyncListPages } from "@/lib/pages-async";
 import {
+  databaseBlocksInDoc,
+  exportDatabase,
+} from "@/lib/database-transfer";
+import {
   getObject,
   listStoredObjects,
   readStorageConfig,
@@ -77,6 +81,32 @@ export async function GET(request: Request) {
     };
   }));
 
+  const databases: Array<Record<string, unknown>> = [];
+  const seenDatabases = new Set<string>();
+  for (const page of pages) {
+    const doc = await asyncGetDoc(page.id);
+    for (const block of databaseBlocksInDoc(doc)) {
+      if (seenDatabases.has(block.databaseId)) continue;
+      seenDatabases.add(block.databaseId);
+      const payload = await exportDatabase(block.databaseId);
+      if (!payload) continue;
+      const file = `databases/${safeName(
+        payload.database.title,
+        "database",
+      )}-${block.databaseId.slice(0, 8)}.json`;
+      entries.push({
+        name: file,
+        data: Buffer.from(JSON.stringify(payload, null, 2), "utf8"),
+      });
+      databases.push({
+        id: block.databaseId,
+        pageId: page.id,
+        title: payload.database.title,
+        file,
+      });
+    }
+  }
+
   entries.push({
     name: "metadata.json",
     data: Buffer.from(
@@ -85,6 +115,7 @@ export async function GET(request: Request) {
           app: "拾光 · Gatherlight",
           exportedAt: new Date().toISOString(),
           pages: metadata,
+          databases,
         },
         null,
         2,

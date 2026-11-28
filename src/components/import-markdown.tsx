@@ -227,6 +227,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
       let title: string;
       let icon: string | null = null;
       let cover: string | null = null;
+      let pageDatabases: Array<{ id: string; data: unknown }> = [];
       if (isJson) {
         const payload = JSON.parse(text) as {
           format?: string;
@@ -234,6 +235,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
           icon?: string | null;
           cover?: string | null;
           doc?: unknown;
+          databases?: Array<{ id: string; data: unknown }>;
         };
         if (payload.format !== "shiguang-page" || !Array.isArray(payload.doc)) {
           throw new Error("不是拾光页面备份文件");
@@ -245,6 +247,15 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
           "导入的笔记";
         icon = payload.icon ?? null;
         cover = payload.cover ?? null;
+        pageDatabases = Array.isArray(payload.databases)
+          ? payload.databases.filter(
+              (item) =>
+                item &&
+                typeof item.id === "string" &&
+                item.data &&
+                typeof item.data === "object",
+            )
+          : [];
       } else if (isHtml) {
         const parsed = htmlToBlocks(text);
         blocks = parsed.blocks;
@@ -288,10 +299,53 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
         }).catch(() => undefined);
       }
 
+      let savedBlocks = blocks;
+      if (pageDatabases.length > 0) {
+        const databaseMap = new Map<string, string>();
+        for (const item of pageDatabases) {
+          const response = await fetch("/api/databases/restore", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              pageId: id,
+              payload: {
+                format: "shiguang-database",
+                version: 1,
+                database: item.data,
+              },
+            }),
+          });
+          if (!response.ok) continue;
+          const result = (await response.json()) as { databaseId?: string };
+          if (result.databaseId) databaseMap.set(item.id, result.databaseId);
+        }
+        if (databaseMap.size > 0) {
+          const cloned = JSON.parse(JSON.stringify(blocks)) as unknown;
+          const walk = (items: unknown) => {
+            if (!Array.isArray(items)) return;
+            for (const raw of items) {
+              if (!raw || typeof raw !== "object") continue;
+              const record = raw as Record<string, unknown>;
+              const props = (record.props ?? {}) as Record<string, unknown>;
+              if (
+                record.type === "database" &&
+                typeof props.databaseId === "string"
+              ) {
+                const next = databaseMap.get(props.databaseId);
+                if (next) record.props = { ...props, databaseId: next };
+              }
+              walk(record.children);
+            }
+          };
+          walk(cloned);
+          savedBlocks = cloned as unknown[];
+        }
+      }
+
       const saved = await fetch(`/api/pages/${id}/doc`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ doc: blocks }),
+        body: JSON.stringify({ doc: savedBlocks }),
       });
       if (!saved.ok) throw new Error("写入内容失败");
 

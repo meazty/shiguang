@@ -3185,3 +3185,11 @@
 - 保存时保留原有 options 并合并 alignment；标题列继续强制 title 类型。
 - 选项解析同时支持英文逗号与中文逗号 `,` / `，`。
 - 实测第二列（单选）也显示居左/居中/居右；回归 30 项 PASS。
+## 第二百九十八阶段：数据表格备份恢复
+
+### [x] 430. ZIP / 页面 JSON 携带 database
+
+- 全库 ZIP 导出 `databases/*.json`，metadata 记录 database → page 映射。
+- 全库 ZIP 导入重建 database、属性、行、视图，并重写页面块 databaseId。
+- 页面 JSON 导出内嵌 database 数据；导入通过 `/api/databases/restore` 重建并改写块。
+- 实测 ZIP 导入 databases=1、页面块 ID 已更换、行数据恢复；页面 JSON 导出 databases=1/rows=1；回归 30 项 PASS。

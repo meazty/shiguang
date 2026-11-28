@@ -1255,8 +1255,28 @@ export function PageView({ data }: { data: PageViewData }) {
     );
   }
 
-  function onExportJson() {
+  async function onExportJson() {
     setMoreOpen(false);
+    const databaseIds = new Set<string>();
+    const walk = (blocks: Array<Record<string, unknown>>) => {
+      for (const block of blocks) {
+        const props = (block.props ?? {}) as Record<string, unknown>;
+        if (block.type === "database" && typeof props.databaseId === "string") {
+          databaseIds.add(props.databaseId);
+        }
+        if (Array.isArray(block.children)) {
+          walk(block.children as Array<Record<string, unknown>>);
+        }
+      }
+    };
+    walk(editor.document as never);
+    const databases: Array<{ id: string; data: unknown }> = [];
+    for (const id of databaseIds) {
+      const response = await fetch(`/api/databases/${id}`);
+      if (!response.ok) continue;
+      const result = (await response.json()) as { database?: unknown };
+      if (result.database) databases.push({ id, data: result.database });
+    }
     const payload = {
       format: "shiguang-page",
       version: 1,
@@ -1266,6 +1286,7 @@ export function PageView({ data }: { data: PageViewData }) {
       coverY: page.coverY,
       exportedAt: new Date().toISOString(),
       doc: editor.document,
+      databases,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json;charset=utf-8",
@@ -1601,7 +1622,7 @@ ${content}
       label: "导出 JSON",
       meta: ".json",
       separatorBefore: true,
-      onClick: onExportJson,
+      onClick: () => void onExportJson(),
     },
     {
       icon: <Code size={20} />,
