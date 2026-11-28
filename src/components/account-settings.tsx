@@ -12,7 +12,7 @@ type Session = {
   current: boolean;
 };
 
-export function AccountSettings() {
+export function AccountSettings({ admin = false }: { admin?: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [authenticated, setAuthenticated] = useState(true);
   const [key, setKey] = useState("");

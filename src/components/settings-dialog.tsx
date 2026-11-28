@@ -502,18 +502,16 @@ export function SettingsDialog({
               <Section title="账号安全">
                 <AccountSecurity />
               </Section>
+              <Section title="登录设备">
+                <AccountSettings admin={role === "owner"} />
+              </Section>
               {role === "owner" && (
-                <>
-                  <Section title="访问保护">
-                    <AccountSettings />
-                  </Section>
-                  <Section title="登录账号">
-                    <p className="pt-4 text-[12px] leading-relaxed text-faint">
-                      为协作成员创建登录账号，再到工作空间成员里绑定角色。
-                    </p>
-                    <AccountsPanel />
-                  </Section>
-                </>
+                <Section title="登录账号">
+                  <p className="pt-4 text-[12px] leading-relaxed text-faint">
+                    为协作成员创建登录账号，再到工作空间成员里绑定角色。
+                  </p>
+                  <AccountsPanel />
+                </Section>
               )}
               <Section title="页面锁">
                 <div className="pt-3">
