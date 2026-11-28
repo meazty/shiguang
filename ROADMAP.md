@@ -2792,3 +2792,11 @@
 - instrumentation 在 PostgreSQL 运行时启动自动迁移并打印 `[migrate]` 日志。
 - 管理员接口 `GET/POST /api/database/migrate`。
 - 当前实例为 SQLite，接口 400；未在真实 PostgreSQL 环境实测。
+## 第二百五十阶段：安全回归
+
+### [x] 379. 自动化安全回归
+
+- 新增 `scripts/regression-security.mjs`，覆盖认证、账号权限、重置密码、强制下线、TOTP、按账号限流、工作空间共享、回收站、加密备份、迁移接口与页面加载。
+- 实测 30 项 PASS，0 FAIL。
+- 文档：`PLAN-REGRESSION.md`。
+- 未覆盖：设置区块截图、真实 PostgreSQL 迁移、真实加密恢复覆盖。
