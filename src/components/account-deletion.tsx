@@ -36,6 +36,12 @@ export function AccountDeletion() {
   }
 
   if (deletion) {
+    const days = Math.max(
+      0,
+      Math.ceil(
+        (new Date(deletion.deleteAt).getTime() - Date.now()) / 86400000,
+      ),
+    );
     return (
       <div className="pt-3">
         <p className="text-[12.5px] leading-relaxed text-muted">
@@ -44,6 +50,9 @@ export function AccountDeletion() {
             {new Date(deletion.deleteAt).toLocaleString("zh-CN")}
           </span>{" "}
           自动删除，包括全部笔记、附件和工作空间。
+        </p>
+        <p className="mt-1 text-[11.5px] text-danger">
+          还剩 {days} 天，期间可随时取消。
         </p>
         <button
           type="button"

@@ -11,6 +11,7 @@ export type Account = {
   displayName: string;
   role: "owner" | "member";
   createdAt: string;
+  deletionRequestedAt: string | null;
 };
 
 type Row = Record<string, unknown>;
@@ -22,6 +23,9 @@ function asAccount(row: Row): Account {
     displayName: String(row.display_name ?? ""),
     role: String(row.role) === "owner" ? "owner" : "member",
     createdAt: String(row.created_at),
+    deletionRequestedAt: row.deletion_requested_at
+      ? String(row.deletion_requested_at)
+      : null,
   };
 }
 
