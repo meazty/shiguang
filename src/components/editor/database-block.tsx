@@ -39,6 +39,8 @@ type View = {
   config: Record<string, unknown>;
 };
 
+type Filter = { propertyId: string; value: string };
+
 type DatabaseData = {
   id: string;
   pageId: string;
@@ -91,14 +93,28 @@ function CellInput({
     setDraft(String(value ?? ""));
   }, [value]);
 
+  const choices = choicesOf(options);
+  const selected = Array.isArray(value)
+    ? value.map(String)
+    : String(value ?? "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+
   if (readOnly) {
     if (type === "checkbox") {
       return <span className="text-[13px]">{value ? "✓" : ""}</span>;
     }
+    if (type === "multi_select") {
+      return (
+        <span className="block truncate text-[13px]">
+          {selected.join(", ")}
+        </span>
+      );
+    }
     return <span className="block truncate text-[13px]">{draft}</span>;
   }
 
-  const choices = choicesOf(options);
   if (type === "select" && choices.length > 0) {
     return (
       <select
@@ -116,6 +132,44 @@ function CellInput({
           </option>
         ))}
       </select>
+    );
+  }
+
+  if (type === "multi_select" && choices.length > 0) {
+    return (
+      <details
+        className="relative"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <summary className="flex h-7 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px] hover:border-line">
+          {selected.length > 0 ? (
+            selected.join(", ")
+          ) : (
+            <span className="text-faint">选择…</span>
+          )}
+        </summary>
+        <div className="absolute left-0 top-8 z-40 w-48 rounded-[var(--lm-radius-control)] border border-line bg-bg p-2 shadow-lg">
+          {choices.map((choice) => (
+            <label
+              key={choice}
+              className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12.5px] hover:bg-hover"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(choice)}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...selected, choice]
+                    : selected.filter((item) => item !== choice);
+                  onCommit(next);
+                }}
+                className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
+              />
+              {choice}
+            </label>
+          ))}
+        </div>
+      </details>
     );
   }
 
@@ -172,6 +226,8 @@ export function DatabaseView({
   const [sortProp, setSortProp] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [hidden, setHidden] = useState<string[]>([]);
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [detailRowId, setDetailRowId] = useState<string | null>(null);
   const [viewId, setViewId] = useState("");
@@ -206,6 +262,16 @@ export function DatabaseView({
           ? config.hidden.filter((item): item is string => typeof item === "string")
           : [],
       );
+      setFilters(
+        Array.isArray(config.filters)
+          ? (config.filters as Filter[]).filter(
+              (item) =>
+                item &&
+                typeof item.propertyId === "string" &&
+                typeof item.value === "string",
+            )
+          : [],
+      );
     }
     setLoading(false);
   }, [databaseId]);
@@ -222,14 +288,23 @@ export function DatabaseView({
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          config: { search, sortProp, sortDir, hidden },
+          config: { search, sortProp, sortDir, hidden, filters },
         }),
       });
     }, 350);
     return () => {
       if (saveViewTimer.current) clearTimeout(saveViewTimer.current);
     };
-  }, [search, sortProp, sortDir, hidden, viewId, editable, databaseId]);
+  }, [
+    search,
+    sortProp,
+    sortDir,
+    hidden,
+    filters,
+    viewId,
+    editable,
+    databaseId,
+  ]);
 
   async function commitCell(row: Row, property: Property, value: unknown) {
     if (!data) return;
@@ -375,10 +450,18 @@ export function DatabaseView({
   const query = search.trim().toLowerCase();
   const visibleRows = data.rows
     .filter((row) => {
-      if (!query) return true;
-      return Object.values(row.values).some((value) =>
-        String(value ?? "").toLowerCase().includes(query),
-      );
+      const matchesQuery =
+        !query ||
+        Object.values(row.values).some((value) =>
+          String(value ?? "").toLowerCase().includes(query),
+        );
+      if (!matchesQuery) return false;
+      return filters.every((filter) => {
+        if (!filter.propertyId || !filter.value.trim()) return true;
+        const value = row.values[filter.propertyId];
+        const text = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+        return text.toLowerCase().includes(filter.value.trim().toLowerCase());
+      });
     })
     .sort((a, b) => {
       if (!sortProp) return 0;
@@ -430,6 +513,15 @@ export function DatabaseView({
           {editable && (
             <button
               type="button"
+              onClick={() => setFilterOpen((value) => !value)}
+              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+            >
+              筛选{filters.length > 0 ? ` (${filters.length})` : ""}
+            </button>
+          )}
+          {editable && (
+            <button
+              type="button"
               onClick={() => setColumnsOpen((value) => !value)}
               className="lm-btn-ghost h-7 px-2 text-[11.5px]"
             >
@@ -461,6 +553,62 @@ export function DatabaseView({
           </div>
         )}
       </div>
+
+      {filterOpen && editable && (
+        <div className="space-y-2 border-b border-line bg-surface/40 px-3 py-2">
+          {filters.map((filter, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2">
+              <select
+                value={filter.propertyId}
+                onChange={(event) => {
+                  const next = [...filters];
+                  next[index] = { ...filter, propertyId: event.target.value };
+                  setFilters(next);
+                }}
+                className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+              >
+                <option value="">属性</option>
+                {data.properties.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={filter.value}
+                onChange={(event) => {
+                  const next = [...filters];
+                  next[index] = { ...filter, value: event.target.value };
+                  setFilters(next);
+                }}
+                placeholder="包含…"
+                className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setFilters(filters.filter((_, item) => item !== index))
+                }
+                className="h-7 px-2 text-[12px] text-danger hover:bg-danger/10"
+              >
+                删除
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() =>
+              setFilters([
+                ...filters,
+                { propertyId: data.properties[0]?.id ?? "", value: "" },
+              ])
+            }
+            className="lm-btn-ghost h-7 px-2 text-[12px]"
+          >
+            + 添加筛选
+          </button>
+        </div>
+      )}
 
       {columnsOpen && editable && (
         <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/40 px-3 py-2 text-[12px] text-muted">
