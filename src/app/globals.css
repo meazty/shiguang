@@ -3543,3 +3543,8 @@ html[data-accent-material="glass"] .lm-btn-accent {
 html[data-deletion-banner] .app-root {
   padding-top: 36px;
 }
+/* Excalidraw sidebar triggers follow the app control radius. */
+.lm-whiteboard .sidebar-trigger,
+.lm-whiteboard .sidebar-trigger__label-element {
+  border-radius: var(--lm-radius-control) !important;
+}

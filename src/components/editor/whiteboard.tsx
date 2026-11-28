@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download } from "@/components/ui/icons";
+import { createPortal } from "react-dom";
+import { Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
 
 const Excalidraw: any = dynamic(
@@ -63,6 +64,16 @@ export function WhiteboardView({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exporting, setExporting] = useState(false);
   const [dark, setDark] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!maximized) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMaximized(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [maximized]);
 
   useEffect(() => {
     const sync = () =>
@@ -155,16 +166,34 @@ export function WhiteboardView({
     }
   }
 
-  return (
+  const element = (
     <div
       ref={wrapRef}
-      style={{ width: size.width ? `${size.width}px` : "100%" }}
-      className="lm-whiteboard relative my-2 max-w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
+      style={
+        maximized
+          ? { top: 56, background: "var(--lm-bg)" }
+          : { width: size.width ? `${size.width}px` : "100%" }
+      }
+      className={
+        maximized
+          ? "lm-whiteboard fixed left-0 right-0 bottom-0 z-[1000] flex flex-col overflow-hidden bg-bg p-3"
+          : "lm-whiteboard relative my-2 max-w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
+      }
     >
-      <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
+      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-line bg-bg px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
         <span>画板</span>
         <div className="flex items-center gap-2 normal-case tracking-normal">
-          <span className="text-[10px] text-faint">拖动右下角调整大小</span>
+          <span className="text-[10px] text-faint">
+            {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMaximized((value) => !value)}
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+          >
+            <Fullscreen size={12} />
+            {maximized ? "还原" : "最大化"}
+          </button>
           <button
             type="button"
             disabled={exporting}
@@ -177,7 +206,7 @@ export function WhiteboardView({
         </div>
       </div>
       <div
-        style={{ height: size.height }}
+        style={{ height: maximized ? "calc(100dvh - 100px)" : size.height }}
         className="relative w-full [&_.excalidraw]:h-full"
       >
         <Excalidraw
@@ -209,7 +238,7 @@ export function WhiteboardView({
           }}
         />
       </div>
-      {editor.isEditable !== false && (
+      {editor.isEditable !== false && !maximized && (
         <div
           role="separator"
           aria-label="调整画板大小"
@@ -230,6 +259,9 @@ export function WhiteboardView({
       )}
     </div>
   );
+  return maximized && typeof document !== "undefined"
+    ? createPortal(element, document.body)
+    : element;
 }
 
 export const Whiteboard = createReactBlockSpec(
