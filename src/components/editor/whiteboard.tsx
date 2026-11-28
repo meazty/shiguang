@@ -5,12 +5,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
-import { MainMenu } from "@excalidraw/excalidraw";
 
 const Excalidraw: any = dynamic(
   () => import("@excalidraw/excalidraw").then((mod) => mod.Excalidraw),
   { ssr: false, loading: () => <BoardSkeleton /> },
 );
+
+function WhiteboardMenu() {
+  const [Menu, setMenu] = useState<any>(null);
+  useEffect(() => {
+    let active = true;
+    import("@excalidraw/excalidraw").then((mod) => {
+      if (active) setMenu(mod.MainMenu);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (!Menu) return null;
+  const Items = Menu.DefaultItems;
+  return (
+    <Menu>
+      <Items.Export />
+      <Items.SearchMenu />
+      <Items.ClearCanvas />
+      <Items.ChangeCanvasBackground />
+    </Menu>
+  );
+}
 
 function BoardSkeleton() {
   return (
@@ -246,12 +268,7 @@ export function WhiteboardView({
             },
           }}
         >
-          <MainMenu>
-            <MainMenu.DefaultItems.Export />
-            <MainMenu.DefaultItems.SearchMenu />
-            <MainMenu.DefaultItems.ClearCanvas />
-            <MainMenu.DefaultItems.ChangeCanvasBackground />
-          </MainMenu>
+          <WhiteboardMenu />
         </Excalidraw>
       </div>
       {editor.isEditable !== false && !maximized && (

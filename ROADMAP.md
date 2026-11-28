@@ -2896,3 +2896,11 @@
 - 自定义 MainMenu，只保留导出图片、Find on canvas、重置画布、画布背景。
 - 移除「帮助」与 Excalidraw links / GitHub / Follow / Discord。
 - 实测菜单中 help、links、GitHub 均为 false。
+## 第二百六十二阶段：画板菜单 SSR 修复
+
+### [x] 392. 动态加载自定义菜单
+
+- 静态 `import { MainMenu }` 导致服务端渲染 `window is not defined`，首页 500。
+- 改为客户端动态 import 并把 `MainMenu` 存入状态，未加载时返回 null。
+- 首页恢复 200，安全回归 30 项全 PASS。
+- 最大化使用 fixed 覆盖 + 隐藏 `.app-root`，画板 1440×900，顶部无空白。
