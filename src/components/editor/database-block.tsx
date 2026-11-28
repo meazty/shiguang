@@ -148,7 +148,7 @@ function MultiSelectInput({
           <div
             ref={panelRef}
             style={{ position: "fixed", top: position.top, left: position.left }}
-            className="z-[1200] w-52 rounded-[var(--lm-radius-control)] border border-line bg-bg p-1.5 shadow-xl"
+            className="z-[1200] w-52 rounded-[var(--lm-radius-control)] border border-line bg-canvas/95 p-1.5 shadow-2xl backdrop-blur-md"
           >
             {choices.map((choice) => {
               const checked = selected.includes(choice);
@@ -167,12 +167,10 @@ function MultiSelectInput({
                   <span
                     className={
                       checked
-                        ? "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] bg-accent text-[9px] text-white"
-                        : "h-3.5 w-3.5 shrink-0 rounded-[3px] border border-line bg-bg"
+                        ? "lm-database-check is-checked"
+                        : "lm-database-check"
                     }
-                  >
-                    {checked ? "✓" : ""}
-                  </span>
+                  />
                   <span className="truncate">{choice}</span>
                 </button>
               );
@@ -267,7 +265,7 @@ function DateInput({
           <div
             ref={panelRef}
             style={{ position: "fixed", top: position.top, left: position.left }}
-            className="z-[1200] w-64 rounded-[var(--lm-radius-card)] border border-line bg-bg p-2.5 shadow-xl"
+            className="z-[1200] w-64 rounded-[var(--lm-radius-card)] border border-line bg-canvas/95 p-2.5 shadow-2xl backdrop-blur-md"
           >
           <div className="mb-2 flex items-center justify-between">
             <button
@@ -562,23 +560,6 @@ function CalendarView({
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
-  const [calendarWidth, setCalendarWidth] = useState(900);
-  function startWidthDrag(event: React.PointerEvent<HTMLSpanElement>) {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = calendarWidth;
-    const move = (moveEvent: PointerEvent) => {
-      setCalendarWidth(
-        Math.max(680, Math.min(1500, startWidth + moveEvent.clientX - startX)),
-      );
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }
   if (!dateProperty) {
     return (
       <div className="px-4 py-10 text-center text-[12px] text-faint">
@@ -597,11 +578,8 @@ function CalendarView({
   const keyOf = (day: number) =>
     `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   return (
-    <div className="overflow-x-auto px-3 py-3">
-      <div
-        className="relative"
-        style={{ width: calendarWidth, minWidth: 680 }}
-      >
+    <div className="px-3 py-3">
+      <div className="w-full">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
@@ -659,12 +637,6 @@ function CalendarView({
           </div>
         ))}
       </div>
-      <span
-        role="separator"
-        aria-label="调整日历宽度"
-        onPointerDown={startWidthDrag}
-        className="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none bg-transparent hover:bg-accent/20"
-      />
       </div>
     </div>
   );
@@ -1104,7 +1076,7 @@ export function DatabaseView({
   }
 
   return (
-    <div className="lm-database my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+    <div className="lm-database my-2 w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
       <div className="border-b border-line">
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1.5 pt-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
