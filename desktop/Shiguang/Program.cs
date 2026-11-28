@@ -54,10 +54,11 @@ namespace Shiguang.Desktop
             _logPath = Path.Combine(_dataDir, "logs", "desktop.log");
 
             Text = "拾光";
-            Width = 1440;
-            Height = 920;
+            AutoScaleMode = AutoScaleMode.None;
+            ClientSize = new Size(1440, 900);
             MinimumSize = new Size(1080, 720);
             StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
             BackColor = Color.FromArgb(247, 246, 242);
             Shown += OnShown;
             FormClosing += OnClosing;
@@ -81,7 +82,13 @@ namespace Shiguang.Desktop
                     DefaultBackgroundColor = Color.FromArgb(247, 246, 242),
                 };
                 Controls.Add(_webView);
+                _webView.Bounds = ClientRectangle;
+                Resize += (_, __) =>
+                {
+                    if (_webView != null) _webView.Bounds = ClientRectangle;
+                };
                 await _webView.EnsureCoreWebView2Async(environment);
+                _webView.Bounds = ClientRectangle;
                 _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 _webView.CoreWebView2.NewWindowRequested += (_, args) =>

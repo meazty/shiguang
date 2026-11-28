@@ -100,7 +100,11 @@ dist/
 - WebView2 用户数据位于应用数据目录；
 - 卸载后 `shiguang.db` 与用户文件保留。
 
-## 限制
+'## 高 DPI
+
+外壳声明 PerMonitorV2 DPI awareness，WebView2 用户数据独立；启动时默认最大化，避免 Windows 对窗口做位图缩放。
+
+## 限制'
 
 - 当前只面向 Windows x64；
 - 分享链接只在本机可访问（绑定 127.0.0.1）；

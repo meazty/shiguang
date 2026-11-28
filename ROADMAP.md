@@ -3349,3 +3349,10 @@
 - 新增 `scripts/build-desktop.ps1`、`scripts/prepare-desktop.mjs`、DESKTOP.md。
 - 产物 `dist/installer/Shiguang-Setup-0.1.0.exe`，约 55MB；dist 目录 190MB。
 - 实测 WebView2 窗口登录成功并加载已有页面数据。
+## 第三百一十四阶段：桌面版高 DPI 清晰度
+
+### [x] 454. 修复桌面界面模糊
+
+- 外壳加入 PerMonitorV2 DPI manifest，禁用 WinForms 自动缩放，按 ClientSize 布局并默认最大化。
+- WebView2 边界在创建与 Resize 时同步，避免 800×600 默认视口被拉伸。
+- 实测 200% 缩放下窗口 1933×1053 物理像素，文字不再走 DWM 位图缩放；安装包重新生成。
