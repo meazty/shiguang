@@ -33,7 +33,7 @@ export type DatabaseView = {
   id: string;
   databaseId: string;
   name: string;
-  type: "table";
+  type: "table" | "board" | "calendar";
   config: Record<string, unknown>;
   position: number;
 };
@@ -89,7 +89,10 @@ function asView(row: Record<string, unknown>): DatabaseView {
     id: String(row.id),
     databaseId: String(row.database_id),
     name: String(row.name ?? "表格"),
-    type: "table",
+    type:
+      row.type === "board" || row.type === "calendar"
+        ? row.type
+        : "table",
     config: parseObject(row.config),
     position: Number(row.position ?? 0),
   };
@@ -184,6 +187,34 @@ export async function updateDatabase(
 
 export async function deleteDatabase(id: string): Promise<void> {
   await getAsyncDbAdapter().run("DELETE FROM databases WHERE id = ?", [id]);
+}
+
+export async function createView(
+  databaseId: string,
+  input: {
+    name: string;
+    type: "table" | "board" | "calendar";
+    config?: Record<string, unknown>;
+  },
+): Promise<DatabaseView> {
+  const id = newId();
+  await getAsyncDbAdapter().run(
+    `INSERT INTO database_views (id, database_id, name, type, config, position)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      databaseId,
+      input.name,
+      input.type,
+      JSON.stringify(input.config ?? {}),
+      await nextPosition("database_views", databaseId),
+    ],
+  );
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM database_views WHERE id = ?",
+    [id],
+  );
+  return asView(row!);
 }
 
 export async function createProperty(

@@ -36,6 +36,7 @@ type Row = {
 type View = {
   id: string;
   name: string;
+  type: "table" | "board" | "calendar";
   config: Record<string, unknown>;
 };
 
@@ -218,6 +219,184 @@ function CellInput({
   );
 }
 
+function BoardView({
+  data,
+  onOpen,
+}: {
+  data: DatabaseData;
+  onOpen: (id: string) => void;
+}) {
+  const group =
+    data.properties.find(
+      (property) =>
+        property.type === "select" || property.type === "multi_select",
+    ) ?? null;
+  const title =
+    data.properties.find((property) => property.type === "title") ??
+    data.properties[0];
+  if (!group) {
+    return (
+      <div className="px-4 py-10 text-center text-[12px] text-faint">
+        看板需要一个单选或多选属性。
+      </div>
+    );
+  }
+  const choices = choicesOf(group.options);
+  const columns = [...choices];
+  for (const row of data.rows) {
+    const value = row.values[group.id];
+    const values = Array.isArray(value) ? value : value ? [String(value)] : [];
+    for (const item of values) {
+      if (!columns.includes(String(item))) columns.push(String(item));
+    }
+  }
+  if (columns.length === 0) columns.push("未分组");
+  return (
+    <div className="flex gap-3 overflow-x-auto px-3 py-3">
+      {columns.map((choice) => {
+        const rows = data.rows.filter((row) => {
+          const value = row.values[group.id];
+          const values = Array.isArray(value)
+            ? value.map(String)
+            : [String(value ?? "")];
+          return choice === "未分组"
+            ? values.every((item) => !item)
+            : values.includes(choice);
+        });
+        return (
+          <div key={choice} className="w-56 shrink-0">
+            <div className="mb-2 flex items-center justify-between px-1 text-[12px] text-faint">
+              <span>{choice}</span>
+              <span className="tabular-nums">{rows.length}</span>
+            </div>
+            <div className="space-y-2">
+              {rows.map((row) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => onOpen(row.id)}
+                  className="block w-full rounded-[var(--lm-radius-control)] border border-line bg-bg px-2.5 py-2 text-left text-[13px] text-ink shadow-sm transition-colors hover:bg-hover"
+                >
+                  <span className="block truncate">
+                    {String(row.values[title.id] ?? "").trim() || "未命名"}
+                  </span>
+                  <span className="mt-1 block truncate text-[10.5px] text-faint">
+                    {group.name}:{" "}
+                    {Array.isArray(row.values[group.id])
+                      ? (row.values[group.id] as string[]).join(", ")
+                      : String(row.values[group.id] ?? "—")}
+                  </span>
+                </button>
+              ))}
+              {rows.length === 0 && (
+                <div className="rounded-[var(--lm-radius-control)] border border-dashed border-line px-2 py-4 text-center text-[11px] text-faint">
+                  空
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function CalendarView({
+  data,
+  onOpen,
+}: {
+  data: DatabaseData;
+  onOpen: (id: string) => void;
+}) {
+  const dateProperty =
+    data.properties.find((property) => property.type === "date") ?? null;
+  const title =
+    data.properties.find((property) => property.type === "title") ??
+    data.properties[0];
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  if (!dateProperty) {
+    return (
+      <div className="px-4 py-10 text-center text-[12px] text-faint">
+        日历需要一个日期属性。
+      </div>
+    );
+  }
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const firstDay = new Date(year, monthIndex, 1).getDay();
+  const days = new Date(year, monthIndex + 1, 0).getDate();
+  const cells = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: days }, (_, index) => index + 1),
+  ];
+  const keyOf = (day: number) =>
+    `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return (
+    <div className="px-3 py-3">
+      <div className="mb-2 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}
+          className="lm-btn-ghost h-7 px-2 text-[12px]"
+        >
+          上个月
+        </button>
+        <span className="text-[12px] font-medium text-ink">
+          {year} 年 {monthIndex + 1} 月
+        </span>
+        <button
+          type="button"
+          onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}
+          className="lm-btn-ghost h-7 px-2 text-[12px]"
+        >
+          下个月
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[10.5px] text-faint">
+        {["日", "一", "二", "三", "四", "五", "六"].map((day) => (
+          <span key={day} className="py-1">
+            {day}
+          </span>
+        ))}
+        {cells.map((day, index) => (
+          <div
+            key={`${day ?? "blank"}-${index}`}
+            className="min-h-16 rounded-[var(--lm-radius-control)] border border-line/60 p-1 text-left"
+          >
+            {day && (
+              <>
+                <span className="text-[10.5px] text-faint">{day}</span>
+                <div className="mt-0.5 space-y-0.5">
+                  {data.rows
+                    .filter((row) =>
+                      String(row.values[dateProperty.id] ?? "").startsWith(
+                        keyOf(day),
+                      ),
+                    )
+                    .slice(0, 3)
+                    .map((row) => (
+                      <button
+                        key={row.id}
+                        type="button"
+                        onClick={() => onOpen(row.id)}
+                        className="block w-full truncate rounded bg-accent-soft px-1 py-0.5 text-left text-[10px] text-accent"
+                      >
+                        {String(row.values[title.id] ?? "").trim() || "未命名"}
+                      </button>
+                    ))}
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function DatabaseView({
   databaseId,
   editable,
@@ -247,7 +426,11 @@ export function DatabaseView({
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [detailRowId, setDetailRowId] = useState<string | null>(null);
   const [viewId, setViewId] = useState("");
+  const [viewType, setViewType] = useState<"table" | "board" | "calendar">(
+    "table",
+  );
   const saveViewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingViewId = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const shareToken =
@@ -266,10 +449,14 @@ export function DatabaseView({
     const payload = (await response.json()) as { database?: DatabaseData };
     const database = payload.database ?? null;
     setData(database);
-    if (database?.views?.[0]) {
-      const view = database.views[0];
+    const view =
+      database?.views?.find((item) => item.id === pendingViewId.current) ??
+      database?.views?.[0];
+    if (view) {
+      pendingViewId.current = null;
       const config = view.config ?? {};
       setViewId(view.id);
+      setViewType(view.type);
       setSearch(String(config.search ?? ""));
       setSortProp(String(config.sortProp ?? ""));
       setSortDir(config.sortDir === "desc" ? "desc" : "asc");
@@ -295,6 +482,44 @@ export function DatabaseView({
   useEffect(() => {
     void load();
   }, [load]);
+
+  function applyView(view: View) {
+    const config = view.config ?? {};
+    setViewId(view.id);
+    setViewType(view.type);
+    setSearch(String(config.search ?? ""));
+    setSortProp(String(config.sortProp ?? ""));
+    setSortDir(config.sortDir === "desc" ? "desc" : "asc");
+    setHidden(
+      Array.isArray(config.hidden)
+        ? config.hidden.filter((item): item is string => typeof item === "string")
+        : [],
+    );
+    setFilters(
+      Array.isArray(config.filters)
+        ? (config.filters as Filter[]).filter(
+            (item) =>
+              item &&
+              typeof item.propertyId === "string" &&
+              typeof item.value === "string",
+          )
+        : [],
+    );
+  }
+
+  async function addView(type: "board" | "calendar" | "table") {
+    const response = await fetch(`/api/databases/${databaseId}/views`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type }),
+    });
+    if (!response.ok) return;
+    const payload = (await response.json()) as { view?: View };
+    if (payload.view) {
+      pendingViewId.current = payload.view.id;
+      await load();
+    }
+  }
 
   useEffect(() => {
     if (!viewId || !editable) return;
@@ -535,7 +760,7 @@ export function DatabaseView({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line/60 px-3 py-1.5">
+        <div className={viewType === "table" ? "flex flex-wrap items-center gap-2 border-t border-line/60 px-3 py-1.5" : "hidden"}>
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -584,6 +809,42 @@ export function DatabaseView({
             </button>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
+        {data.views.map((view) => (
+          <button
+            key={view.id}
+            type="button"
+            onClick={() => applyView(view)}
+            className={
+              view.id === viewId
+                ? "h-7 rounded-[var(--lm-radius-control)] bg-accent-soft px-2 text-[11.5px] font-medium text-accent"
+                : "lm-btn-ghost h-7 px-2 text-[11.5px]"
+            }
+          >
+            {view.name}
+          </button>
+        ))}
+        {editable && (
+          <select
+            value=""
+            onChange={(event) => {
+              const type = event.target.value as
+                | "board"
+                | "calendar"
+                | "table"
+                | "";
+              if (type) void addView(type);
+            }}
+            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-muted"
+          >
+            <option value="">+ 视图</option>
+            <option value="table">表格</option>
+            <option value="board">看板</option>
+            <option value="calendar">日历</option>
+          </select>
+        )}
       </div>
 
       {filterOpen && editable && (
@@ -795,7 +1056,7 @@ export function DatabaseView({
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      <div className={viewType === "table" ? "overflow-x-auto" : "hidden"}>
         <table className="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr className="border-b border-line bg-surface/40">
@@ -895,11 +1156,24 @@ export function DatabaseView({
           </div>
         )}
       </div>
-      <div className="border-t border-line px-3 py-1.5 text-[10.5px] text-faint">
+      <div
+        className={
+          viewType === "table"
+            ? "border-t border-line px-3 py-1.5 text-[10.5px] text-faint"
+            : "hidden"
+        }
+      >
         {visibleRows.length}
         {visibleRows.length !== data.rows.length ? ` / ${data.rows.length}` : ""}{" "}
         行 · {visibleProperties.length} 列
       </div>
+
+      {viewType === "board" && (
+        <BoardView data={data} onOpen={setDetailRowId} />
+      )}
+      {viewType === "calendar" && (
+        <CalendarView data={data} onOpen={setDetailRowId} />
+      )}
 
       {detailRow && (
         <div
