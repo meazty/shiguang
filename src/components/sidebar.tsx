@@ -18,6 +18,7 @@ import {
   FileText,
   GearSix,
   House,
+  Logout,
   Link as LinkIcon,
   Lock,
   MagnifyingGlass,

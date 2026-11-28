@@ -37,6 +37,7 @@ import {
   IconH4,
   IconList,
   IconLock,
+  IconLogout,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconListNumbers,
@@ -183,3 +184,4 @@ export const Bell = icon(IconBell);
 export const Paperclip = icon(IconPaperclip);
 export const Sparkles = icon(IconSparkles);
 export const Sun = icon(IconSun);
+export const Logout = icon(IconLogout);
