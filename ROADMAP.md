@@ -2875,3 +2875,11 @@
 - 选中态改为项目 accent-soft 底色，hover 使用项目 hover 色。
 - 最大化改为 portal 覆盖内容区，保留应用顶栏；Esc 退出，恢复原尺寸。
 - 实测图标 32×32、圆角 0；最大化 1440×900，还原 844×463。
+## 第二百六十阶段：画板原生全屏
+
+### [x] 389. 最大化真正铺满视口
+
+- 将最大化从 fixed 覆盖改为 `requestFullscreen()`，隐藏应用顶栏与侧栏。
+- 监听 `fullscreenchange`，Esc 或「还原」同步退出。
+- `:fullscreen` 强制 100vw × 100dvh、无内边距。
+- 实测 fullscreenElement 存在，画板 1440×900；回归 30 项 PASS。

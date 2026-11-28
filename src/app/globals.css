@@ -3575,3 +3575,17 @@ html[data-deletion-banner] .app-root {
 .lm-whiteboard .sidebar-triggers {
   gap: 4px;
 }
+/* Native fullscreen removes the app chrome entirely. */
+.lm-whiteboard:fullscreen {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  background: var(--lm-bg) !important;
+}
+.lm-whiteboard:fullscreen > div:first-child {
+  padding: 8px 12px;
+}

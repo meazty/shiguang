@@ -69,11 +69,34 @@ export function WhiteboardView({
   useEffect(() => {
     if (!maximized) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMaximized(false);
+      if (event.key === "Escape" && !document.fullscreenElement) {
+        setMaximized(false);
+      }
+    };
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) setMaximized(false);
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    document.addEventListener("fullscreenchange", onFullscreen);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("fullscreenchange", onFullscreen);
+    };
   }, [maximized]);
+
+  function toggleMaximize() {
+    if (maximized) {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+      setMaximized(false);
+      return;
+    }
+    setMaximized(true);
+    window.setTimeout(() => {
+      void wrapRef.current?.requestFullscreen?.().catch(() => undefined);
+    }, 0);
+  }
 
   useEffect(() => {
     const sync = () =>
@@ -188,7 +211,7 @@ export function WhiteboardView({
           </span>
           <button
             type="button"
-            onClick={() => setMaximized((value) => !value)}
+            onClick={toggleMaximize}
             className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
           >
             <Fullscreen size={12} />
