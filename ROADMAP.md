@@ -2848,3 +2848,14 @@
 - 拖拽结束写入块 props，随文档持久化；刷新后保留尺寸。
 - 载入降级映射同时保存 html/width/height，运行时代码恢复时不丢尺寸。
 - 回归 30 项仍全 PASS。
+## 第二百五十七阶段：Excalidraw 画板块
+
+### [x] 386. 简化版画板
+
+- 新增 whiteboard 自定义块与斜杠菜单「画板」。
+- 客户端动态加载 @excalidraw/excalidraw，支持手绘、形状、箭头、文字与图片工具。
+- 场景 700ms 防抖保存到块 props；右下角拖拽调整宽高并持久化。
+- 工具栏支持导出 PNG；暗色主题跟随应用；只读模式使用 viewMode。
+- 首屏使用「正在加载画板…」占位，编辑器就绪后替换，尺寸不丢。
+- 实测：插入后 Excalidraw 渲染、场景 appState 已写入、回归 30 项 PASS。
+- 计划：PLAN-WHITEBOARD.md。

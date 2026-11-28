@@ -53,6 +53,7 @@ import {
   LinkSimple,
   MagnifyingGlass,
   MessageSquare,
+  Palette,
   Plus,
   ShareNetwork,
   Smiley,
@@ -194,6 +195,11 @@ const pendingHtmlEmbeds = new Map<
   { html: string; width: number; height: number }
 >();
 
+const pendingWhiteboards = new Map<
+  string,
+  { scene: string; width: number; height: number }
+>();
+
 function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
   return blocks
     .map((block) => {
@@ -218,6 +224,30 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
             {
               type: "text",
               text: "正在加载 HTML…",
+              styles: { italic: true },
+            },
+          ],
+          children: [],
+        };
+      }
+      if (record.type === "whiteboard") {
+        const props = (record.props ?? {}) as Record<string, unknown>;
+        const id = String(record.id ?? "");
+        if (id) {
+          pendingWhiteboards.set(id, {
+            scene: String(props.scene ?? ""),
+            width: Number(props.width ?? 0),
+            height: Number(props.height ?? 420),
+          });
+        }
+        return {
+          id: record.id,
+          type: "codeBlock",
+          props: { language: "text" },
+          content: [
+            {
+              type: "text",
+              text: "正在加载画板…",
               styles: { italic: true },
             },
           ],
@@ -262,6 +292,7 @@ const KNOWN_BLOCK_TYPES = new Set<string>([
   "toggle",
   "columns",
   "column",
+  "whiteboard",
 ]);
 
 /** Drop blocks whose type is not in the schema (e.g. leftovers from a probe). */
@@ -372,6 +403,39 @@ function documentStats(blocks: unknown): { chars: number; words: number } {
   return { chars: clean.length, words: cjk + latin };
 }
 
+function collectEmbeddedData(doc: string | null) {
+  if (!doc) return;
+  try {
+    const walk = (items: unknown) => {
+      if (!Array.isArray(items)) return;
+      for (const raw of items) {
+        if (!raw || typeof raw !== "object") continue;
+        const record = raw as Record<string, unknown>;
+        const props = (record.props ?? {}) as Record<string, unknown>;
+        const id = String(record.id ?? "");
+        if (id && record.type === "htmlEmbed") {
+          pendingHtmlEmbeds.set(id, {
+            html: String(props.html ?? ""),
+            width: Number(props.width ?? 0),
+            height: Number(props.height ?? 260),
+          });
+        }
+        if (id && record.type === "whiteboard") {
+          pendingWhiteboards.set(id, {
+            scene: String(props.scene ?? ""),
+            width: Number(props.width ?? 0),
+            height: Number(props.height ?? 420),
+          });
+        }
+        walk(record.children);
+      }
+    };
+    walk(JSON.parse(doc));
+  } catch {
+    /* ignore malformed docs */
+  }
+}
+
 export function PageView({ data }: { data: PageViewData }) {
   const { page, ancestors, backlinks } = data;
   const router = useRouter();
@@ -452,6 +516,10 @@ export function PageView({ data }: { data: PageViewData }) {
   });
 
   useEffect(() => {
+    collectEmbeddedData(data.doc);
+  }, [data.doc]);
+
+  useEffect(() => {
     let attempts = 0;
     const timer = window.setInterval(() => {
       attempts += 1;
@@ -465,9 +533,19 @@ export function PageView({ data }: { data: PageViewData }) {
         const raw = Array.isArray(content)
           ? content.map((item) => item.text ?? "").join("")
           : "";
-        const stored = pendingHtmlEmbeds.get(block.id);
+        let key = block.id;
+        let stored = pendingHtmlEmbeds.get(key);
+        if (!stored && raw.trim() === "正在加载 HTML…") {
+          const first = pendingHtmlEmbeds.entries().next().value as
+            | [string, { html: string; width: number; height: number }]
+            | undefined;
+          if (first) {
+            key = first[0];
+            stored = first[1];
+          }
+        }
         const html = stored?.html ?? raw;
-        if (stored !== undefined) pendingHtmlEmbeds.delete(block.id);
+        if (stored !== undefined) pendingHtmlEmbeds.delete(key);
         if (html.trim() && html.trim() !== "正在加载 HTML…") {
           editor.replaceBlocks(
             [block.id],
@@ -483,6 +561,42 @@ export function PageView({ data }: { data: PageViewData }) {
             ] as never,
           );
         }
+      }
+      const whiteboardBlocks = editor.document.filter((block) => {
+        if (block.type !== "codeBlock") return false;
+        const content = block.content as Array<{ text?: string }> | undefined;
+        const text = Array.isArray(content)
+          ? content.map((item) => item.text ?? "").join("")
+          : "";
+        return text.includes("正在加载画板");
+      });
+      for (const block of whiteboardBlocks) {
+        let key = block.id;
+        let stored = pendingWhiteboards.get(key);
+        if (!stored) {
+          const first = pendingWhiteboards.entries().next().value as
+            | [string, { scene: string; width: number; height: number }]
+            | undefined;
+          if (first) {
+            key = first[0];
+            stored = first[1];
+          }
+        }
+        if (!stored) continue;
+        pendingWhiteboards.delete(key);
+        editor.replaceBlocks(
+          [block.id],
+          [
+            {
+              type: "whiteboard",
+              props: {
+                scene: stored.scene,
+                width: stored.width,
+                height: stored.height,
+              },
+            },
+          ] as never,
+        );
       }
       if (attempts > 40) window.clearInterval(timer);
     }, 50);
@@ -1863,6 +1977,20 @@ export function PageView({ data }: { data: PageViewData }) {
                   icon: <ImageIcon size={16} />,
                   onItemClick: () => setImagePickerOpen(true),
                 };
+                const whiteboardItem = {
+                  title: "画板",
+                  subtext: "手绘、图形与箭头",
+                  aliases: ["whiteboard", "board", "draw", "画板", "绘图", "白板"],
+                  group: "插入",
+                  icon: <Palette size={16} />,
+                  onItemClick: () => {
+                    insertReplacingCursor({
+                      type: "whiteboard",
+                      props: { scene: "" },
+                    });
+                    editor.focus();
+                  },
+                };
                 const htmlItem = {
                   title: "HTML",
                   subtext: "插入 HTML 片段或导入页面",
@@ -1942,6 +2070,7 @@ export function PageView({ data }: { data: PageViewData }) {
                   calloutItem,
                   toggleItem,
                   columnsItem,
+                  whiteboardItem,
                   ...otherDefaults,
                   imageItem,
                   htmlItem,

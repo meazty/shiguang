@@ -1,0 +1,250 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Download } from "@/components/ui/icons";
+import { createReactBlockSpec } from "@blocknote/react";
+
+const Excalidraw: any = dynamic(
+  () => import("@excalidraw/excalidraw").then((mod) => mod.Excalidraw),
+  { ssr: false, loading: () => <BoardSkeleton /> },
+);
+
+function BoardSkeleton() {
+  return (
+    <div className="flex h-full items-center justify-center bg-surface/40 text-[12px] text-faint">
+      正在加载画板…
+    </div>
+  );
+}
+
+type Scene = {
+  elements?: unknown[];
+  appState?: Record<string, unknown>;
+  files?: Record<string, unknown>;
+};
+
+function parseScene(value: string): Scene {
+  if (!value.trim()) return { elements: [], appState: {}, files: {} };
+  try {
+    const parsed = JSON.parse(value) as Scene;
+    return {
+      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
+      appState: parsed.appState ?? {},
+      files: parsed.files ?? {},
+    };
+  } catch {
+    return { elements: [], appState: {}, files: {} };
+  }
+}
+
+export function WhiteboardView({
+  block,
+  editor,
+}: {
+  block: {
+    props: { scene?: string; height?: number; width?: number };
+  };
+  editor: {
+    isEditable?: boolean;
+    updateBlock: (...args: any[]) => void;
+  };
+}) {
+  const scene = String(block.props.scene ?? "");
+  const initialScene = useRef(parseScene(scene));
+  const [size, setSize] = useState({
+    width: Number(block.props.width ?? 0),
+    height: Number(block.props.height ?? 420) || 420,
+  });
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const latest = useRef<Scene>(initialScene.current);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    const sync = () =>
+      setDark(document.documentElement.classList.contains("dark"));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  const persist = useCallback(
+    (next: Scene) => {
+      latest.current = next;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        editor.updateBlock(block, {
+          props: { scene: JSON.stringify(next) },
+        });
+      }, 700);
+    },
+    [block, editor],
+  );
+
+  function startResize(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth =
+      sizeRef.current.width || wrapRef.current?.offsetWidth || 720;
+    const startHeight = sizeRef.current.height;
+    const maxWidth =
+      wrapRef.current?.parentElement?.clientWidth ?? startWidth;
+    const move = (moveEvent: PointerEvent) => {
+      setSize({
+        width: Math.max(
+          280,
+          Math.min(maxWidth, startWidth + moveEvent.clientX - startX),
+        ),
+        height: Math.max(
+          220,
+          Math.min(900, startHeight + moveEvent.clientY - startY),
+        ),
+      });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const next = sizeRef.current;
+      editor.updateBlock(block, {
+        props: { width: next.width, height: next.height },
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  async function exportPng() {
+    setExporting(true);
+    try {
+      const { exportToBlob } = await import("@excalidraw/excalidraw");
+      const blob = await exportToBlob({
+        elements: latest.current.elements ?? [],
+        appState: {
+          ...(latest.current.appState ?? {}),
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        },
+        files: latest.current.files ?? {},
+        mimeType: "image/png",
+      } as never);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `whiteboard-${new Date().toISOString().slice(0, 10)}.png`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      style={{ width: size.width ? `${size.width}px` : "100%" }}
+      className="lm-whiteboard relative my-2 max-w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
+        <span>画板</span>
+        <div className="flex items-center gap-2 normal-case tracking-normal">
+          <span className="text-[10px] text-faint">拖动右下角调整大小</span>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={() => void exportPng()}
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+          >
+            <Download size={12} />
+            {exporting ? "导出中…" : "导出 PNG"}
+          </button>
+        </div>
+      </div>
+      <div
+        style={{ height: size.height }}
+        className="relative w-full [&_.excalidraw]:h-full"
+      >
+        <Excalidraw
+          initialData={{
+            elements: initialScene.current.elements ?? [],
+            appState: {
+              ...(initialScene.current.appState ?? {}),
+              collaborators: new Map(),
+            },
+            files: initialScene.current.files ?? {},
+            scrollToContent: false,
+          }}
+          viewMode={editor.isEditable === false}
+          theme={dark ? "dark" : "light"}
+          langCode="zh-CN"
+          onChange={(elements: any, appState: any, files: any) => {
+            persist({
+              elements,
+              appState: appState as Record<string, unknown>,
+              files: files as Record<string, unknown>,
+            });
+          }}
+          UIOptions={{
+            canvasActions: {
+              export: false,
+              loadScene: false,
+              saveToActiveFile: false,
+            },
+          }}
+        />
+      </div>
+      {editor.isEditable !== false && (
+        <div
+          role="separator"
+          aria-label="调整画板大小"
+          onPointerDown={startResize}
+          className="absolute bottom-0 right-0 z-10 h-4 w-4 cursor-nwse-resize touch-none text-faint/70 hover:text-accent"
+          title="拖动调整大小"
+        >
+          <svg viewBox="0 0 16 16" className="h-4 w-4">
+            <path
+              d="M14 2 2 14M14 7 7 14"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export const Whiteboard = createReactBlockSpec(
+  {
+    type: "whiteboard",
+    propSchema: {
+      scene: { default: "" },
+      height: { default: 420 },
+      width: { default: 0 },
+    },
+    content: "none",
+  },
+  {
+    render: ({ block, editor }) => (
+      <WhiteboardView block={block} editor={editor} />
+    ),
+  },
+);

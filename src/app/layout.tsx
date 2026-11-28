@@ -4,6 +4,7 @@ import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/noto-serif-sc";
 import "@fontsource-variable/jetbrains-mono";
+import "@excalidraw/excalidraw/index.css";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 
