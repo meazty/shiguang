@@ -430,6 +430,9 @@ export function DatabaseView({
   const [viewType, setViewType] = useState<"table" | "board" | "calendar">(
     "table",
   );
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const [draggingColumn, setDraggingColumn] = useState<string | null>(null);
   const saveViewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingViewId = useRef<string | null>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -474,6 +477,18 @@ export function DatabaseView({
                 item &&
                 typeof item.propertyId === "string" &&
                 typeof item.value === "string",
+            )
+          : [],
+      );
+      setColumnWidths(
+        config.columnWidths && typeof config.columnWidths === "object"
+          ? (config.columnWidths as Record<string, number>)
+          : {},
+      );
+      setColumnOrder(
+        Array.isArray(config.columnOrder)
+          ? config.columnOrder.filter(
+              (item): item is string => typeof item === "string",
             )
           : [],
       );
@@ -531,7 +546,15 @@ export function DatabaseView({
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          config: { search, sortProp, sortDir, hidden, filters },
+          config: {
+            search,
+            sortProp,
+            sortDir,
+            hidden,
+            filters,
+            columnWidths,
+            columnOrder,
+          },
         }),
       });
     }, 350);
@@ -544,6 +567,8 @@ export function DatabaseView({
     sortDir,
     hidden,
     filters,
+    columnWidths,
+    columnOrder,
     viewId,
     editable,
     databaseId,
@@ -695,6 +720,14 @@ export function DatabaseView({
   const visibleProperties = data.properties.filter(
     (property) => property.type === "title" || !hidden.includes(property.id),
   );
+  const orderedProperties = [...visibleProperties].sort((a, b) => {
+    const ai = columnOrder.indexOf(a.id);
+    const bi = columnOrder.indexOf(b.id);
+    if (ai < 0 && bi < 0) return 0;
+    if (ai < 0) return 1;
+    if (bi < 0) return -1;
+    return ai - bi;
+  });
   const detailRow = detailRowId
     ? data.rows.find((row) => row.id === detailRowId) ?? null
     : null;
@@ -725,6 +758,43 @@ export function DatabaseView({
   function exportCsv() {
     if (!data) return;
     downloadCsv(data.title, data.properties, visibleRows);
+  }
+
+  function startColumnResize(
+    event: React.PointerEvent<HTMLSpanElement>,
+    property: Property,
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth =
+      event.currentTarget.parentElement?.getBoundingClientRect().width ?? 140;
+    const move = (moveEvent: PointerEvent) => {
+      setColumnWidths((current) => ({
+        ...current,
+        [property.id]: Math.max(
+          88,
+          Math.round(startWidth + moveEvent.clientX - startX),
+        ),
+      }));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  function moveColumn(sourceId: string, targetId: string) {
+    if (sourceId === targetId) return;
+    const order = orderedProperties.map((property) => property.id);
+    const from = order.indexOf(sourceId);
+    const to = order.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    order.splice(from, 1);
+    order.splice(to, 0, sourceId);
+    setColumnOrder(order);
   }
 
   async function importCsv(file: File) {
@@ -1114,11 +1184,25 @@ export function DatabaseView({
         <table className="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr className="border-b border-line bg-surface/40">
-              {visibleProperties.map((property) => (
+              {orderedProperties.map((property) => (
                 <th
                   key={property.id}
-                  style={{ textAlign: alignmentOf(property) }}
-                  className="min-w-[140px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
+                  draggable={editable}
+                  onDragStart={() => setDraggingColumn(property.id)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={() => {
+                    if (draggingColumn) {
+                      moveColumn(draggingColumn, property.id);
+                      setDraggingColumn(null);
+                    }
+                  }}
+                  style={{
+                    textAlign: alignmentOf(property),
+                    width: columnWidths[property.id],
+                    minWidth: 88,
+                    position: "relative",
+                  }}
+                  className="min-w-[88px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
                 >
                   <button
                     type="button"
@@ -1152,6 +1236,16 @@ export function DatabaseView({
                       {TYPE_LABELS[property.type]}
                     </span>
                   </button>
+                  {editable && (
+                    <span
+                      role="separator"
+                      aria-label="调整列宽"
+                      onPointerDown={(event) =>
+                        startColumnResize(event, property)
+                      }
+                      className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize touch-none bg-transparent hover:bg-accent/30"
+                    />
+                  )}
                 </th>
               ))}
               {editable && <th className="w-12 min-w-[48px]" />}
@@ -1172,7 +1266,7 @@ export function DatabaseView({
                 }}
                 className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-hover/40"
               >
-                {visibleProperties.map((property) => (
+                {orderedProperties.map((property) => (
                   <td
                     key={property.id}
                     style={{ verticalAlign: "middle" }}
