@@ -3633,10 +3633,11 @@ html[data-whiteboard-max] body {
 }
 /* Excalidraw 0.18.1 does not translate this menu item; use the app wording. */
 .lm-whiteboard [data-testid="search-menu-button"] .dropdown-menu-item__text {
-  font-size: 0 !important;
+  display: none !important;
 }
-.lm-whiteboard [data-testid="search-menu-button"] .dropdown-menu-item__text::after {
+.lm-whiteboard [data-testid="search-menu-button"]::after {
   content: "在画布查找…";
   font-size: 0.875rem;
   line-height: 1;
+  color: inherit;
 }
