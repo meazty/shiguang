@@ -123,7 +123,7 @@ function CellInput({
           setDraft(event.target.value);
           onCommit(event.target.value);
         }}
-        className="lm-field h-7 w-full rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
+        className="lm-field h-9 w-full rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
       >
         <option value="">—</option>
         {choices.map((choice) => (
@@ -141,7 +141,7 @@ function CellInput({
         className="relative"
         onClick={(event) => event.stopPropagation()}
       >
-        <summary className="lm-field flex h-7 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px]">
+        <summary className="lm-field flex h-9 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px]">
           {selected.length > 0 ? (
             selected.join(", ")
           ) : (
@@ -197,7 +197,7 @@ function CellInput({
           event.currentTarget.blur();
         }
       }}
-      className="lm-field h-7 w-full min-w-0 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
+      className="lm-field h-9 w-full min-w-0 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
       placeholder={type === "multi_select" ? "用逗号分隔" : ""}
     />
   );
@@ -784,7 +784,7 @@ export function DatabaseView({
                 className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-hover/40"
               >
                 {visibleProperties.map((property) => (
-                  <td key={property.id} className="px-1 py-0.5 align-middle">
+                  <td key={property.id} className="p-0 align-middle">
                     <CellInput
                       type={property.type}
                       value={row.values[property.id]}
@@ -795,12 +795,12 @@ export function DatabaseView({
                   </td>
                 ))}
                 {editable && (
-                  <td className="w-10 p-1 align-middle">
+                  <td className="w-10 p-0 align-middle text-center">
                     <button
                       type="button"
                       title="删除行"
                       onClick={() => void removeRow(row)}
-                      className="mx-auto flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
+                      className="mx-auto flex h-9 w-9 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
                     >
                       <Trash size={16} />
                     </button>
