@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { archivePage, getDoc, listPages } from "@/lib/pages";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
+import { asyncGetDoc } from "@/lib/pages-async";
+import { asyncArchivePage } from "@/lib/pages-async";
 import type { Page } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -41,33 +44,43 @@ function docHasContent(doc: string | null): boolean {
 
 const DATE_TITLE = /^\d{4}-\d{2}-\d{2}$/;
 
-function emptyPages(): Page[] {
-  const pages = listPages();
+async function emptyPages(account: Awaited<ReturnType<typeof accountForRequestAsync>>) {
+  if (!account) return [] as Page[];
+  const pages = (await visiblePagesAsync(account)).filter(
+    (page) => !page.archivedAt,
+  );
   const parents = new Set(
     pages.map((page) => page.parentId).filter((id): id is string => Boolean(id)),
   );
   const byId = new Map(pages.map((page) => [page.id, page]));
+  const result: Page[] = [];
 
-  return pages.filter((page) => {
-    if (parents.has(page.id)) return false;
-    if (page.cover || page.icon) return false;
-    if (DATE_TITLE.test(page.title.trim())) return false;
-    if (page.pinned) return false;
+  for (const page of pages) {
+    if (parents.has(page.id)) continue;
+    if (page.cover || page.icon) continue;
+    if (DATE_TITLE.test(page.title.trim())) continue;
+    if (page.pinned) continue;
 
     let parentId = page.parentId;
+    let daily = false;
     while (parentId) {
       const parent = byId.get(parentId);
       if (!parent) break;
-      if (parent.title.trim() === "日记") return false;
+      if (parent.title.trim() === "日记") {
+        daily = true;
+        break;
+      }
       parentId = parent.parentId;
     }
+    if (daily) continue;
 
-    return !docHasContent(getDoc(page.id));
-  });
+    if (!docHasContent(await asyncGetDoc(page.id))) result.push(page);
+  }
+  return result;
 }
 
-function payload() {
-  const pages = emptyPages();
+async function payload(account: Awaited<ReturnType<typeof accountForRequestAsync>>) {
+  const pages = await emptyPages(account);
   return {
     count: pages.length,
     pages: pages.map((page) => ({
@@ -78,18 +91,25 @@ function payload() {
   };
 }
 
-export async function GET() {
-  return NextResponse.json(payload());
+export async function GET(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  return NextResponse.json(await payload(account));
 }
 
 export async function POST(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) return NextResponse.json({ error: "需要登录" }, { status: 401 });
   const body = (await request.json().catch(() => ({}))) as {
     ids?: string[];
   };
-  const candidates = emptyPages();
+  const candidates = await emptyPages(account);
   const selected = body.ids
     ? candidates.filter((page) => body.ids?.includes(page.id))
     : candidates;
-  for (const page of selected) archivePage(page.id);
-  return NextResponse.json({ archived: selected.length, ...payload() });
+  for (const page of selected) await asyncArchivePage(page.id, true);
+  return NextResponse.json({
+    archived: selected.length,
+    ...(await payload(account)),
+  });
 }
