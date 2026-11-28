@@ -149,3 +149,21 @@ export function rewriteDatabaseIds(
     return doc;
   }
 }
+
+/** Delete databases that belonged to a page but are no longer present in its doc. */
+export async function cleanupDatabasesForPage(
+  pageId: string,
+  doc: string,
+): Promise<void> {
+  const ids = [...new Set(databaseBlocksInDoc(doc).map((block) => block.databaseId))];
+  const db = getAsyncDbAdapter();
+  if (ids.length === 0) {
+    await db.run("DELETE FROM databases WHERE page_id = ?", [pageId]);
+    return;
+  }
+  const placeholders = ids.map(() => "?").join(", ");
+  await db.run(
+    `DELETE FROM databases WHERE page_id = ? AND id NOT IN (${placeholders})`,
+    [pageId, ...ids],
+  );
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { asyncGetDoc } from "@/lib/pages-async";
 import { asyncSaveDoc } from "@/lib/pages-async-save";
+import { cleanupDatabasesForPage } from "@/lib/database-transfer";
 import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
@@ -40,5 +41,6 @@ export async function PUT(request: Request, { params }: Params) {
     return NextResponse.json({ error: "文档过大" }, { status: 413 });
   }
   await asyncSaveDoc(pageId, docJson);
+  await cleanupDatabasesForPage(pageId, docJson);
   return NextResponse.json({ ok: true, savedAt: new Date().toISOString() });
 }

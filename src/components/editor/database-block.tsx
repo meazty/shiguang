@@ -854,7 +854,12 @@ export function DatabaseView({
                 className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-hover/40"
               >
                 {visibleProperties.map((property) => (
-                  <td key={property.id} className="p-0 align-middle">
+                  <td
+                    key={property.id}
+                    className={
+                      editable ? "p-0 align-middle" : "px-2 align-middle"
+                    }
+                  >
                     <CellInput
                       type={property.type}
                       value={row.values[property.id]}

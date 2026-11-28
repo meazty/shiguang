@@ -3193,3 +3193,15 @@
 - 全库 ZIP 导入重建 database、属性、行、视图，并重写页面块 databaseId。
 - 页面 JSON 导出内嵌 database 数据；导入通过 `/api/databases/restore` 重建并改写块。
 - 实测 ZIP 导入 databases=1、页面块 ID 已更换、行数据恢复；页面 JSON 导出 databases=1/rows=1；回归 30 项 PASS。
+## 第二百九十九阶段：分享表格留白与孤儿清理
+
+### [x] 431. 分享页单元格间距
+
+- 只读表格 td 改为 `px-2`，标题/文本/多选等内容左侧留 8px。
+- 编辑态仍保持无内边距填充，行高不变；截图验收。
+
+### [x] 432. 删除 database 块清理孤儿
+
+- 页面文档 PUT 后扫描 database 块，删除同页面中不再被引用的 database（级联属性/行/视图）。
+- 实测保存含块文档后 database 200，保存无块文档后 404；斜杠插入并刷新仍正常。
+- 回归 30 项 PASS。
