@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { PageIcon } from "@/components/page-icon";
 import { Trash } from "@/components/ui/icons";
 import { IconPicker } from "@/components/page/pickers";
-import { WorkspaceMembers } from "@/components/workspace-members";
 
 import {
   getActiveWorkspaceId,
@@ -196,8 +195,6 @@ export function WorkspaceSettings() {
           </div>
         ))}
       </div>
-
-      {active && <WorkspaceMembers workspaceId={active.id} />}
 
       {active && (
         <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
