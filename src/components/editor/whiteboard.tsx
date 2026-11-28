@@ -47,7 +47,16 @@ function sceneSignature(scene: Scene): string {
     zoom?: { value?: number };
   };
   return JSON.stringify({
-    elements: scene.elements ?? [],
+    elements: (scene.elements ?? [])
+      .map((element) => {
+        const item = element as {
+          id?: string;
+          version?: number;
+          versionNonce?: number;
+        };
+        return `${item.id ?? ""}:${item.version ?? 0}:${item.versionNonce ?? 0}`;
+      })
+      .join("|"),
     background: appState.viewBackgroundColor,
     scrollX: appState.scrollX,
     scrollY: appState.scrollY,

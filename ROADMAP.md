@@ -2955,3 +2955,11 @@
 - 按钮使用图标紧凑占位，成功后标题短暂显示「已复制」。
 - 不支持 ClipboardItem 的浏览器静默降级，不影响导出按钮。
 - 回归 30 项 PASS。
+## 第二百六十八阶段：画板变更检测优化
+
+### [x] 400. 轻量场景签名
+
+- `sceneSignature` 不再对完整 elements 做 JSON.stringify，改为 id + version + versionNonce 拼接。
+- 背景、scrollX/scrollY、zoom、files 仍参与签名。
+- 大画板下每次 onChange 的比较成本显著降低，保存逻辑不变。
+- 回归 30 项 PASS。
