@@ -16,7 +16,11 @@ CREATE TABLE accounts (
   role          text NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'member')),
   created_at    timestamptz NOT NULL,
   deletion_requested_at timestamptz,
-  disabled_at   timestamptz
+  disabled_at   timestamptz,
+  access_key_hash text,
+  access_key_salt text,
+  access_key_hint text,
+  access_key_created_at timestamptz
 );
 
 CREATE TABLE account_requests (

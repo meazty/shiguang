@@ -235,7 +235,11 @@ CREATE TABLE IF NOT EXISTS accounts (
   role          TEXT NOT NULL DEFAULT 'member',
   created_at    TEXT NOT NULL,
   deletion_requested_at TEXT,
-  disabled_at   TEXT
+  disabled_at   TEXT,
+  access_key_hash TEXT,
+  access_key_salt TEXT,
+  access_key_hint TEXT,
+  access_key_created_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS account_requests (
@@ -323,6 +327,18 @@ function migrate(db: DatabaseSync): void {
   }
   if (!accountColumns.some((column) => column.name === "disabled_at")) {
     db.exec("ALTER TABLE accounts ADD COLUMN disabled_at TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "access_key_hash")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN access_key_hash TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "access_key_salt")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN access_key_salt TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "access_key_hint")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN access_key_hint TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "access_key_created_at")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN access_key_created_at TEXT");
   }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")

@@ -27,6 +27,7 @@ import {
 } from "@/lib/auth";
 import { denyAdminAsync } from "@/lib/permissions";
 import { purgeDueAccountsAsync } from "@/lib/account-deletion";
+import { accountForKeyAsync } from "@/lib/account-keys";
 import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
@@ -92,11 +93,19 @@ export async function POST(request: Request) {
     }
     accountId = account.id;
   } else {
-    if (!body.key || !(await verifyKeyAsync(body.key))) {
+    if (!body.key) {
       await recordAuthFailureAsync(ip);
       return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
     }
-    accountId = (await ensureOwnerAccountAsync()).id;
+    const personal = await accountForKeyAsync(body.key);
+    if (personal) {
+      accountId = personal.id;
+    } else if (await verifyKeyAsync(body.key)) {
+      accountId = (await ensureOwnerAccountAsync()).id;
+    } else {
+      await recordAuthFailureAsync(ip);
+      return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
+    }
   }
   await clearAuthFailuresAsync(ip);
   const response = NextResponse.json({ ok: true, account: accountId ? await getAccountAsync(accountId) : null });
