@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Copy, Logout } from "@/components/ui/icons";
+import QRCode from "qrcode";
 
 export function AccountSecurity() {
   const [current, setCurrent] = useState("");
@@ -16,6 +17,7 @@ export function AccountSecurity() {
   const [copied, setCopied] = useState(false);
   const [totpEnabled, setTotpEnabled] = useState(false);
   const [totpSetup, setTotpSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [totpQr, setTotpQr] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState("");
   const [totpPassword, setTotpPassword] = useState("");
   const [totpBusy, setTotpBusy] = useState(false);
@@ -267,6 +269,13 @@ export function AccountSecurity() {
             <p className="text-[11.5px] leading-relaxed text-faint">
               在验证器中添加以下密钥，然后输入 6 位验证码完成开启。
             </p>
+            {totpQr && (
+              <img
+                src={totpQr}
+                alt="两步验证二维码"
+                className="h-[160px] w-[160px] rounded border border-line bg-white p-1"
+              />
+            )}
             <code className="block select-all break-all rounded border border-line bg-surface px-2 py-1.5 font-mono text-[11px]">
               {totpSetup.secret}
             </code>
@@ -297,6 +306,7 @@ export function AccountSecurity() {
                     if (!response.ok) throw new Error(data.error ?? "验证失败");
                     setTotpEnabled(true);
                     setTotpSetup(null);
+                    setTotpQr(null);
                     setTotpCode("");
                     setRecoveryCodes(data.recoveryCodes ?? []);
                     setRecoveryRemaining(data.recoveryCodes?.length ?? 0);
@@ -332,6 +342,15 @@ export function AccountSecurity() {
                   throw new Error(data.error ?? "生成失败");
                 }
                 setTotpSetup({ secret: data.secret, uri: data.uri ?? "" });
+                if (data.uri) {
+                  setTotpQr(
+                    await QRCode.toDataURL(data.uri, {
+                      margin: 1,
+                      width: 200,
+                      color: { dark: "#1f1f1f", light: "#ffffff" },
+                    }),
+                  );
+                }
               } catch (cause) {
                 setTotpError((cause as Error).message);
               } finally {
