@@ -280,6 +280,56 @@ export function BackupPanel() {
     }
   }
 
+  async function exportEncrypted() {
+    const password = window.prompt("设置加密备份密码（至少 6 位）");
+    if (!password) return;
+    const response = await fetch(
+      `/api/backups/encrypted?password=${encodeURIComponent(password)}`,
+    );
+    if (!response.ok) {
+      const data = (await response.json()) as { error?: string };
+      setMessage(data.error ?? "加密导出失败");
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `shiguang-${new Date().toISOString().slice(0, 10)}.sgb`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setMessage("加密备份已下载，请妥善保存密码");
+  }
+
+  async function restoreEncrypted() {
+    const password = window.prompt("输入加密备份密码");
+    if (!password) return;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".sgb";
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const form = new FormData();
+      form.append("file", file);
+      form.append("password", password);
+      setBusy(true);
+      const response = await fetch("/api/backups/encrypted", {
+        method: "POST",
+        body: form,
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setMessage(data.error ?? "恢复失败");
+        setBusy(false);
+        return;
+      }
+      setMessage("已恢复，正在刷新…");
+      setTimeout(() => window.location.reload(), 600);
+    };
+    input.click();
+  }
+
   if (provider === "postgres") {
     return (
       <div className="mt-3 rounded-[var(--lm-radius-card)] border border-line bg-bg p-4">
@@ -344,6 +394,22 @@ export function BackupPanel() {
           >
             <History size={13} />
             {busy ? "备份中…" : "立即备份"}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void exportEncrypted()}
+            className="lm-btn-secondary flex h-8 items-center px-2.5 text-[11.5px]"
+          >
+            加密导出
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void restoreEncrypted()}
+            className="lm-btn-secondary flex h-8 items-center px-2.5 text-[11.5px]"
+          >
+            加密恢复
           </button>
           <button
             type="button"
