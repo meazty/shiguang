@@ -2831,3 +2831,11 @@
 - 移除对话框按钮上多余的 `disabled:opacity-40`，禁用态交给全局 `.lm-btn-accent:disabled` / `.lm-btn-secondary:disabled`。
 - 「作为片段插入」补齐 32px 高、横向内边距、控件圆角与透明边框，与取消/解析按钮同尺寸。
 - 「解析为笔记」禁用时不再整块淡化到几乎不可见。
+## 第二百五十五阶段：HTML 块加载占位
+
+### [x] 384. 消除 HTML 源码闪现
+
+- htmlEmbed 载入前不再把完整 HTML 放进 codeBlock 正文，避免首帧显示源码。
+- 正文改为「正在加载 HTML…」，真实 HTML 暂存在 `pendingHtmlEmbeds`。
+- 运行时代码改为每 50ms 重试、最多 2 秒，编辑器就绪后立即替换，不再固定等 450ms。
+- 回归脚本 30 项仍全 PASS。

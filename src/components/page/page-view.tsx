@@ -189,6 +189,8 @@ export type PageViewData = {
  * which crashes BlockNote on load. Repair on the way in, and drop tables that
  * end up with no usable rows so one bad block cannot blank the whole page.
  */
+const pendingHtmlEmbeds = new Map<string, string>();
+
 function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
   return blocks
     .map((block) => {
@@ -196,6 +198,9 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
       const record = block as Record<string, unknown>;
       if (record.type === "htmlEmbed") {
         const props = (record.props ?? {}) as Record<string, unknown>;
+        const html = String(props.html ?? "");
+        const id = String(record.id ?? "");
+        if (id) pendingHtmlEmbeds.set(id, html);
         return {
           id: record.id,
           type: "codeBlock",
@@ -203,8 +208,8 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
           content: [
             {
               type: "text",
-              text: String(props.html ?? ""),
-              styles: {},
+              text: "正在加载 HTML…",
+              styles: { italic: true },
             },
           ],
           children: [],
@@ -438,7 +443,9 @@ export function PageView({ data }: { data: PageViewData }) {
   });
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
       const htmlBlocks = editor.document.filter((block) => {
         if (block.type !== "codeBlock") return false;
         const props = block.props as { language?: string };
@@ -446,18 +453,22 @@ export function PageView({ data }: { data: PageViewData }) {
       });
       for (const block of htmlBlocks) {
         const content = block.content as Array<{ text?: string }> | undefined;
-        const html = Array.isArray(content)
+        const raw = Array.isArray(content)
           ? content.map((item) => item.text ?? "").join("")
           : "";
-        if (html.trim()) {
+        const stored = pendingHtmlEmbeds.get(block.id);
+        const html = stored ?? raw;
+        if (stored !== undefined) pendingHtmlEmbeds.delete(block.id);
+        if (html.trim() && html.trim() !== "正在加载 HTML…") {
           editor.replaceBlocks(
             [block.id],
             [{ type: "htmlEmbed", props: { html } }] as never,
           );
         }
       }
-    }, 450);
-    return () => window.clearTimeout(timer);
+      if (attempts > 40) window.clearInterval(timer);
+    }, 50);
+    return () => window.clearInterval(timer);
   }, [editor]);
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
