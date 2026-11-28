@@ -123,7 +123,7 @@ function CellInput({
           setDraft(event.target.value);
           onCommit(event.target.value);
         }}
-        className="h-7 w-full rounded-[var(--lm-radius-control)] border border-transparent bg-transparent px-1 text-[13px] outline-none hover:border-line focus:border-line"
+        className="lm-field h-7 w-full rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
       >
         <option value="">—</option>
         {choices.map((choice) => (
@@ -141,7 +141,7 @@ function CellInput({
         className="relative"
         onClick={(event) => event.stopPropagation()}
       >
-        <summary className="flex h-7 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px] hover:border-line">
+        <summary className="lm-field flex h-7 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px]">
           {selected.length > 0 ? (
             selected.join(", ")
           ) : (
@@ -197,7 +197,7 @@ function CellInput({
           event.currentTarget.blur();
         }
       }}
-      className="h-7 w-full min-w-0 rounded-[var(--lm-radius-control)] border border-transparent bg-transparent px-1.5 text-[13px] outline-none transition-colors hover:border-line focus:border-line focus:bg-bg"
+      className="lm-field h-7 w-full min-w-0 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
       placeholder={type === "multi_select" ? "用逗号分隔" : ""}
     />
   );
@@ -795,14 +795,14 @@ export function DatabaseView({
                   </td>
                 ))}
                 {editable && (
-                  <td className="px-0.5">
+                  <td className="w-10 p-1 align-middle">
                     <button
                       type="button"
                       title="删除行"
                       onClick={() => void removeRow(row)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint/60 hover:bg-danger/10 hover:text-danger"
+                      className="mx-auto flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
                     >
-                      <Trash size={12} />
+                      <Trash size={16} />
                     </button>
                   </td>
                 )}
@@ -847,7 +847,7 @@ export function DatabaseView({
                   <span className="mb-1 block text-[11.5px] text-faint">
                     {property.name}
                   </span>
-                  <div className="rounded-[var(--lm-radius-control)] border border-line px-1.5 py-0.5">
+                  <div>
                     <CellInput
                       type={property.type}
                       value={detailRow.values[property.id]}
