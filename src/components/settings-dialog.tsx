@@ -3,6 +3,7 @@
 import { AccountSettings } from "@/components/account-settings";
 import { AccountDeletion } from "@/components/account-deletion";
 import { AccountSecurity } from "@/components/account-security";
+import { UsernameSetting } from "@/components/username-setting";
 import { AccentPicker } from "@/components/accent-picker";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { AISettings } from "@/components/ai-settings";
@@ -483,6 +484,7 @@ export function SettingsDialog({
                   </div>
                 </div>
                 <div className="mt-5 border-t border-line pt-4">
+                  <UsernameSetting />
                   <Row label="显示名称" desc="只影响本机显示，不用于登录">
                     <input
                       value={settings.accountName}

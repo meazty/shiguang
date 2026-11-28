@@ -240,7 +240,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   access_key_salt TEXT,
   access_key_hint TEXT,
   access_key_created_at TEXT,
-  access_key_last_used_at TEXT
+  access_key_last_used_at TEXT,
+  username_changed_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS account_requests (
@@ -343,6 +344,9 @@ function migrate(db: DatabaseSync): void {
   }
   if (!accountColumns.some((column) => column.name === "access_key_last_used_at")) {
     db.exec("ALTER TABLE accounts ADD COLUMN access_key_last_used_at TEXT");
+  }
+  if (!accountColumns.some((column) => column.name === "username_changed_at")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN username_changed_at TEXT");
   }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")
