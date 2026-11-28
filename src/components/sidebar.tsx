@@ -1239,21 +1239,7 @@ function SidebarComponent({
           iconSize={17}
           className="h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink"
         />
-        <div className="flex items-center gap-0.5">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={async () => {
-              await fetch("/api/auth", { method: "DELETE" });
-              window.location.href = "/login";
-            }}
-            className="ghost-btn h-7 w-7 justify-center p-0"
-            aria-label="退出登录"
-            title="退出登录"
-          >
-            <Logout size={16} />
-          </button>
-        </div>
+        <ThemeToggle />
       </div>
 
       {menu && (

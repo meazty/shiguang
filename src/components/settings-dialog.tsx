@@ -2,6 +2,7 @@
 
 import { AccountSettings } from "@/components/account-settings";
 import { AccountDeletion } from "@/components/account-deletion";
+import { AccountSecurity } from "@/components/account-security";
 import { AccentPicker } from "@/components/accent-picker";
 import { AccountsPanel } from "@/components/accounts-panel";
 import { AISettings } from "@/components/ai-settings";
@@ -495,6 +496,9 @@ export function SettingsDialog({
                 <p className="pt-4 text-[11.5px] leading-relaxed text-faint">
                   当前为单账号模式。开启访问密钥后，其他人需要密钥才能打开这个实例。
                 </p>
+              </Section>
+              <Section title="账号安全">
+                <AccountSecurity />
               </Section>
               {role === "owner" && (
                 <>
