@@ -3627,3 +3627,7 @@ html[data-whiteboard-max] body {
   --border-radius-lg: var(--lm-radius-control);
   --border-radius-xl: var(--lm-radius-control);
 }
+/* The hidden social group leaves two adjacent dividers; keep only one. */
+.lm-whiteboard .dropdown-menu-container > div:has(+ .dropdown-menu-group) {
+  display: none !important;
+}
