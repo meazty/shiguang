@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { blocksToMarkdown } from "@/lib/markdown";
-import { getDoc, listPages } from "@/lib/pages";
+import { asyncGetDoc } from "@/lib/pages-async";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
 import { createZip, type ZipEntry } from "@/lib/zip";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +29,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "没有选择页面" }, { status: 400 });
   }
 
-  const all = listPages();
+  const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
+  const all = await visiblePagesAsync(account);
   const byParent = new Map<string | null, typeof all>();
   for (const page of all) {
     const list = byParent.get(page.parentId) ?? [];
@@ -51,8 +57,8 @@ export async function POST(request: Request) {
 
   const entries: ZipEntry[] = [];
   const seenNames = new Set<string>();
-  const metadata = pages.map((page, index) => {
-    const doc = getDoc(page.id);
+  const metadata = await Promise.all(pages.map(async (page, index) => {
+    const doc = await asyncGetDoc(page.id);
     let markdown = "";
     try {
       markdown = doc ? blocksToMarkdown(JSON.parse(doc)) : "";
@@ -90,7 +96,7 @@ export async function POST(request: Request) {
       markdown: `pages/${fileBase}.md`,
       document: doc ? `documents/${fileBase}.json` : null,
     };
-  });
+  }));
 
   entries.push({
     name: "metadata.json",

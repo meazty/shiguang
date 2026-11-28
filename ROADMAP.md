@@ -2719,3 +2719,15 @@
 - `/api/pages?archived=1` 按账号可见性加载已归档页面。
 - `DELETE /api/pages/trash` 改为只清空当前账号可见的归档页；仍有未删除子页的保留。
 - 实测：成员空白页清理后回收站 1 条；清空后 0；管理员回收站 34 条前后不变。
+## 第二百四十四阶段：默认外观与导出权限漏洞
+
+### [x] 369. 默认无圆角 / 彩色 emoji
+
+- DEFAULT_SETTINGS 四类圆角改为 `none`，页面图标默认 `emoji`。
+- 首屏 boot fallback 同步改为 `none` / `emoji`，避免闪烁旧默认。
+
+### [x] 370. 修复选中导出越权
+
+- `/api/export/selected` 之前无认证、使用全库 `listPages()`，可导出任意账号页面。
+- 改为账号会话 + `visiblePagesAsync`，文档读取改 `asyncGetDoc`。
+- 未登录 401；成员导出管理员页面 404。
