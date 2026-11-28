@@ -3620,3 +3620,10 @@ html[data-whiteboard-max] body {
   background: var(--lm-accent-soft) !important;
   color: var(--lm-accent) !important;
 }
+/* Excalidraw internal surfaces follow the app radius setting. */
+.lm-whiteboard .excalidraw {
+  --border-radius-sm: var(--lm-radius-control);
+  --border-radius-md: var(--lm-radius-control);
+  --border-radius-lg: var(--lm-radius-control);
+  --border-radius-xl: var(--lm-radius-control);
+}

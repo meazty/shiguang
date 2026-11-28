@@ -472,7 +472,7 @@ export function WhiteboardView({
     >
       <div className="relative z-10 flex items-center justify-between gap-3 border-b border-line bg-bg px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
         <span>画板</span>
-        <div className="flex items-center gap-2 normal-case tracking-normal">
+        <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 normal-case tracking-normal">
           <span className="text-[10px] text-faint">
             {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
           </span>
@@ -483,7 +483,7 @@ export function WhiteboardView({
               setTemplate("");
               if (value) void insertTemplate(value);
             }}
-            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-transparent px-1.5 text-[10.5px] normal-case tracking-normal text-muted"
+            className="lm-field h-6 rounded-[var(--lm-radius-control)] px-1.5 text-[10.5px] normal-case tracking-normal text-muted"
             title="插入模板"
           >
             <option value="">模板</option>
@@ -518,11 +518,12 @@ export function WhiteboardView({
             type="button"
             disabled={exporting}
             onClick={() => void copyPng()}
-            className="lm-btn-ghost h-6 w-6 justify-center p-0"
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
             title={copied ? "已复制" : "复制图片"}
             aria-label="复制图片"
           >
             <Copy size={12} />
+            {copied ? "已复制" : "复制图片"}
           </button>
           <button
             type="button"
