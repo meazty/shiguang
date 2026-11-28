@@ -765,7 +765,7 @@ export function DatabaseView({
                   </button>
                 </th>
               ))}
-              {editable && <th className="w-8" />}
+              {editable && <th className="w-12 min-w-[48px]" />}
             </tr>
           </thead>
           <tbody>
@@ -795,7 +795,7 @@ export function DatabaseView({
                   </td>
                 ))}
                 {editable && (
-                  <td className="w-10 p-0 align-middle text-center">
+                  <td className="w-12 min-w-[48px] p-1 align-middle text-center">
                     <button
                       type="button"
                       title="删除行"
