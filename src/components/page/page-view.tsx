@@ -2128,7 +2128,7 @@ export function PageView({ data }: { data: PageViewData }) {
               } else {
                 editor.updateBlock(htmlEmbedId, { props: { html } });
               }
-              if (importedTitle && !title.trim()) {
+              if (importedTitle && (!title.trim() || title.trim() === "未命名")) {
                 setTitle(importedTitle);
                 void patchPage({ title: importedTitle });
               }
