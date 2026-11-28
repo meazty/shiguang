@@ -1127,17 +1127,17 @@ export function DatabaseView({
                   setAdding((value) => !value);
                   setNewName("");
                 }}
-                className="lm-btn-ghost h-7 gap-1 px-2 text-[11.5px]"
+                className="lm-btn-secondary h-8 gap-1.5 px-3 text-[13px]"
               >
-                <Plus size={12} />
+                <Plus size={14} />
                 属性
               </button>
               <button
                 type="button"
                 onClick={() => void addRow()}
-                className="lm-btn-accent h-7 gap-1 px-2.5 text-[11.5px]"
+                className="lm-btn-accent h-8 gap-1.5 px-3 text-[13px]"
               >
-                <Plus size={12} />
+                <Plus size={14} />
                 新行
               </button>
             </div>
@@ -1169,7 +1169,7 @@ export function DatabaseView({
               onClick={() =>
                 setSortDir((value) => (value === "asc" ? "desc" : "asc"))
               }
-              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+              className="lm-btn-secondary h-7 px-2 text-[11.5px]"
             >
               {sortDir === "asc" ? "升序" : "降序"}
             </button>
@@ -1178,7 +1178,7 @@ export function DatabaseView({
             <button
               type="button"
               onClick={() => setFilterOpen((value) => !value)}
-              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+              className="lm-btn-secondary h-7 px-2 text-[11.5px]"
             >
               筛选{filters.length > 0 ? ` (${filters.length})` : ""}
             </button>
@@ -1187,7 +1187,7 @@ export function DatabaseView({
             <button
               type="button"
               onClick={() => setColumnsOpen((value) => !value)}
-              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+              className="lm-btn-secondary h-7 px-2 text-[11.5px]"
             >
               列
             </button>
@@ -1196,7 +1196,7 @@ export function DatabaseView({
             <button
               type="button"
               onClick={exportCsv}
-              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+              className="lm-btn-secondary h-7 px-2 text-[11.5px]"
             >
               导出 CSV
             </button>
@@ -1206,7 +1206,7 @@ export function DatabaseView({
               <button
                 type="button"
                 onClick={() => csvInputRef.current?.click()}
-                className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+                className="lm-btn-secondary h-7 px-2 text-[11.5px]"
               >
                 导入 CSV
               </button>
