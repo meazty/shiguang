@@ -795,14 +795,14 @@ export function DatabaseView({
                   </td>
                 ))}
                 {editable && (
-                  <td className="w-12 min-w-[48px] p-1 align-middle text-center">
+                  <td className="w-12 min-w-[48px] p-0 align-middle text-center">
                     <button
                       type="button"
                       title="删除行"
                       onClick={() => void removeRow(row)}
-                      className="mx-auto flex h-9 w-9 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
+                      className="mx-auto flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
                     >
-                      <Trash size={16} />
+                      <Trash size={14} />
                     </button>
                   </td>
                 )}
