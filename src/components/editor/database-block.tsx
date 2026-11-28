@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
 import { csvValuesForRow, downloadCsv, parseCsv } from "@/lib/database-csv";
-import { Plus, Trash } from "@/components/ui/icons";
+import { Plus, Trash, X } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 
 type PropertyType =
@@ -1203,15 +1203,18 @@ export function DatabaseView({
 
       <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
         {data.views.map((view) => (
-          <div key={view.id} className="flex items-center">
+          <div
+            key={view.id}
+            className={
+              view.id === viewId
+                ? "inline-flex h-7 items-stretch overflow-hidden rounded-[var(--lm-radius-control)] border border-accent bg-accent text-white shadow-sm"
+                : "inline-flex h-7 items-stretch overflow-hidden rounded-[var(--lm-radius-control)] border border-line bg-transparent text-muted transition-colors hover:bg-hover"
+            }
+          >
             <button
               type="button"
               onClick={() => applyView(view)}
-              className={
-                view.id === viewId
-                  ? "h-7 rounded-l-[var(--lm-radius-control)] bg-accent-soft px-2 text-[11.5px] font-medium text-accent"
-                  : "lm-btn-ghost h-7 rounded-l-[var(--lm-radius-control)] px-2 text-[11.5px]"
-              }
+              className="h-full px-2 text-[11.5px] font-medium"
             >
               {view.name}
             </button>
@@ -1222,11 +1225,11 @@ export function DatabaseView({
                 onClick={() => void removeView(view)}
                 className={
                   view.id === viewId
-                    ? "h-7 rounded-r-[var(--lm-radius-control)] bg-accent-soft px-1 text-[13px] text-accent/70 hover:text-danger"
-                    : "lm-btn-ghost h-7 rounded-r-[var(--lm-radius-control)] px-1 text-[13px] text-faint hover:text-danger"
+                    ? "flex w-7 items-center justify-center text-white/80 hover:bg-white/15 hover:text-white"
+                    : "flex w-7 items-center justify-center text-faint hover:bg-danger/10 hover:text-danger"
                 }
               >
-                ×
+                <X size={16} />
               </button>
             )}
           </div>
