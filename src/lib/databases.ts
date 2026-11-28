@@ -516,3 +516,24 @@ function choicesFrom(options: Record<string, unknown>): string[] {
         .filter(Boolean)
     : [];
 }
+export async function deleteView(
+  databaseId: string,
+  viewId: string,
+): Promise<boolean> {
+  const db = getAsyncDbAdapter();
+  const view = await db.get<{ id?: string }>(
+    "SELECT id FROM database_views WHERE database_id = ? AND id = ?",
+    [databaseId, viewId],
+  );
+  if (!view) return false;
+  const count = await db.get<{ count?: number }>(
+    "SELECT COUNT(*) AS count FROM database_views WHERE database_id = ?",
+    [databaseId],
+  );
+  if (Number(count?.count ?? 0) <= 1) return false;
+  await db.run(
+    "DELETE FROM database_views WHERE database_id = ? AND id = ?",
+    [databaseId, viewId],
+  );
+  return true;
+}

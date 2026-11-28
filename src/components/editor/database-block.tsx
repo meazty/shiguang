@@ -318,6 +318,23 @@ function CalendarView({
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [calendarWidth, setCalendarWidth] = useState(900);
+  function startWidthDrag(event: React.PointerEvent<HTMLSpanElement>) {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = calendarWidth;
+    const move = (moveEvent: PointerEvent) => {
+      setCalendarWidth(
+        Math.max(680, Math.min(1500, startWidth + moveEvent.clientX - startX)),
+      );
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
   if (!dateProperty) {
     return (
       <div className="px-4 py-10 text-center text-[12px] text-faint">
@@ -336,7 +353,11 @@ function CalendarView({
   const keyOf = (day: number) =>
     `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   return (
-    <div className="px-3 py-3">
+    <div className="overflow-x-auto px-3 py-3">
+      <div
+        className="relative"
+        style={{ width: calendarWidth, minWidth: 680 }}
+      >
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
@@ -393,6 +414,13 @@ function CalendarView({
             )}
           </div>
         ))}
+      </div>
+      <span
+        role="separator"
+        aria-label="调整日历宽度"
+        onPointerDown={startWidthDrag}
+        className="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none bg-transparent hover:bg-accent/20"
+      />
       </div>
     </div>
   );
@@ -536,6 +564,24 @@ export function DatabaseView({
       pendingViewId.current = payload.view.id;
       await load();
     }
+  }
+
+  async function removeView(view: View) {
+    if (!data || data.views.length <= 1) return;
+    const ok = await confirm({
+      title: `删除视图「${view.name}」`,
+      description: "该视图的筛选、排序和列设置会一并删除，记录不会删除。",
+      confirmLabel: "删除",
+    });
+    if (!ok) return;
+    const response = await fetch(
+      `/api/databases/${databaseId}/views/${view.id}`,
+      { method: "DELETE" },
+    );
+    if (!response.ok) return;
+    const fallback = data.views.find((item) => item.id !== view.id);
+    if (fallback) pendingViewId.current = fallback.id;
+    await load();
   }
 
   useEffect(() => {
@@ -937,18 +983,33 @@ export function DatabaseView({
 
       <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
         {data.views.map((view) => (
-          <button
-            key={view.id}
-            type="button"
-            onClick={() => applyView(view)}
-            className={
-              view.id === viewId
-                ? "h-7 rounded-[var(--lm-radius-control)] bg-accent-soft px-2 text-[11.5px] font-medium text-accent"
-                : "lm-btn-ghost h-7 px-2 text-[11.5px]"
-            }
-          >
-            {view.name}
-          </button>
+          <div key={view.id} className="flex items-center">
+            <button
+              type="button"
+              onClick={() => applyView(view)}
+              className={
+                view.id === viewId
+                  ? "h-7 rounded-l-[var(--lm-radius-control)] bg-accent-soft px-2 text-[11.5px] font-medium text-accent"
+                  : "lm-btn-ghost h-7 rounded-l-[var(--lm-radius-control)] px-2 text-[11.5px]"
+              }
+            >
+              {view.name}
+            </button>
+            {editable && data.views.length > 1 && (
+              <button
+                type="button"
+                aria-label={`删除视图 ${view.name}`}
+                onClick={() => void removeView(view)}
+                className={
+                  view.id === viewId
+                    ? "h-7 rounded-r-[var(--lm-radius-control)] bg-accent-soft px-1 text-[13px] text-accent/70 hover:text-danger"
+                    : "lm-btn-ghost h-7 rounded-r-[var(--lm-radius-control)] px-1 text-[13px] text-faint hover:text-danger"
+                }
+              >
+                ×
+              </button>
+            )}
+          </div>
         ))}
         {editable && (
           <select
