@@ -2783,3 +2783,12 @@
 - 导出前强制生成 WAL 安全快照；恢复解密后走统一 restoreBackup。
 - 实测加密文件头 SGB1，未提供密码返回 400。
 - PostgreSQL JSON 加密留待后续。
+## 第二百四十九阶段：PostgreSQL 迁移记录
+
+### [x] 378. schema_migrations 自动迁移
+
+- 新增 schema_migrations 表与三条迁移：账号安全列、auth 事件/失败表、账号申请表。
+- `ensurePostgresMigrationsAsync` 逐条事务执行，已执行版本跳过，失败回滚。
+- instrumentation 在 PostgreSQL 运行时启动自动迁移并打印 `[migrate]` 日志。
+- 管理员接口 `GET/POST /api/database/migrate`。
+- 当前实例为 SQLite，接口 400；未在真实 PostgreSQL 环境实测。

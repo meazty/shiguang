@@ -6,6 +6,22 @@ export async function register() {
   if (globalState.__shiguangCleanupStarted) return;
   globalState.__shiguangCleanupStarted = true;
 
+  try {
+    const { databaseProvider } = await import("@/lib/database-config");
+    if (databaseProvider() === "postgres") {
+      const { getPostgresPool } = await import("@/lib/db/postgres-pool");
+      const { ensurePostgresMigrationsAsync } = await import(
+        "@/lib/db/postgres-migrate"
+      );
+      const result = await ensurePostgresMigrationsAsync(getPostgresPool());
+      console.info(
+        `[migrate] postgres applied=${result.applied.length} skipped=${result.skipped.length}${result.failed ? ` failed=${result.failed}` : ""}`,
+      );
+    }
+  } catch (error) {
+    console.error("[migrate] postgres failed", error);
+  }
+
   const run = async () => {
     try {
       const { purgeDueAccountsAsync } = await import("@/lib/account-deletion");

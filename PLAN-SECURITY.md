@@ -93,7 +93,7 @@ PUT /api/auth 不再能写实例密钥
 - 备份包使用密码派生密钥加密。
 - 导出时提示密码不可找回。
 
-### [ ] 10. PostgreSQL 迁移记录
+### [x] 10. PostgreSQL 迁移记录
 
 - 增加 schema_migrations 表。
 - 启动时按版本执行缺失迁移，避免手工加列。
@@ -121,3 +121,9 @@ PUT /api/auth 不再能写实例密钥
 - 导出先强制生成快照；恢复解密后写入临时合法备份名再调用 restoreBackup。
 - 实测：加密导出 200、文件头 SGB1、无密码 400。
 - PostgreSQL JSON 备份加密仍待补。
+## P2 迁移记录
+
+- 2026-11-28：新增 schema_migrations 与三条安全相关迁移。
+- instrumentation 启动时在 PostgreSQL 运行时自动执行。
+- 管理接口 GET/POST /api/database/migrate。
+- 当前环境为 SQLite，接口按设计返回 400；未在真实 PostgreSQL 上跑过。
