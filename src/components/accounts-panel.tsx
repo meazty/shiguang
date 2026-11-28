@@ -110,9 +110,9 @@ export function AccountsPanel() {
             {requests.map((request) => (
               <div
                 key={request.id}
-                className="flex items-center gap-2 rounded border border-line bg-bg px-2.5 py-2"
+                className="flex flex-wrap items-center gap-2 rounded border border-line bg-bg px-2.5 py-2"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-[150px]">
                   <p className="truncate text-[12.5px] text-ink">
                     {request.displayName || request.username}
                   </p>
@@ -121,24 +121,26 @@ export function AccountsPanel() {
                     {new Date(request.createdAt).toLocaleString("zh-CN")}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={reviewBusy === request.id}
-                  onClick={() => void review(request.id, "reject")}
-                  className="lm-btn-ghost h-7 px-2 text-[11px]"
-                >
-                  <X size={12} />
-                  拒绝
-                </button>
-                <button
-                  type="button"
-                  disabled={reviewBusy === request.id}
-                  onClick={() => void review(request.id, "approve")}
-                  className="lm-btn-accent h-7 gap-1 rounded px-2.5 text-[11px] font-medium"
-                >
-                  <Check size={12} />
-                  通过
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={reviewBusy === request.id}
+                    onClick={() => void review(request.id, "reject")}
+                    className="lm-btn-secondary h-7 shrink-0 gap-1 whitespace-nowrap px-2.5 text-[11px]"
+                  >
+                    <X size={12} />
+                    拒绝
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reviewBusy === request.id}
+                    onClick={() => void review(request.id, "approve")}
+                    className="lm-btn-accent h-7 shrink-0 gap-1 whitespace-nowrap rounded px-2.5 text-[11px] font-medium"
+                  >
+                    <Check size={12} />
+                    通过
+                  </button>
+                </div>
               </div>
             ))}
           </div>
