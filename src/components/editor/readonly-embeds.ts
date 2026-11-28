@@ -5,6 +5,7 @@ const boards = new Map<
   string,
   { scene: string; width: number; height: number }
 >();
+const databases = new Map<string, { databaseId: string }>();
 
 function walk(blocks: unknown[]) {
   return blocks.map((raw) => {
@@ -25,6 +26,24 @@ function walk(blocks: unknown[]) {
         type: "codeBlock",
         props: { language: "html" },
         content: [{ type: "text", text: "正在加载 HTML…", styles: { italic: true } }],
+        children: [],
+      };
+    }
+    if (record.type === "database") {
+      if (id) {
+        databases.set(id, { databaseId: String(props.databaseId ?? "") });
+      }
+      return {
+        id: record.id,
+        type: "codeBlock",
+        props: { language: "text" },
+        content: [
+          {
+            type: "text",
+            text: "正在加载数据表格…",
+            styles: { italic: true },
+          },
+        ],
         children: [],
       };
     }
@@ -87,6 +106,20 @@ export function hydrateReadonlyEmbeds(editor: {
                   width: entry.width,
                   height: entry.height,
                 },
+              },
+            ] as never,
+          );
+        }
+      } else if (content.includes("正在加载数据表格")) {
+        const entry =
+          databases.get(block.id) ?? databases.values().next().value;
+        if (entry) {
+          editor.replaceBlocks(
+            [block.id],
+            [
+              {
+                type: "database",
+                props: { databaseId: entry.databaseId },
               },
             ] as never,
           );

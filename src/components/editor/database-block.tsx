@@ -1,0 +1,460 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useConfirm } from "@/components/ui/confirm";
+import { createReactBlockSpec } from "@blocknote/react";
+import { Plus, Trash } from "@/components/ui/icons";
+
+type PropertyType =
+  | "title"
+  | "text"
+  | "number"
+  | "select"
+  | "multi_select"
+  | "date"
+  | "checkbox"
+  | "url";
+
+type Property = {
+  id: string;
+  databaseId: string;
+  name: string;
+  type: PropertyType;
+  options: Record<string, unknown>;
+  position: number;
+};
+
+type Row = {
+  id: string;
+  databaseId: string;
+  values: Record<string, unknown>;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type DatabaseData = {
+  id: string;
+  pageId: string;
+  title: string;
+  properties: Property[];
+  rows: Row[];
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  title: "标题",
+  text: "文本",
+  number: "数字",
+  select: "单选",
+  multi_select: "多选",
+  date: "日期",
+  checkbox: "复选框",
+  url: "URL",
+};
+
+function CellInput({
+  type,
+  value,
+  readOnly,
+  onCommit,
+}: {
+  type: PropertyType;
+  value: unknown;
+  readOnly: boolean;
+  onCommit: (value: unknown) => void;
+}) {
+  const [draft, setDraft] = useState(String(value ?? ""));
+
+  useEffect(() => {
+    setDraft(String(value ?? ""));
+  }, [value]);
+
+  if (readOnly) {
+    if (type === "checkbox") {
+      return <span className="text-[13px]">{value ? "✓" : ""}</span>;
+    }
+    return <span className="block truncate text-[13px]">{draft}</span>;
+  }
+
+  if (type === "checkbox") {
+    return (
+      <input
+        type="checkbox"
+        checked={Boolean(value)}
+        onChange={(event) => onCommit(event.target.checked)}
+        className="h-4 w-4 accent-[var(--lm-accent)]"
+      />
+    );
+  }
+
+  return (
+    <input
+      type={type === "number" ? "number" : type === "date" ? "date" : "text"}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft !== String(value ?? "")) onCommit(draft);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.currentTarget.blur();
+        }
+      }}
+      className="h-7 w-full min-w-0 rounded-[var(--lm-radius-control)] border border-transparent bg-transparent px-1.5 text-[13px] outline-none transition-colors hover:border-line focus:border-line focus:bg-bg"
+      placeholder={type === "multi_select" ? "用逗号分隔" : ""}
+    />
+  );
+}
+
+export function DatabaseView({
+  databaseId,
+  editable,
+}: {
+  databaseId: string;
+  editable: boolean;
+}) {
+  const confirm = useConfirm();
+  const [data, setData] = useState<DatabaseData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState<PropertyType>("text");
+  const [editingProp, setEditingProp] = useState<Property | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [editingType, setEditingType] = useState<PropertyType>("text");
+
+  const load = useCallback(async () => {
+    const response = await fetch(`/api/databases/${databaseId}`);
+    if (!response.ok) {
+      setError("数据表格加载失败");
+      setLoading(false);
+      return;
+    }
+    const payload = (await response.json()) as { database?: DatabaseData };
+    setData(payload.database ?? null);
+    setLoading(false);
+  }, [databaseId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function commitCell(row: Row, property: Property, value: unknown) {
+    if (!data) return;
+    const values = { ...row.values, [property.id]: value };
+    setData({
+      ...data,
+      rows: data.rows.map((item) =>
+        item.id === row.id ? { ...item, values } : item,
+      ),
+    });
+    await fetch(`/api/databases/${databaseId}/rows/${row.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ values }),
+    });
+  }
+
+  async function addRow() {
+    const response = await fetch(`/api/databases/${databaseId}/rows`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ values: {} }),
+    });
+    if (!response.ok) return;
+    await load();
+  }
+
+  async function removeRow(row: Row) {
+    const ok = await confirm({
+      title: "删除这一行",
+      description: "删除后无法撤销。",
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
+    await fetch(`/api/databases/${databaseId}/rows/${row.id}`, {
+      method: "DELETE",
+    });
+    await load();
+  }
+
+  async function addProperty() {
+    if (!newName.trim()) return;
+    const response = await fetch(`/api/databases/${databaseId}/properties`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: newName.trim(), type: newType }),
+    });
+    if (!response.ok) return;
+    setAdding(false);
+    setNewName("");
+    setNewType("text");
+    await load();
+  }
+
+  async function saveProperty() {
+    if (!editingProp) return;
+    await fetch(
+      `/api/databases/${databaseId}/properties/${editingProp.id}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: editingName, type: editingType }),
+      },
+    );
+    setEditingProp(null);
+    await load();
+  }
+
+  async function removeProperty(property: Property) {
+    const ok = await confirm({
+      title: `删除属性「${property.name}」`,
+      description: "该列数据会一并删除。",
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
+    await fetch(
+      `/api/databases/${databaseId}/properties/${property.id}`,
+      { method: "DELETE" },
+    );
+    setEditingProp(null);
+    await load();
+  }
+
+  async function renameDatabase(title: string) {
+    if (!data || !title.trim() || title === data.title) return;
+    await fetch(`/api/databases/${databaseId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: title.trim() }),
+    });
+    setData({ ...data, title: title.trim() });
+  }
+
+  if (loading) {
+    return (
+      <div className="my-2 rounded-[var(--lm-radius-card)] border border-line bg-surface/40 px-3 py-4 text-[12px] text-faint">
+        正在加载数据表格…
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="my-2 rounded-[var(--lm-radius-card)] border border-line bg-surface/40 px-3 py-4 text-[12px] text-faint">
+        {error ?? "数据表格不存在"}
+      </div>
+    );
+  }
+
+  return (
+    <div className="lm-database my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <input
+          defaultValue={data.title}
+          readOnly={!editable}
+          onBlur={(event) => void renameDatabase(event.target.value)}
+          className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-semibold text-ink outline-none"
+        />
+        {editable && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setAdding((value) => !value);
+                setNewName("");
+              }}
+              className="lm-btn-ghost h-7 gap-1 px-2 text-[11.5px]"
+            >
+              <Plus size={12} />
+              属性
+            </button>
+            <button
+              type="button"
+              onClick={() => void addRow()}
+              className="lm-btn-accent h-7 gap-1 px-2 text-[11.5px]"
+            >
+              <Plus size={12} />
+              新行
+            </button>
+          </div>
+        )}
+      </div>
+
+      {adding && editable && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/40 px-3 py-2">
+          <input
+            autoFocus
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void addProperty();
+            }}
+            placeholder="属性名称"
+            className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+          />
+          <select
+            value={newType}
+            onChange={(event) => setNewType(event.target.value as PropertyType)}
+            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+          >
+            {Object.entries(TYPE_LABELS)
+              .filter(([value]) => value !== "title")
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => void addProperty()}
+            className="lm-btn-accent h-7 px-2 text-[12px]"
+          >
+            添加
+          </button>
+        </div>
+      )}
+
+      {editingProp && editable && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/40 px-3 py-2">
+          <input
+            value={editingName}
+            onChange={(event) => setEditingName(event.target.value)}
+            className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+          />
+          <select
+            value={editingType}
+            onChange={(event) =>
+              setEditingType(event.target.value as PropertyType)
+            }
+            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+            disabled={editingProp.type === "title"}
+          >
+            {Object.entries(TYPE_LABELS)
+              .filter(([value]) => value !== "title")
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => void saveProperty()}
+            className="lm-btn-accent h-7 px-2 text-[12px]"
+          >
+            保存
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingProp(null)}
+            className="lm-btn-ghost h-7 px-2 text-[12px]"
+          >
+            取消
+          </button>
+          {editingProp.type !== "title" && (
+            <button
+              type="button"
+              onClick={() => void removeProperty(editingProp)}
+              className="h-7 rounded-[var(--lm-radius-control)] px-2 text-[12px] text-danger hover:bg-danger/10"
+            >
+              删除属性
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-line bg-surface/40">
+              {data.properties.map((property) => (
+                <th
+                  key={property.id}
+                  className="min-w-[140px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!editable) return;
+                      setEditingProp(property);
+                      setEditingName(property.name);
+                      setEditingType(
+                        property.type === "title" ? "text" : property.type,
+                      );
+                    }}
+                    className="flex w-full items-center gap-1 text-left hover:text-ink"
+                  >
+                    {property.name}
+                    <span className="text-[10px] text-faint/70">
+                      {TYPE_LABELS[property.type]}
+                    </span>
+                  </button>
+                </th>
+              ))}
+              {editable && <th className="w-8" />}
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((row) => (
+              <tr key={row.id} className="border-b border-line/70 last:border-0">
+                {data.properties.map((property) => (
+                  <td key={property.id} className="px-1 py-0.5 align-middle">
+                    <CellInput
+                      type={property.type}
+                      value={row.values[property.id]}
+                      readOnly={!editable}
+                      onCommit={(value) => void commitCell(row, property, value)}
+                    />
+                  </td>
+                ))}
+                {editable && (
+                  <td className="px-0.5">
+                    <button
+                      type="button"
+                      title="删除行"
+                      onClick={() => void removeRow(row)}
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--lm-radius-control)] text-faint/60 hover:bg-danger/10 hover:text-danger"
+                    >
+                      <Trash size={12} />
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {data.rows.length === 0 && (
+          <div className="px-3 py-8 text-center text-[12px] text-faint">
+            还没有记录，点「新行」开始。
+          </div>
+        )}
+      </div>
+      <div className="border-t border-line px-3 py-1.5 text-[10.5px] text-faint">
+        {data.rows.length} 行 · {data.properties.length} 列
+      </div>
+    </div>
+  );
+}
+
+export const Database = createReactBlockSpec(
+  {
+    type: "database",
+    propSchema: {
+      databaseId: { default: "" },
+    },
+    content: "none",
+  },
+  {
+    render: ({ block, editor }) => (
+      <DatabaseView
+        databaseId={block.props.databaseId}
+        editable={editor.isEditable !== false}
+      />
+    ),
+  },
+);

@@ -3065,3 +3065,13 @@
 - ZIP 导入现在读取当前账号，页面创建时写入默认工作空间，附件写入 `uploads/accounts/<id>`。
 - metadata 模式与纯 Markdown 模式都支持。
 - 实测选中页面导出再导入：页面标题/正文/工作空间正确；带附件 ZIP 导入后文档 URL 重写且文件落在账号目录；回归 30 项 PASS。
+## 第二百八十三阶段：数据表格 Phase 1
+
+### [x] 415. Database 块与基础表格
+
+- 新增 `database` 自定义块、斜杠菜单「数据表格」与占位替换加载。
+- 新增 SQLite / PostgreSQL `databases`、`database_properties`、`database_rows`、`database_views` 表。
+- 新增 database / property / row API，复用页面读写权限。
+- 支持标题、文本、数字、单选、多选、日期、复选框、URL；行增删、列增删改名改类型、单元格编辑。
+- 复制页面时克隆 database、属性、行与视图，避免共享数据。
+- 实测斜杠插入、刷新恢复、行编辑、页面复制均正常；回归 30 项 PASS。

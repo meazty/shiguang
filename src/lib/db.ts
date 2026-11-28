@@ -171,6 +171,45 @@ CREATE TABLE IF NOT EXISTS page_links (
 );
 CREATE INDEX IF NOT EXISTS idx_links_target ON page_links(target_id);
 
+CREATE TABLE IF NOT EXISTS databases (
+  id         TEXT PRIMARY KEY,
+  page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_databases_page ON databases(page_id);
+
+CREATE TABLE IF NOT EXISTS database_properties (
+  id          TEXT PRIMARY KEY,
+  database_id TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL DEFAULT '',
+  type        TEXT NOT NULL DEFAULT 'text',
+  options     TEXT NOT NULL DEFAULT '{}',
+  position    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_database_properties ON database_properties(database_id, position);
+
+CREATE TABLE IF NOT EXISTS database_rows (
+  id          TEXT PRIMARY KEY,
+  database_id TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  data        TEXT NOT NULL DEFAULT '{}',
+  position    INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_database_rows ON database_rows(database_id, position);
+
+CREATE TABLE IF NOT EXISTS database_views (
+  id          TEXT PRIMARY KEY,
+  database_id TEXT NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL DEFAULT '表格',
+  type        TEXT NOT NULL DEFAULT 'table',
+  config      TEXT NOT NULL DEFAULT '{}',
+  position    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_database_views ON database_views(database_id, position);
+
 CREATE TABLE IF NOT EXISTS workspaces (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,

@@ -186,6 +186,45 @@ CREATE TABLE page_links (
   PRIMARY KEY (source_id, target_id)
 );
 
+CREATE TABLE databases (
+  id         text PRIMARY KEY,
+  page_id    text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  title      text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+CREATE INDEX databases_page_idx ON databases(page_id);
+
+CREATE TABLE database_properties (
+  id          text PRIMARY KEY,
+  database_id text NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  name        text NOT NULL DEFAULT '',
+  type        text NOT NULL DEFAULT 'text',
+  options     jsonb NOT NULL DEFAULT '{}'::jsonb,
+  position    integer NOT NULL DEFAULT 0
+);
+CREATE INDEX database_properties_idx ON database_properties(database_id, position);
+
+CREATE TABLE database_rows (
+  id          text PRIMARY KEY,
+  database_id text NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  data        jsonb NOT NULL DEFAULT '{}'::jsonb,
+  position    integer NOT NULL DEFAULT 0,
+  created_at  timestamptz NOT NULL,
+  updated_at  timestamptz NOT NULL
+);
+CREATE INDEX database_rows_idx ON database_rows(database_id, position);
+
+CREATE TABLE database_views (
+  id          text PRIMARY KEY,
+  database_id text NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+  name        text NOT NULL DEFAULT '表格',
+  type        text NOT NULL DEFAULT 'table',
+  config      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  position    integer NOT NULL DEFAULT 0
+);
+CREATE INDEX database_views_idx ON database_views(database_id, position);
+
 CREATE TABLE account_settings (
   account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   key        text NOT NULL,

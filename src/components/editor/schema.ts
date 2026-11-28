@@ -8,6 +8,7 @@ import {
 import { Callout } from "@/components/editor/callout";
 import { HtmlEmbed } from "@/components/editor/html-embed";
 import { Whiteboard } from "@/components/editor/whiteboard";
+import { Database } from "@/components/editor/database-block";
 import { Column, Columns } from "@/components/editor/columns";
 import { PageLink } from "@/components/editor/page-link";
 import { Toggle } from "@/components/editor/toggle";
@@ -23,6 +24,7 @@ export const schema = BlockNoteSchema.create({
     callout: Callout(),
     htmlEmbed: HtmlEmbed(),
     whiteboard: Whiteboard(),
+    database: Database(),
     toggle: Toggle(),
     columns: Columns(),
     column: Column(),

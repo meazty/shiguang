@@ -200,6 +200,8 @@ const pendingWhiteboards = new Map<
   { scene: string; width: number; height: number }
 >();
 
+const pendingDatabases = new Map<string, { databaseId: string }>();
+
 function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
   return blocks
     .map((block) => {
@@ -224,6 +226,28 @@ function normalizeBlocks(blocks: unknown[]): PartialBlock[] {
             {
               type: "text",
               text: "正在加载 HTML…",
+              styles: { italic: true },
+            },
+          ],
+          children: [],
+        };
+      }
+      if (record.type === "database") {
+        const props = (record.props ?? {}) as Record<string, unknown>;
+        const id = String(record.id ?? "");
+        if (id) {
+          pendingDatabases.set(id, {
+            databaseId: String(props.databaseId ?? ""),
+          });
+        }
+        return {
+          id: record.id,
+          type: "codeBlock",
+          props: { language: "text" },
+          content: [
+            {
+              type: "text",
+              text: "正在加载数据表格…",
               styles: { italic: true },
             },
           ],
@@ -293,6 +317,7 @@ const KNOWN_BLOCK_TYPES = new Set<string>([
   "columns",
   "column",
   "whiteboard",
+  "database",
 ]);
 
 /** Drop blocks whose type is not in the schema (e.g. leftovers from a probe). */
@@ -425,6 +450,11 @@ function collectEmbeddedData(doc: string | null) {
             scene: String(props.scene ?? ""),
             width: Number(props.width ?? 0),
             height: Number(props.height ?? 420),
+          });
+        }
+        if (id && record.type === "database") {
+          pendingDatabases.set(id, {
+            databaseId: String(props.databaseId ?? ""),
           });
         }
         walk(record.children);
@@ -610,6 +640,38 @@ export function PageView({ data }: { data: PageViewData }) {
                 width: stored.width,
                 height: stored.height,
               },
+            },
+          ] as never,
+        );
+      }
+      const databaseBlocks = editor.document.filter((block) => {
+        if (block.type !== "codeBlock") return false;
+        const content = block.content as Array<{ text?: string }> | undefined;
+        const text = Array.isArray(content)
+          ? content.map((item) => item.text ?? "").join("")
+          : "";
+        return text.includes("正在加载数据表格");
+      });
+      for (const block of databaseBlocks) {
+        let key = block.id;
+        let stored = pendingDatabases.get(key);
+        if (!stored) {
+          const first = pendingDatabases.entries().next().value as
+            | [string, { databaseId: string }]
+            | undefined;
+          if (first) {
+            key = first[0];
+            stored = first[1];
+          }
+        }
+        if (!stored) continue;
+        pendingDatabases.delete(key);
+        editor.replaceBlocks(
+          [block.id],
+          [
+            {
+              type: "database",
+              props: { databaseId: stored.databaseId },
             },
           ] as never,
         );
@@ -2083,6 +2145,37 @@ ${content}
                     editor.focus();
                   },
                 };
+                const databaseItem = {
+                  title: "数据表格",
+                  subtext: "属性、记录与视图",
+                  aliases: [
+                    "database",
+                    "table",
+                    "数据表格",
+                    "数据库",
+                    "表格",
+                  ],
+                  group: "插入",
+                  icon: <ColumnsIcon size={16} />,
+                  onItemClick: async () => {
+                    const response = await fetch("/api/databases", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ pageId: page.id }),
+                    });
+                    if (!response.ok) return;
+                    const payload = (await response.json()) as {
+                      database?: { id?: string };
+                    };
+                    const databaseId = payload.database?.id;
+                    if (!databaseId) return;
+                    insertReplacingCursor({
+                      type: "database",
+                      props: { databaseId },
+                    });
+                    editor.focus();
+                  },
+                };
                 const htmlItem = {
                   title: "HTML",
                   subtext: "插入 HTML 片段或导入页面",
@@ -2163,6 +2256,7 @@ ${content}
                   toggleItem,
                   columnsItem,
                   whiteboardItem,
+                  databaseItem,
                   ...otherDefaults,
                   imageItem,
                   htmlItem,

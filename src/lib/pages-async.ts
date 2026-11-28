@@ -1,6 +1,7 @@
 import nodeCrypto from "node:crypto";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { newId, nowIso } from "@/lib/db";
+import { cloneDatabase } from "@/lib/databases";
 import type { Page } from "@/lib/types";
 
 function parseTags(value: unknown): string[] {
@@ -394,9 +395,37 @@ export async function asyncDuplicatePage(id: string): Promise<Page | null> {
   );
   const doc = await asyncGetDoc(id);
   if (doc) {
+    let nextDoc = doc;
+    try {
+      const parsed = JSON.parse(doc) as unknown;
+      const clones = new Map<string, string>();
+      const walk = async (items: unknown): Promise<void> => {
+        if (!Array.isArray(items)) return;
+        for (const raw of items) {
+          if (!raw || typeof raw !== "object") continue;
+          const record = raw as Record<string, unknown>;
+          const props = (record.props ?? {}) as Record<string, unknown>;
+          if (record.type === "database" && typeof props.databaseId === "string") {
+            let nextId = clones.get(props.databaseId);
+            if (!nextId) {
+              nextId =
+                (await cloneDatabase(props.databaseId, copyId)) ??
+                props.databaseId;
+              clones.set(props.databaseId, nextId);
+            }
+            record.props = { ...props, databaseId: nextId };
+          }
+          await walk(record.children);
+        }
+      };
+      await walk(parsed);
+      nextDoc = JSON.stringify(parsed);
+    } catch {
+      /* keep the original document */
+    }
     await db.run(
       "INSERT INTO page_docs (page_id, doc, updated_at) VALUES (?, ?, ?)",
-      [copyId, doc, now],
+      [copyId, nextDoc, now],
     );
   }
   return asyncGetPage(copyId);
