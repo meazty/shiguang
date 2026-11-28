@@ -436,6 +436,18 @@ function collectEmbeddedData(doc: string | null) {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"]/g, (char) => {
+    const map: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+    };
+    return map[char] ?? char;
+  });
+}
+
 export function PageView({ data }: { data: PageViewData }) {
   const { page, ancestors, backlinks } = data;
   const router = useRouter();
@@ -1181,6 +1193,47 @@ export function PageView({ data }: { data: PageViewData }) {
     );
   }
 
+  function onExportHtml() {
+    setMoreOpen(false);
+    const content = editor.blocksToHTMLLossy(editor.document);
+    const pageTitle = title.trim() || "未命名";
+    const safeTitle = escapeHtml(pageTitle);
+    const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<base href="${window.location.origin}/" />
+<title>${safeTitle}</title>
+<style>
+  body { max-width: 760px; margin: 48px auto; padding: 0 24px; color: #1b1b1f; background: #fff; font: 16px/1.75 "Source Serif 4", "Noto Serif SC", Georgia, serif; }
+  h1 { font-size: 2.2em; line-height: 1.2; margin: 0 0 1.2em; }
+  h2, h3 { line-height: 1.3; margin-top: 1.6em; }
+  img { max-width: 100%; height: auto; border-radius: 6px; }
+  a { color: #2f6f5e; }
+  blockquote { margin: 1.2em 0; padding-left: 1em; border-left: 3px solid #d8d8d2; color: #555; }
+  pre { overflow-x: auto; padding: 14px 16px; border-radius: 6px; background: #f6f6f3; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table { border-collapse: collapse; width: 100%; margin: 1.2em 0; }
+  th, td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+  .callout { padding: 12px 14px; border-radius: 6px; background: #f6f6f3; }
+  @media print { body { margin: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<h1>${safeTitle}</h1>
+${content}
+</body>
+</html>`;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${pageTitle}.html`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   function onExportMarkdown() {
     setMoreOpen(false);
     const markdown = blocksToMarkdown(editor.document);
@@ -1459,10 +1512,16 @@ export function PageView({ data }: { data: PageViewData }) {
       },
     },
     {
+      icon: <Code size={20} />,
+      label: "导出 HTML",
+      meta: ".html",
+      separatorBefore: true,
+      onClick: onExportHtml,
+    },
+    {
       icon: <Download size={20} />,
       label: "导出 Markdown",
       meta: ".md",
-      separatorBefore: true,
       onClick: onExportMarkdown,
     },
     {
