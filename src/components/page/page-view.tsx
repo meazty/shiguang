@@ -437,6 +437,29 @@ export function PageView({ data }: { data: PageViewData }) {
     },
   });
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const htmlBlocks = editor.document.filter((block) => {
+        if (block.type !== "codeBlock") return false;
+        const props = block.props as { language?: string };
+        return props.language === "html";
+      });
+      for (const block of htmlBlocks) {
+        const content = block.content as Array<{ text?: string }> | undefined;
+        const html = Array.isArray(content)
+          ? content.map((item) => item.text ?? "").join("")
+          : "";
+        if (html.trim()) {
+          editor.replaceBlocks(
+            [block.id],
+            [{ type: "htmlEmbed", props: { html } }] as never,
+          );
+        }
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [editor]);
+
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

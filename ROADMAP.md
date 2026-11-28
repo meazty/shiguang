@@ -2477,3 +2477,12 @@
 - 最终采用兼容降级：加载时把历史 HTML 块转成 `codeBlock(language=html)`，保留源码，页面正常打开。
 - 新插入仍可预览；刷新后显示为 HTML 代码块，不再整页崩溃。
 - 后续若要保留预览，需要改为「标准块 + 自定义渲染」而非自定义块持久化。
+## 第二百一十九阶段：HTML 预览刷新保留
+
+### [x] 340. 标准块 + 运行时转回预览
+
+- 初始文档仍把 htmlEmbed 降级为 codeBlock，避免 BlockNote initialContent 崩溃。
+- 编辑器挂载 450ms 后，扫描 language=html 的代码块，提取源码并 `replaceBlocks` 转回 htmlEmbed。
+- 刷新后页面正常打开，HTML 片段仍以沙箱 iframe 预览。
+- 修复 HTML 块宽度：占满正文。
+- 实测刷新后 iframe 数量 2，标题与正文正常。
