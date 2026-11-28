@@ -17,6 +17,19 @@ CREATE TABLE accounts (
   created_at    timestamptz NOT NULL
 );
 
+CREATE TABLE account_requests (
+  id            text PRIMARY KEY,
+  username      text NOT NULL,
+  display_name  text NOT NULL DEFAULT '',
+  password_hash text NOT NULL,
+  salt          text NOT NULL,
+  status        text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at    timestamptz NOT NULL,
+  reviewed_at   timestamptz,
+  reviewed_by   text
+);
+CREATE INDEX idx_account_requests_status ON account_requests(status, created_at);
+
 CREATE TABLE auth_sessions (
   id           text PRIMARY KEY,
   account_id   text REFERENCES accounts(id) ON DELETE CASCADE,

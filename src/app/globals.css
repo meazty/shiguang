@@ -3470,3 +3470,69 @@ html[data-accent-material="glass"] .lm-btn-accent {
   width: 100%;
   align-self: stretch;
 }
+/* Login: soft aurora background with a quiet paper grain. */
+.login-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 620px at 14% 12%, color-mix(in srgb, var(--lm-accent) 18%, transparent), transparent 62%),
+    radial-gradient(800px 560px at 88% 82%, color-mix(in srgb, #b583a0 16%, transparent), transparent 64%),
+    var(--lm-bg);
+}
+.login-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(58px);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: login-drift 18s ease-in-out infinite alternate;
+}
+.login-orb-a {
+  width: 42vw;
+  min-width: 280px;
+  height: 42vw;
+  max-height: 520px;
+  top: -14%;
+  left: -8%;
+  background: color-mix(in srgb, var(--lm-accent) 42%, transparent);
+}
+.login-orb-b {
+  width: 38vw;
+  min-width: 240px;
+  height: 38vw;
+  max-height: 460px;
+  right: -10%;
+  bottom: -16%;
+  background: color-mix(in srgb, #b583a0 34%, transparent);
+  animation-delay: -6s;
+  animation-duration: 22s;
+}
+.login-orb-c {
+  width: 24vw;
+  min-width: 180px;
+  height: 24vw;
+  max-height: 300px;
+  right: 18%;
+  top: 18%;
+  background: color-mix(in srgb, #c0a273 26%, transparent);
+  animation-delay: -11s;
+  animation-duration: 26s;
+}
+.login-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  background-image: radial-gradient(rgba(55, 53, 47, 0.22) 0.6px, transparent 0.8px);
+  background-size: 5px 5px;
+  mask-image: radial-gradient(ellipse at center, transparent 30%, black 100%);
+}
+@keyframes login-drift {
+  0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.06); }
+  100% { transform: translate3d(1%, -2%, 0) scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-orb { animation: none; }
+}

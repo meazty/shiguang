@@ -236,6 +236,19 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at    TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS account_requests (
+  id            TEXT PRIMARY KEY,
+  username      TEXT NOT NULL,
+  display_name  TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  salt          TEXT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'pending',
+  created_at    TEXT NOT NULL,
+  reviewed_at   TEXT,
+  reviewed_by   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_account_requests_status ON account_requests(status, created_at);
+
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id           TEXT PRIMARY KEY,
   created_at   TEXT NOT NULL,

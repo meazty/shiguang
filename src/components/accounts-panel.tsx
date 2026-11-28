@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash } from "@/components/ui/icons";
+import { Check, Plus, Trash, X } from "@/components/ui/icons";
 
 type Account = {
   id: string;
   username: string;
   displayName: string;
   role: "owner" | "member";
+};
+
+type Registration = {
+  id: string;
+  username: string;
+  displayName: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
 };
 
 export function AccountsPanel() {
@@ -17,6 +25,36 @@ export function AccountsPanel() {
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [requests, setRequests] = useState<Registration[]>([]);
+  const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+
+  async function loadRequests() {
+    const response = await fetch("/api/accounts/requests");
+    if (response.ok) {
+      const data = (await response.json()) as { requests?: Registration[] };
+      setRequests(data.requests ?? []);
+    }
+  }
+
+  async function review(id: string, action: "approve" | "reject") {
+    setReviewBusy(id);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/accounts/requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "处理失败");
+      setMessage(action === "approve" ? "已通过并创建账号" : "已拒绝申请");
+      await Promise.all([load(), loadRequests()]);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setReviewBusy(null);
+    }
+  }
 
   async function load() {
     const response = await fetch("/api/accounts");
@@ -28,6 +66,7 @@ export function AccountsPanel() {
 
   useEffect(() => {
     void load();
+    void loadRequests();
   }, []);
 
   async function create() {
@@ -62,6 +101,49 @@ export function AccountsPanel() {
 
   return (
     <div className="pt-4">
+      {requests.length > 0 && (
+        <div className="mb-4 rounded-[var(--lm-radius-control)] border border-line bg-surface/50 p-2.5">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+            待审核注册 · {requests.length}
+          </p>
+          <div className="space-y-1.5">
+            {requests.map((request) => (
+              <div
+                key={request.id}
+                className="flex items-center gap-2 rounded border border-line bg-bg px-2.5 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12.5px] text-ink">
+                    {request.displayName || request.username}
+                  </p>
+                  <p className="truncate text-[10.5px] text-faint">
+                    @{request.username} ·{" "}
+                    {new Date(request.createdAt).toLocaleString("zh-CN")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={reviewBusy === request.id}
+                  onClick={() => void review(request.id, "reject")}
+                  className="lm-btn-ghost h-7 px-2 text-[11px]"
+                >
+                  <X size={12} />
+                  拒绝
+                </button>
+                <button
+                  type="button"
+                  disabled={reviewBusy === request.id}
+                  onClick={() => void review(request.id, "approve")}
+                  className="lm-btn-accent h-7 gap-1 rounded px-2.5 text-[11px] font-medium"
+                >
+                  <Check size={12} />
+                  通过
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="space-y-1">
         {accounts.map((account) => (
           <div
