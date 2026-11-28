@@ -100,11 +100,12 @@ export async function POST(request: Request) {
     const personal = await accountForKeyAsync(body.key);
     if (personal) {
       accountId = personal.id;
-    } else if (await verifyKeyAsync(body.key)) {
-      accountId = (await ensureOwnerAccountAsync()).id;
     } else {
       await recordAuthFailureAsync(ip);
-      return NextResponse.json({ error: "访问密钥不正确" }, { status: 401 });
+      return NextResponse.json(
+        { error: "访问密钥不正确，或该账号未生成个人密钥" },
+        { status: 401 },
+      );
     }
   }
   await clearAuthFailuresAsync(ip);

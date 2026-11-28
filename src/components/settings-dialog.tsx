@@ -503,7 +503,7 @@ export function SettingsDialog({
                 <AccountSecurity />
               </Section>
               <Section title="登录设备">
-                <AccountSettings admin={role === "owner"} />
+                <AccountSettings />
               </Section>
               {role === "owner" && (
                 <Section title="登录账号">
