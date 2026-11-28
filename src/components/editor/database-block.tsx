@@ -473,24 +473,55 @@ export function DatabaseView({
 
   return (
     <div className="lm-database my-2 overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-        <input
-          defaultValue={data.title}
-          readOnly={!editable}
-          onBlur={(event) => void renameDatabase(event.target.value)}
-          className="min-w-0 flex-1 border-none bg-transparent text-[14px] font-semibold text-ink outline-none"
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="border-b border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1.5 pt-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <input
+              defaultValue={data.title}
+              readOnly={!editable}
+              onBlur={(event) => void renameDatabase(event.target.value)}
+              className="min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold tracking-[-0.01em] text-ink outline-none"
+            />
+            <span className="shrink-0 rounded-full bg-surface px-1.5 py-0.5 text-[10.5px] tabular-nums text-faint">
+              {data.rows.length} 条
+            </span>
+          </div>
+          {editable && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdding((value) => !value);
+                  setNewName("");
+                }}
+                className="lm-btn-ghost h-7 gap-1 px-2 text-[11.5px]"
+              >
+                <Plus size={12} />
+                属性
+              </button>
+              <button
+                type="button"
+                onClick={() => void addRow()}
+                className="lm-btn-accent h-7 gap-1 px-2.5 text-[11.5px]"
+              >
+                <Plus size={12} />
+                新行
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-line/60 px-3 py-1.5">
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="筛选…"
-            className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-2 text-[11.5px]"
+            placeholder="搜索记录…"
+            className="lm-field h-7 w-36 rounded-[var(--lm-radius-control)] px-2 text-[11.5px]"
           />
           <select
             value={sortProp}
             onChange={(event) => setSortProp(event.target.value)}
-            className="lm-field h-7 max-w-[120px] rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px]"
+            className="lm-field h-7 max-w-[130px] rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px]"
           >
             <option value="">排序</option>
             {data.properties.map((property) => (
@@ -529,29 +560,6 @@ export function DatabaseView({
             </button>
           )}
         </div>
-        {editable && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setAdding((value) => !value);
-                setNewName("");
-              }}
-              className="lm-btn-ghost h-7 gap-1 px-2 text-[11.5px]"
-            >
-              <Plus size={12} />
-              属性
-            </button>
-            <button
-              type="button"
-              onClick={() => void addRow()}
-              className="lm-btn-accent h-7 gap-1 px-2 text-[11.5px]"
-            >
-              <Plus size={12} />
-              新行
-            </button>
-          </div>
-        )}
       </div>
 
       {filterOpen && editable && (

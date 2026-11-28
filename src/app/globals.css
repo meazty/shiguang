@@ -3661,7 +3661,7 @@ html[data-whiteboard-max] body {
 .lm-database tbody tr:hover td {
   background: color-mix(in srgb, var(--lm-bg-hover) 55%, transparent);
 }
-.lm-database .lm-field {
+.lm-database tbody .lm-field {
   border-color: transparent !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -3670,12 +3670,12 @@ html[data-whiteboard-max] body {
     background 120ms ease,
     box-shadow 120ms ease;
 }
-.lm-database .lm-field:hover {
+.lm-database tbody .lm-field:hover {
   border-color: var(--lm-border-strong) !important;
   background: var(--lm-bg) !important;
 }
-.lm-database .lm-field:focus,
-.lm-database .lm-field:focus-within {
+.lm-database tbody .lm-field:focus,
+.lm-database tbody .lm-field:focus-within {
   border-color: var(--lm-accent) !important;
   background: var(--lm-bg) !important;
   box-shadow: 0 0 0 3px var(--lm-accent-soft) !important;
