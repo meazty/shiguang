@@ -3596,3 +3596,12 @@ html[data-whiteboard-max] .app-root {
 html[data-whiteboard-max] body {
   overflow: hidden;
 }
+/* Remove Excalidraw's help and social links from the embedded board menu. */
+.lm-whiteboard .dropdown-menu:has(.dropdown-menu-group)
+  .dropdown-menu-container
+  > button.dropdown-menu-item:nth-of-type(3) {
+  display: none !important;
+}
+.lm-whiteboard .dropdown-menu .dropdown-menu-group {
+  display: none !important;
+}

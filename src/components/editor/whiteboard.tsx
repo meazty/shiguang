@@ -11,29 +11,6 @@ const Excalidraw: any = dynamic(
   { ssr: false, loading: () => <BoardSkeleton /> },
 );
 
-function WhiteboardMenu() {
-  const [Menu, setMenu] = useState<any>(null);
-  useEffect(() => {
-    let active = true;
-    import("@excalidraw/excalidraw").then((mod) => {
-      if (active) setMenu(mod.MainMenu);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-  if (!Menu) return null;
-  const Items = Menu.DefaultItems;
-  return (
-    <Menu>
-      <Items.Export />
-      <Items.SearchMenu />
-      <Items.ClearCanvas />
-      <Items.ChangeCanvasBackground />
-    </Menu>
-  );
-}
-
 function BoardSkeleton() {
   return (
     <div className="flex h-full items-center justify-center bg-surface/40 text-[12px] text-faint">
@@ -267,9 +244,7 @@ export function WhiteboardView({
               saveToActiveFile: false,
             },
           }}
-        >
-          <WhiteboardMenu />
-        </Excalidraw>
+        />
       </div>
       {editor.isEditable !== false && !maximized && (
         <div

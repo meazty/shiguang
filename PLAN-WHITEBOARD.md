@@ -48,3 +48,8 @@
 - 2026-11-28：仅用 fixed + z-index 最大化时浏览器截图仍保留顶栏/右侧空白，改为 `requestFullscreen()`。
 - `fullscreenchange` 同步状态，Esc 或「还原」退出。
 - 实测 `document.fullscreenElement` 存在，画板 1440×900，完全铺满视口。
+## 插入崩溃修复
+
+- 自定义 Excalidraw MainMenu 触发 React #311，已改回默认菜单。
+- 通过 CSS 隐藏「帮助」与社交链接组，保留导出/查找/重置/背景。
+- 插入画板实测通过，菜单项隐藏通过。

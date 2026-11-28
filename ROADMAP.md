@@ -2904,3 +2904,11 @@
 - 改为客户端动态 import 并把 `MainMenu` 存入状态，未加载时返回 null。
 - 首页恢复 200，安全回归 30 项全 PASS。
 - 最大化使用 fixed 覆盖 + 隐藏 `.app-root`，画板 1440×900，顶部无空白。
+## 第二百六十三阶段：修复插入画板崩溃
+
+### [x] 393. 移除自定义 MainMenu
+
+- 根因：自定义 `MainMenu` 挂在 Excalidraw 内触发 React error #311，点击插入画板即崩溃。
+- 回退为默认菜单，改用 CSS 隐藏「帮助」与 `.dropdown-menu-group` 社交链接组。
+- 实测：插入画板后 `.excalidraw` 存在、无错误；菜单帮助/links/GitHub 均隐藏，导出图片保留。
+- 安全回归 30 项 PASS。

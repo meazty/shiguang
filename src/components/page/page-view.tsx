@@ -520,6 +520,10 @@ export function PageView({ data }: { data: PageViewData }) {
   }, [data.doc]);
 
   useEffect(() => {
+    void import("@excalidraw/excalidraw").catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     let attempts = 0;
     const timer = window.setInterval(() => {
       attempts += 1;
