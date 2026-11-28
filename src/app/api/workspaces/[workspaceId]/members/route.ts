@@ -3,6 +3,7 @@ import { addMemberAsync, listMembersAsync } from "@/lib/members";
 import { logAudit } from "@/lib/audit";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { roleForWorkspaceAsync } from "@/lib/permissions";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ workspaceId: string }> };
@@ -27,19 +28,34 @@ export async function POST(request: Request, { params }: Params) {
   const deniedResponse = await denied(request, workspaceId);
   if (deniedResponse) return deniedResponse;
   const body = (await request.json().catch(() => ({}))) as {
-    name?: string;
-    email?: string;
+    username?: string;
     role?: "viewer" | "commenter" | "editor" | "manager";
-    accountId?: string | null;
   };
-  if (!body.name?.trim()) {
-    return NextResponse.json({ error: "缺少成员名称" }, { status: 400 });
+  const username = body.username?.trim();
+  if (!username) {
+    return NextResponse.json({ error: "请输入账号用户名" }, { status: 400 });
+  }
+  const account = await getAsyncDbAdapter().get<{
+    id: string;
+    username: string;
+    display_name?: string | null;
+    disabled_at?: string | null;
+  }>(
+    "SELECT id, username, display_name, disabled_at FROM accounts WHERE lower(username) = lower(?)",
+    [username],
+  );
+  if (!account || account.disabled_at) {
+    return NextResponse.json({ error: "账号不存在或已禁用" }, { status: 404 });
+  }
+  const existing = await listMembersAsync(workspaceId);
+  if (existing.some((item) => item.accountId === account.id)) {
+    return NextResponse.json({ error: "该账号已在空间中" }, { status: 409 });
   }
   const member = await addMemberAsync(workspaceId, {
-    name: body.name,
-    email: body.email,
+    name: account.display_name?.trim() || account.username,
+    email: "",
     role: body.role,
-    accountId: body.accountId ?? null,
+    accountId: account.id,
   });
   logAudit({ action: "member.add", target: member.id, detail: member.name });
   return NextResponse.json({ member }, { status: 201 });

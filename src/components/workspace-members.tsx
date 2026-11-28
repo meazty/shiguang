@@ -7,11 +7,9 @@ type Role = "viewer" | "commenter" | "editor" | "manager";
 type Member = {
   id: string;
   name: string;
-  email: string;
   role: Role;
   accountId: string | null;
 };
-type Account = { id: string; username: string; displayName: string };
 
 const ROLES: Array<{ value: Role; label: string }> = [
   { value: "viewer", label: "查看" },
@@ -22,19 +20,16 @@ const ROLES: Array<{ value: Role; label: string }> = [
 
 export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const [members, setMembers] = useState<Member[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [role, setRole] = useState<Role>("viewer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
     const response = await fetch(`/api/workspaces/${workspaceId}/members`);
-    if (response.ok) {
-      const data = (await response.json()) as { members?: Member[] };
-      setMembers(data.members ?? []);
-    }
+    if (!response.ok) return;
+    const data = (await response.json()) as { members?: Member[] };
+    setMembers((data.members ?? []).filter((member) => member.accountId));
   }
 
   useEffect(() => {
@@ -43,19 +38,18 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId]);
 
   async function add() {
-    if (!name.trim() || busy) return;
+    if (!username.trim() || busy) return;
     setBusy(true);
     setError(null);
     try {
       const response = await fetch(`/api/workspaces/${workspaceId}/members`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, role }),
+        body: JSON.stringify({ username, role }),
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "添加失败");
-      setName("");
-      setEmail("");
+      setUsername("");
       await load();
     } catch (cause) {
       setError((cause as Error).message);
@@ -86,7 +80,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
     <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
       <p className="text-[13.5px] font-medium text-ink">成员与角色</p>
       <p className="mt-1 text-[12px] leading-relaxed text-faint">
-        角色用于协作约定与后续权限校验；当前本机账号始终拥有管理权限。
+        输入已注册的账号用户名，把工作空间共享给该账号。
       </p>
 
       {members.length > 0 && (
@@ -99,37 +93,15 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] text-muted">
                 {member.name.slice(0, 1)}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12.5px] text-ink">{member.name}</p>
-                {member.email && (
-                  <p className="truncate text-[10.5px] text-faint">
-                    {member.email}
-                  </p>
-                )}
-              </div>
-              <select
-                value={member.accountId ?? ""}
-                onChange={(event) =>
-                  void patch(member, {
-                    accountId: event.target.value || null,
-                  } as Partial<Member>)
-                }
-                className="h-7 max-w-[110px] rounded-[var(--lm-radius-control)] border border-line bg-canvas px-1.5 text-[11.5px] text-muted outline-none"
-                aria-label="绑定账号"
-              >
-                <option value="">未绑定</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.displayName || account.username}
-                  </option>
-                ))}
-              </select>
+              <p className="min-w-0 flex-1 truncate text-[12.5px] text-ink">
+                {member.name}
+              </p>
               <select
                 value={member.role}
                 onChange={(event) =>
                   void patch(member, { role: event.target.value as Role })
                 }
-                className="h-7 rounded-[var(--lm-radius-control)] border border-line bg-canvas px-1.5 text-[11.5px] text-muted outline-none"
+                className="h-7 rounded-[var(--lm-radius-control)] border border-line bg-surface px-1.5 text-[11px] text-muted"
               >
                 {ROLES.map((item) => (
                   <option key={item.value} value={item.value}>
@@ -140,7 +112,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               <button
                 type="button"
                 onClick={() => void remove(member)}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-faint transition-colors hover:bg-danger/10 hover:text-danger"
+                className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
                 aria-label="移除成员"
               >
                 <Trash size={14} />
@@ -152,21 +124,15 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="成员名称"
-          className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
-        />
-        <input
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="邮箱（可选）"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          placeholder="账号用户名"
           className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
         />
         <select
           value={role}
           onChange={(event) => setRole(event.target.value as Role)}
-          className="lm-btn-secondary shrink-0 bg-canvas outline-none"
+          className="h-8 rounded-[var(--lm-radius-control)] border border-line bg-surface px-2 text-[12px] text-muted"
         >
           {ROLES.map((item) => (
             <option key={item.value} value={item.value}>
@@ -177,10 +143,10 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
         <button
           type="button"
           onClick={() => void add()}
-          disabled={busy || !name.trim()}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-[var(--lm-radius-control)] lm-btn-accent px-2.5 text-[12px] transition-opacity hover:opacity-90 disabled:opacity-40"
+          disabled={busy || !username.trim()}
+          className="lm-btn-accent h-8 shrink-0 gap-1 px-3 text-[12px] font-medium"
         >
-          <Plus size={14} />
+          <Plus size={13} />
           添加
         </button>
       </div>
