@@ -565,7 +565,10 @@ export function DatabaseView({
       {filterOpen && editable && (
         <div className="space-y-2 border-b border-line bg-surface/40 px-3 py-2">
           {filters.map((filter, index) => (
-            <div key={index} className="flex flex-wrap items-center gap-2">
+            <div
+              key={index}
+              className="flex max-w-[520px] flex-wrap items-center gap-2"
+            >
               <select
                 value={filter.propertyId}
                 onChange={(event) => {
@@ -573,7 +576,7 @@ export function DatabaseView({
                   next[index] = { ...filter, propertyId: event.target.value };
                   setFilters(next);
                 }}
-                className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+                className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
               >
                 <option value="">属性</option>
                 {data.properties.map((property) => (
@@ -590,7 +593,7 @@ export function DatabaseView({
                   setFilters(next);
                 }}
                 placeholder="包含…"
-                className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+                className="lm-field h-7 w-48 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
               />
               <button
                 type="button"
@@ -654,12 +657,12 @@ export function DatabaseView({
               if (event.key === "Enter") void addProperty();
             }}
             placeholder="属性名称"
-            className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+            className="lm-field h-7 w-48 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
           />
           <select
             value={newType}
             onChange={(event) => setNewType(event.target.value as PropertyType)}
-            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+            className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
           >
             {Object.entries(TYPE_LABELS)
               .filter(([value]) => value !== "title")
@@ -692,14 +695,14 @@ export function DatabaseView({
           <input
             value={editingName}
             onChange={(event) => setEditingName(event.target.value)}
-            className="lm-field h-7 min-w-[140px] flex-1 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
+            className="lm-field h-7 w-48 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
           />
           <select
             value={editingType}
             onChange={(event) =>
               setEditingType(event.target.value as PropertyType)
             }
-            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
+            className="lm-field h-7 w-28 rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
             disabled={editingProp.type === "title"}
           >
             {Object.entries(TYPE_LABELS)
