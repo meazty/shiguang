@@ -46,19 +46,22 @@ async function listAttachments(): Promise<{
 
   const dir = getUploadsDir();
   const names = await fs.readdir(dir);
-  const items = await Promise.all(
-    names.map(async (name) => {
-      const stat = await fs.stat(path.join(dir, name));
-      return {
-        key: name,
-        name,
-        url: `/api/files/${encodeURIComponent(name)}`,
-        size: stat.size,
-        updatedAt: stat.mtime.toISOString(),
-        kind: kind(name),
-      };
-    }),
-  );
+  const items = (
+    await Promise.all(
+      names.map(async (name) => {
+        const stat = await fs.stat(path.join(dir, name));
+        if (!stat.isFile()) return null;
+        return {
+          key: name,
+          name,
+          url: `/api/files/${encodeURIComponent(name)}`,
+          size: stat.size,
+          updatedAt: stat.mtime.toISOString(),
+          kind: kind(name),
+        };
+      }),
+    )
+  ).filter((item): item is Orphan => item !== null);
   return { source: "local", items };
 }
 
