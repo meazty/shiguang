@@ -3605,3 +3605,18 @@ html[data-whiteboard-max] body {
 .lm-whiteboard .dropdown-menu .dropdown-menu-group {
   display: none !important;
 }
+/* The docked library trigger should match the compact icon buttons. */
+.lm-whiteboard .default-sidebar-trigger {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.lm-whiteboard .default-sidebar-trigger .sidebar-trigger__label {
+  display: none !important;
+}
+.lm-whiteboard .default-sidebar-trigger.active {
+  background: var(--lm-accent-soft) !important;
+  color: var(--lm-accent) !important;
+}

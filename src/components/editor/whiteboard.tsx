@@ -63,6 +63,7 @@ export function WhiteboardView({
   const latest = useRef<Scene>(initialScene.current);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
 
@@ -104,11 +105,13 @@ export function WhiteboardView({
   const persist = useCallback(
     (next: Scene) => {
       latest.current = next;
+      setSaving(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         editor.updateBlock(block, {
           props: { scene: JSON.stringify(next) },
         });
+        window.setTimeout(() => setSaving(false), 350);
       }, 700);
     },
     [block, editor],
@@ -174,6 +177,31 @@ export function WhiteboardView({
     }
   }
 
+  async function exportSvg() {
+    setExporting(true);
+    try {
+      const { exportToSvg } = await import("@excalidraw/excalidraw");
+      const svg = await exportToSvg({
+        elements: latest.current.elements ?? [],
+        appState: {
+          ...(latest.current.appState ?? {}),
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        },
+        files: latest.current.files ?? {},
+      } as never);
+      const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `whiteboard-${new Date().toISOString().slice(0, 10)}.svg`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const element = (
     <div
       ref={wrapRef}
@@ -189,7 +217,14 @@ export function WhiteboardView({
       }
     >
       <div className="relative z-10 flex items-center justify-between gap-3 border-b border-line bg-bg px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
-        <span>画板</span>
+        <span>
+          画板
+          {editor.isEditable !== false && (
+            <span className="ml-2 normal-case tracking-normal text-[10px] text-faint">
+              {saving ? "保存中…" : "已保存"}
+            </span>
+          )}
+        </span>
         <div className="flex items-center gap-2 normal-case tracking-normal">
           <span className="text-[10px] text-faint">
             {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
@@ -210,6 +245,14 @@ export function WhiteboardView({
           >
             <Download size={12} />
             {exporting ? "导出中…" : "导出 PNG"}
+          </button>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={() => void exportSvg()}
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+          >
+            导出 SVG
           </button>
         </div>
       </div>
