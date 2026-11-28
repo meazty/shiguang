@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Fullscreen } from "@/components/ui/icons";
+import { Copy, Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
 
 const Excalidraw: any = dynamic(
@@ -83,6 +83,7 @@ export function WhiteboardView({
   blockRef.current = block;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
 
@@ -202,6 +203,32 @@ export function WhiteboardView({
     }
   }
 
+  async function copyPng() {
+    setExporting(true);
+    try {
+      const { exportToBlob } = await import("@excalidraw/excalidraw");
+      const blob = await exportToBlob({
+        elements: latest.current.elements ?? [],
+        appState: {
+          ...(latest.current.appState ?? {}),
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        },
+        files: latest.current.files ?? {},
+        mimeType: "image/png",
+      } as never);
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard may be unavailable */
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function fitContent() {
     const elements = latest.current.elements ?? [];
     if (elements.length === 0) return;
@@ -281,6 +308,16 @@ export function WhiteboardView({
           >
             <Fullscreen size={12} />
             {maximized ? "还原" : "最大化"}
+          </button>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={() => void copyPng()}
+            className="lm-btn-ghost h-6 w-6 justify-center p-0"
+            title={copied ? "已复制" : "复制图片"}
+            aria-label="复制图片"
+          >
+            <Copy size={12} />
           </button>
           <button
             type="button"
