@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { accountForRequestAsync, verifyAccountAsync } from "@/lib/accounts";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
+import { countRecoveryCodesAsync, createRecoveryCodesAsync } from "@/lib/recovery-codes";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     enabled: Boolean(row?.totp_secret && row?.totp_enabled_at),
     pending: Boolean(row?.totp_secret && !row?.totp_enabled_at),
+    recoveryCodes: await countRecoveryCodesAsync(account.id),
   });
 }
 
@@ -69,7 +71,8 @@ export async function PUT(request: Request) {
     new Date().toISOString(),
     account.id,
   ]);
-  return NextResponse.json({ ok: true });
+  const recoveryCodes = await createRecoveryCodesAsync(account.id);
+  return NextResponse.json({ ok: true, recoveryCodes });
 }
 
 export async function DELETE(request: Request) {
@@ -84,9 +87,13 @@ export async function DELETE(request: Request) {
   ) {
     return NextResponse.json({ error: "密码不正确" }, { status: 400 });
   }
-  await getAsyncDbAdapter().run(
+  const db = getAsyncDbAdapter();
+  await db.run(
     "UPDATE accounts SET totp_secret = NULL, totp_enabled_at = NULL WHERE id = ?",
     [account.id],
   );
+  await db.run("DELETE FROM account_recovery_codes WHERE account_id = ?", [
+    account.id,
+  ]);
   return NextResponse.json({ ok: true });
 }

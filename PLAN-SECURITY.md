@@ -127,3 +127,9 @@ PUT /api/auth 不再能写实例密钥
 - instrumentation 启动时在 PostgreSQL 运行时自动执行。
 - 管理接口 GET/POST /api/database/migrate。
 - 当前环境为 SQLite，接口按设计返回 400；未在真实 PostgreSQL 上跑过。
+## TOTP 恢复码
+
+- 2026-11-28：启用 TOTP 时生成 8 个一次性恢复码，SHA-256 加盐保存，明文只显示一次。
+- 登录时可输入 6 位验证码或恢复码；恢复码使用后立即失效。
+- TOTP 关闭时清除全部恢复码。
+- 实测：恢复码 8 个、恢复码登录 200、复用 401。

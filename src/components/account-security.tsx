@@ -20,6 +20,8 @@ export function AccountSecurity() {
   const [totpPassword, setTotpPassword] = useState("");
   const [totpBusy, setTotpBusy] = useState(false);
   const [totpError, setTotpError] = useState<string | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [recoveryRemaining, setRecoveryRemaining] = useState(0);
 
   useEffect(() => {
     fetch("/api/account/access-key")
@@ -30,9 +32,10 @@ export function AccountSecurity() {
       .catch(() => undefined);
     fetch("/api/account/totp")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { enabled?: boolean } | null) =>
-        setTotpEnabled(Boolean(data?.enabled)),
-      )
+      .then((data: { enabled?: boolean; recoveryCodes?: number } | null) => {
+        setTotpEnabled(Boolean(data?.enabled));
+        setRecoveryRemaining(data?.recoveryCodes ?? 0);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -196,6 +199,33 @@ export function AccountSecurity() {
         {totpEnabled ? (
           <>
             <p className="text-[11.5px] text-accent">已开启，登录时需要输入验证码。</p>
+            {recoveryCodes.length > 0 ? (
+              <div className="rounded border border-line p-2">
+                <p className="text-[10.5px] text-faint">
+                  恢复码只显示一次，请立即保存。
+                </p>
+                <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-[10.5px] text-ink">
+                  {recoveryCodes.map((item) => (
+                    <span key={item}>{item}</span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(recoveryCodes.join("\n"));
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1500);
+                  }}
+                  className="lm-btn-secondary mt-2 h-7 px-2 text-[10.5px]"
+                >
+                  {copied ? "已复制" : "复制全部"}
+                </button>
+              </div>
+            ) : (
+              <p className="text-[10.5px] text-faint">
+                剩余恢复码 {recoveryRemaining} 个
+              </p>
+            )}
             <div className="flex items-center gap-2">
               <input
                 type="password"
@@ -260,11 +290,16 @@ export function AccountSecurity() {
                       headers: { "content-type": "application/json" },
                       body: JSON.stringify({ code: totpCode }),
                     });
-                    const data = (await response.json()) as { error?: string };
+                    const data = (await response.json()) as {
+                      error?: string;
+                      recoveryCodes?: string[];
+                    };
                     if (!response.ok) throw new Error(data.error ?? "验证失败");
                     setTotpEnabled(true);
                     setTotpSetup(null);
                     setTotpCode("");
+                    setRecoveryCodes(data.recoveryCodes ?? []);
+                    setRecoveryRemaining(data.recoveryCodes?.length ?? 0);
                   } catch (cause) {
                     setTotpError((cause as Error).message);
                   } finally {

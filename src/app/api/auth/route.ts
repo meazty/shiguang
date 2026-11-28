@@ -34,6 +34,7 @@ import { accountForKeyAsync } from "@/lib/account-keys";
 import { recordAuthEventAsync } from "@/lib/auth-events";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { verifyTotp } from "@/lib/totp";
+import { consumeRecoveryCodeAsync } from "@/lib/recovery-codes";
 import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
@@ -129,11 +130,14 @@ export async function POST(request: Request) {
       if (!body.code) {
         return NextResponse.json({ totpRequired: true }, { status: 401 });
       }
-      if (!verifyTotp(totp.totp_secret, body.code)) {
+      if (
+        !verifyTotp(totp.totp_secret, body.code) &&
+        !(await consumeRecoveryCodeAsync(account.id, body.code))
+      ) {
         await recordAuthFailureAsync(ip);
         await recordAccountFailureAsync(body.username);
         return NextResponse.json(
-          { error: "两步验证码不正确" },
+          { error: "两步验证码或恢复码不正确" },
           { status: 401 },
         );
       }

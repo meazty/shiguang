@@ -178,7 +178,7 @@ function LoginForm() {
                 inputMode="numeric"
                 value={totpCode}
                 onChange={(event) => setTotpCode(event.target.value)}
-                placeholder="两步验证码（6 位）"
+                placeholder="验证码或恢复码"
                 className="lm-field mt-2 h-10 w-full rounded-md px-3 text-center font-mono text-[15px] tracking-[0.3em] outline-none"
               />
             )}

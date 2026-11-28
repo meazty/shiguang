@@ -246,6 +246,15 @@ CREATE TABLE IF NOT EXISTS accounts (
   totp_enabled_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS account_recovery_codes (
+  id          TEXT PRIMARY KEY,
+  account_id  TEXT NOT NULL,
+  code_hash   TEXT NOT NULL,
+  salt        TEXT NOT NULL,
+  used_at     TEXT,
+  created_at  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS auth_account_attempts (
   id          TEXT PRIMARY KEY,
   username    TEXT NOT NULL,

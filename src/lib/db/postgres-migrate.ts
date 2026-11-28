@@ -37,6 +37,19 @@ const MIGRATIONS: Array<{ version: string; sql: string }> = [
     `,
   },
   {
+    version: "2026-11-28-recovery-codes",
+    sql: `
+      CREATE TABLE IF NOT EXISTS account_recovery_codes (
+        id text PRIMARY KEY,
+        account_id text NOT NULL,
+        code_hash text NOT NULL,
+        salt text NOT NULL,
+        used_at timestamptz,
+        created_at timestamptz NOT NULL
+      );
+    `,
+  },
+  {
     version: "2026-11-28-account-requests",
     sql: `
       CREATE TABLE IF NOT EXISTS account_requests (

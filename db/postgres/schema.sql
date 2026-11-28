@@ -27,6 +27,15 @@ CREATE TABLE accounts (
   totp_enabled_at timestamptz
 );
 
+CREATE TABLE account_recovery_codes (
+  id          text PRIMARY KEY,
+  account_id  text NOT NULL,
+  code_hash   text NOT NULL,
+  salt        text NOT NULL,
+  used_at     timestamptz,
+  created_at  timestamptz NOT NULL
+);
+
 CREATE TABLE auth_account_attempts (
   id          text PRIMARY KEY,
   username    text NOT NULL,
