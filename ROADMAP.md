@@ -2731,3 +2731,24 @@
 - `/api/export/selected` 之前无认证、使用全库 `listPages()`，可导出任意账号页面。
 - 改为账号会话 + `visiblePagesAsync`，文档读取改 `asyncGetDoc`。
 - 未登录 401；成员导出管理员页面 404。
+## 第二百四十五阶段：安全补全计划 P0
+
+### [x] 371. 管理员重置成员密码与强制下线
+
+- `POST /api/accounts/[id]/reset-password`：仅 owner，重置后撤销该账号全部会话。
+- `DELETE /api/accounts/[id]/sessions`：仅 owner，强制下线成员。
+- 账号列表新增「重置密码」「下线」。
+- 实测：重置 200、旧密码 401、新密码 200、旧会话 authenticated=false、强制下线 200。
+
+### [x] 372. 登录审计
+
+- 新增 auth_events 表，记录成功/失败、密码/密钥、IP、User-Agent。
+- 仅保留最近 500 条；管理员接口 `/api/accounts/events`。
+- 账号列表显示最近 6 条登录记录。
+- 实测事件 4 条，成员访问 401。
+
+### [x] 373. 定时清理与移除实例密钥
+
+- `src/instrumentation.ts` 启动每小时清理：到期注销账号、30 天回收站。
+- 启动日志 `[cleanup] scheduler started`。
+- `PUT /api/auth` 返回 410，实例密钥写入入口彻底移除。
