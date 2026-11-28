@@ -3540,3 +3540,6 @@ html[data-accent-material="glass"] .lm-btn-accent {
 @media (prefers-reduced-motion: reduce) {
   .login-orb { animation: none; }
 }
+html[data-deletion-banner] .app-root {
+  padding-top: 36px;
+}

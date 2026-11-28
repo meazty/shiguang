@@ -18,6 +18,7 @@ import { AppBackground } from "@/components/app-background";
 import { SidebarVisibilityContext } from "@/components/sidebar-visibility";
 import { SidebarToggleButton } from "@/components/sidebar-toggle-button";
 import { AutoSync } from "@/components/auto-sync";
+import { DeletionBanner } from "@/components/deletion-banner";
 import { LocalPageEditor } from "@/components/local-page-editor";
 import { flushLocalPages, restoreLocalPage } from "@/lib/local-pages";
 import { syncOfflineIndex } from "@/lib/offline-search";
@@ -207,6 +208,7 @@ export function AppShell({
       <SidebarVisibilityContext.Provider
         value={{ hidden: sidebarHidden, toggle: toggleSidebar }}
       >
+      <DeletionBanner />
       <div className="app-root relative flex h-dvh overflow-hidden bg-canvas">
       <AppBackground />
       <div
