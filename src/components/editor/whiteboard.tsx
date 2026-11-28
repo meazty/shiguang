@@ -27,19 +27,21 @@ type Scene = {
   elements?: unknown[];
   appState?: Record<string, unknown>;
   files?: Record<string, unknown>;
+  assets?: Record<string, string>;
 };
 
 function parseScene(value: string): Scene {
-  if (!value.trim()) return { elements: [], appState: {}, files: {} };
+  if (!value.trim()) return { elements: [], appState: {}, files: {}, assets: {} };
   try {
     const parsed = JSON.parse(value) as Scene;
     return {
       elements: Array.isArray(parsed.elements) ? parsed.elements : [],
       appState: parsed.appState ?? {},
       files: parsed.files ?? {},
+      assets: parsed.assets ?? {},
     };
   } catch {
-    return { elements: [], appState: {}, files: {} };
+    return { elements: [], appState: {}, files: {}, assets: {} };
   }
 }
 
@@ -69,6 +71,26 @@ function sceneSignature(scene: Scene): string {
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function sceneForSave(
+  scene: Scene,
+  assets: Record<string, string>,
+): Scene {
+  const files: Record<string, unknown> = {};
+  for (const [id, file] of Object.entries(scene.files ?? {})) {
+    if (!assets[id]) files[id] = file;
+  }
+  return { ...scene, files, assets };
+}
+
 export function WhiteboardView({
   block,
   editor,
@@ -94,6 +116,13 @@ export function WhiteboardView({
   const [template, setTemplate] = useState("");
   const latest = useRef<Scene>(initialScene.current);
   const lastContent = useRef(sceneSignature(initialScene.current));
+  const assetsRef = useRef<Record<string, string>>(
+    initialScene.current.assets ?? {},
+  );
+  const uploading = useRef(new Set<string>());
+  const [ready, setReady] = useState(
+    Object.keys(initialScene.current.assets ?? {}).length === 0,
+  );
   const blockRef = useRef(block);
   blockRef.current = block;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,6 +130,44 @@ export function WhiteboardView({
   const [copied, setCopied] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    const assets = initialScene.current.assets ?? {};
+    if (Object.keys(assets).length === 0) {
+      setReady(true);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const files = { ...(initialScene.current.files ?? {}) };
+      await Promise.all(
+        Object.entries(assets).map(async ([id, url]) => {
+          if ((files[id] as { dataURL?: string } | undefined)?.dataURL) return;
+          try {
+            const response = await fetch(url);
+            if (!response.ok) return;
+            const blob = await response.blob();
+            files[id] = {
+              id,
+              mimeType: blob.type || "image/png",
+              dataURL: await blobToDataUrl(blob),
+              created: Date.now(),
+            };
+          } catch {
+            /* keep the board usable without this image */
+          }
+        }),
+      );
+      if (cancelled) return;
+      const hydrated = { ...initialScene.current, files };
+      initialScene.current = hydrated;
+      latest.current = { ...latest.current, files };
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!maximized) return;
@@ -137,7 +204,11 @@ export function WhiteboardView({
       clearTimeout(timer.current);
       try {
         editor.updateBlock(blockRef.current, {
-          props: { scene: JSON.stringify(latest.current) },
+          props: {
+            scene: JSON.stringify(
+              sceneForSave(latest.current, assetsRef.current),
+            ),
+          },
         });
       } catch {
         /* editor may already be unmounted */
@@ -151,7 +222,9 @@ export function WhiteboardView({
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         editor.updateBlock(block, {
-          props: { scene: JSON.stringify(next) },
+          props: {
+            scene: JSON.stringify(sceneForSave(next, assetsRef.current)),
+          },
         });
       }, 700);
     },
@@ -216,6 +289,41 @@ export function WhiteboardView({
     } finally {
       setExporting(false);
     }
+  }
+
+  async function ensureUploads(files: Record<string, unknown>) {
+    const pending = Object.entries(files).filter(([id, file]) => {
+      const dataURL = (file as { dataURL?: string }).dataURL ?? "";
+      return (
+        dataURL.startsWith("data:") &&
+        !assetsRef.current[id] &&
+        !uploading.current.has(id)
+      );
+    });
+    if (pending.length === 0) return;
+    for (const [id] of pending) uploading.current.add(id);
+    await Promise.all(
+      pending.map(async ([id, file]) => {
+        try {
+          const dataURL = (file as { dataURL?: string }).dataURL ?? "";
+          const blob = await (await fetch(dataURL)).blob();
+          const form = new FormData();
+          form.append("file", new File([blob], `${id}.png`, { type: blob.type }));
+          const response = await fetch("/api/upload", {
+            method: "POST",
+            body: form,
+          });
+          if (!response.ok) return;
+          const data = (await response.json()) as { url?: string };
+          if (data.url) assetsRef.current[id] = data.url;
+        } catch {
+          /* keep base64 when upload fails */
+        } finally {
+          uploading.current.delete(id);
+        }
+      }),
+    );
+    persist(latest.current);
   }
 
   async function insertTemplate(kind: BoardTemplate) {
@@ -417,6 +525,7 @@ export function WhiteboardView({
               files: files as Record<string, unknown>,
             };
             const signature = sceneSignature(next);
+            void ensureUploads(next.files);
             if (signature === lastContent.current) {
               latest.current = next;
               return;

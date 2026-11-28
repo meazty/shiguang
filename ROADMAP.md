@@ -2971,3 +2971,12 @@
 - 使用 Excalidraw `convertToExcalidrawElements` 生成完整元素，写入场景并保存。
 - 已有内容时先确认再替换。
 - 实测流程图模板写入 8 个元素，场景持久化成功；回归 30 项 PASS。
+## 第二百七十阶段：画板图片附件化
+
+### [x] 402. 图片上传并剥离 Base64
+
+- 画板检测到新的 dataURL 图片后上传到 `/api/upload`，记录 fileId → URL 到 scene.assets。
+- 保存时从 scene.files 移除已上传图片的 base64，只保留 URL 映射；未上传成功的图片保留 base64 兜底。
+- 打开画板时按 assets URL 拉取 Blob，经 `excalidrawAPI.addFiles` 恢复图片。
+- 减少页面文档与历史版本体积，并让附件进入现有附件体系。
+- 构建通过、回归 30 项 PASS；浏览器自动化未成功触发文件选择，图片插入需手动验收。
