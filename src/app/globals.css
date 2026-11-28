@@ -3631,3 +3631,12 @@ html[data-whiteboard-max] body {
 .lm-whiteboard .dropdown-menu-container > div:has(+ .dropdown-menu-group) {
   display: none !important;
 }
+/* Excalidraw 0.18.1 does not translate this menu item; use the app wording. */
+.lm-whiteboard [data-testid="search-menu-button"] .dropdown-menu-item__text {
+  font-size: 0 !important;
+}
+.lm-whiteboard [data-testid="search-menu-button"] .dropdown-menu-item__text::after {
+  content: "在画布查找…";
+  font-size: 0.875rem;
+  line-height: 1;
+}

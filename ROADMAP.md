@@ -3010,3 +3010,9 @@
 - 隐藏社交菜单组后，其前后两条 1px 分隔线同时保留，出现双横杠。
 - 通过 `.dropdown-menu-container > div:has(+ .dropdown-menu-group)` 隐藏前一条，只保留画布背景前的一条。
 - 截图验收通过；回归 30 项 PASS。
+## 第二百七十五阶段：画板查找菜单中文化
+
+### [x] 407. Find on canvas 改为「在画布查找…」
+
+- Excalidraw 0.18.1 未翻译该菜单项，通过限定 `[data-testid="search-menu-button"]` 隐藏原文并追加中文文案。
+- 菜单其余项与分隔线保持正常；截图验收通过，回归 30 项 PASS。
