@@ -5,6 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Copy, Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
+import {
+  boardTemplate,
+  type BoardTemplate,
+} from "@/components/editor/whiteboard-templates";
 
 const Excalidraw: any = dynamic(
   () => import("@excalidraw/excalidraw").then((mod) => mod.Excalidraw),
@@ -86,6 +90,8 @@ export function WhiteboardView({
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const wrapRef = useRef<HTMLDivElement>(null);
+  const apiRef = useRef<any>(null);
+  const [template, setTemplate] = useState("");
   const latest = useRef<Scene>(initialScene.current);
   const lastContent = useRef(sceneSignature(initialScene.current));
   const blockRef = useRef(block);
@@ -212,6 +218,28 @@ export function WhiteboardView({
     }
   }
 
+  async function insertTemplate(kind: BoardTemplate) {
+    if (
+      (latest.current.elements ?? []).length > 0 &&
+      !window.confirm("替换当前画板内容？")
+    ) {
+      return;
+    }
+    try {
+      const { convertToExcalidrawElements } = await import(
+        "@excalidraw/excalidraw"
+      );
+      const elements = convertToExcalidrawElements(
+        boardTemplate(kind) as never,
+      );
+      apiRef.current?.updateScene({ elements });
+      latest.current = { ...latest.current, elements };
+      persist(latest.current);
+    } catch {
+      /* ignore template errors */
+    }
+  }
+
   async function copyPng() {
     setExporting(true);
     try {
@@ -303,6 +331,21 @@ export function WhiteboardView({
           <span className="text-[10px] text-faint">
             {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
           </span>
+          <select
+            value={template}
+            onChange={(event) => {
+              const value = event.target.value as BoardTemplate | "";
+              setTemplate("");
+              if (value) void insertTemplate(value);
+            }}
+            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-transparent px-1.5 text-[10.5px] normal-case tracking-normal text-muted"
+            title="插入模板"
+          >
+            <option value="">模板</option>
+            <option value="flow">流程图</option>
+            <option value="mind">思维导图</option>
+            <option value="timeline">时间线</option>
+          </select>
           <button
             type="button"
             onClick={() => void fitContent()}
@@ -364,6 +407,9 @@ export function WhiteboardView({
           viewMode={editor.isEditable === false}
           theme={dark ? "dark" : "light"}
           langCode="zh-CN"
+          excalidrawAPI={(api: any) => {
+            apiRef.current = api;
+          }}
           onChange={(elements: any, appState: any, files: any) => {
             const next = {
               elements,
