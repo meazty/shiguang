@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
 import { csvValuesForRow, downloadCsv, parseCsv } from "@/lib/database-csv";
@@ -81,6 +82,273 @@ function alignmentOf(property: Property): "left" | "center" | "right" {
   return value === "center" || value === "right" ? value : "left";
 }
 
+function MultiSelectInput({
+  choices,
+  value,
+  onCommit,
+}: {
+  choices: string[];
+  value: unknown;
+  onCommit: (value: unknown) => void;
+}) {
+  const selected = Array.isArray(value)
+    ? value.map(String)
+    : String(value ?? "")
+        .split(/[,，]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (
+        !rootRef.current?.contains(event.target as Node) &&
+        !panelRef.current?.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  function toggle() {
+    if (!open) {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (rect) {
+        setPosition({
+          top: rect.bottom + 4,
+          left: Math.min(rect.left, window.innerWidth - 220),
+        });
+      }
+    }
+    setOpen((current) => !current);
+  }
+  return (
+    <div
+      ref={rootRef}
+      className="relative"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        onClick={toggle}
+        className="lm-field flex h-9 w-full min-w-0 items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-left text-[13px]"
+      >
+        {selected.length > 0 ? (
+          <span className="truncate">{selected.join(", ")}</span>
+        ) : (
+          <span className="text-faint">选择…</span>
+        )}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{ position: "fixed", top: position.top, left: position.left }}
+            className="z-[1200] w-52 rounded-[var(--lm-radius-control)] border border-line bg-bg p-1.5 shadow-xl"
+          >
+            {choices.map((choice) => {
+              const checked = selected.includes(choice);
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => {
+                    const next = checked
+                      ? selected.filter((item) => item !== choice)
+                      : [...selected, choice];
+                    onCommit(next);
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-hover"
+                >
+                  <span
+                    className={
+                      checked
+                        ? "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] bg-accent text-[9px] text-white"
+                        : "h-3.5 w-3.5 shrink-0 rounded-[3px] border border-line bg-bg"
+                    }
+                  >
+                    {checked ? "✓" : ""}
+                  </span>
+                  <span className="truncate">{choice}</span>
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+function DateInput({
+  value,
+  align,
+  onCommit,
+}: {
+  value: unknown;
+  align: "left" | "center" | "right";
+  onCommit: (value: unknown) => void;
+}) {
+  const raw = String(value ?? "");
+  const parsed = /^\d{4}-\d{2}-\d{2}/.test(raw)
+    ? new Date(`${raw.slice(0, 10)}T00:00:00`)
+    : null;
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState(() => {
+    const base = parsed ?? new Date();
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (
+        !rootRef.current?.contains(event.target as Node) &&
+        !panelRef.current?.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const firstDay = new Date(year, monthIndex, 1).getDay();
+  const days = new Date(year, monthIndex + 1, 0).getDate();
+  const cells = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: days }, (_, index) => index + 1),
+  ];
+  const today = new Date();
+  const keyOf = (day: number) =>
+    `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return (
+    <div
+      ref={rootRef}
+      className="relative"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          if (!open) {
+            if (parsed) {
+              setMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+            }
+            const rect = rootRef.current?.getBoundingClientRect();
+            if (rect) {
+              setPosition({
+                top: rect.bottom + 4,
+                left: Math.min(rect.left, window.innerWidth - 276),
+              });
+            }
+          }
+          setOpen((current) => !current);
+        }}
+        style={{ textAlign: align }}
+        className="lm-field flex h-9 w-full min-w-0 items-center rounded-[var(--lm-radius-control)] px-1.5 text-[13px]"
+      >
+        {raw ? (
+          raw.slice(0, 10).replace(/-/g, "/")
+        ) : (
+          <span className="text-faint">选择日期</span>
+        )}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{ position: "fixed", top: position.top, left: position.left }}
+            className="z-[1200] w-64 rounded-[var(--lm-radius-card)] border border-line bg-bg p-2.5 shadow-xl"
+          >
+          <div className="mb-2 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}
+              className="lm-btn-ghost h-7 w-7 px-0 text-[13px]"
+            >
+              ‹
+            </button>
+            <span className="text-[12px] font-medium text-ink">
+              {year} 年 {monthIndex + 1} 月
+            </span>
+            <button
+              type="button"
+              onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}
+              className="lm-btn-ghost h-7 w-7 px-0 text-[13px]"
+            >
+              ›
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] text-faint">
+            {["日", "一", "二", "三", "四", "五", "六"].map((day) => (
+              <span key={day} className="py-1">
+                {day}
+              </span>
+            ))}
+            {cells.map((day, index) =>
+              day ? (
+                <button
+                  key={`${day}-${index}`}
+                  type="button"
+                  onClick={() => {
+                    onCommit(keyOf(day));
+                    setOpen(false);
+                  }}
+                  className={
+                    keyOf(day) === raw.slice(0, 10)
+                      ? "h-8 rounded-[var(--lm-radius-control)] bg-accent text-[12px] font-medium text-white"
+                      : keyOf(day) === todayKey
+                        ? "h-8 rounded-[var(--lm-radius-control)] text-[12px] text-accent ring-1 ring-inset ring-accent/40 hover:bg-hover"
+                        : "h-8 rounded-[var(--lm-radius-control)] text-[12px] text-ink hover:bg-hover"
+                  }
+                >
+                  {day}
+                </button>
+              ) : (
+                <span key={`blank-${index}`} />
+              ),
+            )}
+          </div>
+          <div className="mt-1.5 flex items-center justify-between border-t border-line pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                onCommit("");
+                setOpen(false);
+              }}
+              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+            >
+              清除
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                onCommit(todayKey);
+                setOpen(false);
+              }}
+              className="lm-btn-ghost h-7 px-2 text-[11.5px] text-accent"
+            >
+              今天
+            </button>
+          </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
 function CellInput({
   type,
   value,
@@ -153,40 +421,16 @@ function CellInput({
 
   if (type === "multi_select" && choices.length > 0) {
     return (
-      <details
-        className="relative"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <summary className="lm-field flex h-9 cursor-pointer list-none items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-[13px]">
-          {selected.length > 0 ? (
-            selected.join(", ")
-          ) : (
-            <span className="text-faint">选择…</span>
-          )}
-        </summary>
-        <div className="absolute left-0 top-8 z-40 w-48 rounded-[var(--lm-radius-control)] border border-line bg-bg p-2 shadow-lg">
-          {choices.map((choice) => (
-            <label
-              key={choice}
-              className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12.5px] hover:bg-hover"
-            >
-              <input
-                type="checkbox"
-                checked={selected.includes(choice)}
-                onChange={(event) => {
-                  const next = event.target.checked
-                    ? [...selected, choice]
-                    : selected.filter((item) => item !== choice);
-                  onCommit(next);
-                }}
-                className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
-              />
-              {choice}
-            </label>
-          ))}
-        </div>
-      </details>
+      <MultiSelectInput
+        choices={choices}
+        value={value}
+        onCommit={onCommit}
+      />
     );
+  }
+
+  if (type === "date") {
+    return <DateInput value={value} align={align} onCommit={onCommit} />;
   }
 
   if (type === "checkbox") {
@@ -202,7 +446,7 @@ function CellInput({
 
   return (
     <input
-      type={type === "number" ? "number" : type === "date" ? "date" : "text"}
+      type={type === "number" ? "number" : "text"}
       value={draft}
       style={{ textAlign: align }}
       onChange={(event) => setDraft(event.target.value)}
