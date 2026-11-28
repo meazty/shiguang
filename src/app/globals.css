@@ -3167,6 +3167,10 @@ html[data-keyboard="1"] .mobile-page-bar {
 }
 /* Unified accent action: uses the configured accent fill as the button background. */
 .lm-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background-color: var(--lm-accent-fill, var(--lm-accent));
   background-image: linear-gradient(
     var(--lm-accent-angle, 135deg),

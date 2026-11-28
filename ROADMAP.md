@@ -2554,3 +2554,12 @@
 - 「拒绝」改为次级描边按钮，「通过」保持强调填充。
 - 两个按钮 `shrink-0 whitespace-nowrap`，避免在窄列中被压成方块、文字竖排。
 - 图标与文字同高对齐。
+## 第二百二十七阶段：强调按钮基础布局修复
+
+### [x] 350. `.lm-btn-accent` 补全基础样式
+
+- 根因：`.lm-btn-accent` 只设置了颜色，没有 `display: inline-flex`、对齐和 gap。
+- 在窄列中按钮退化为 block，宽度被压到 42px，图标与文字竖排；部分浏览器还显示默认蓝色。
+- 补全 `display: inline-flex`、`align-items`、`justify-content`、`gap: 6px`。
+- 实测审核「通过」按钮从 42×28 恢复为 60×28，横向图标+文字。
+- 该修复同时覆盖全站所有使用 `.lm-btn-accent` 的按钮。
