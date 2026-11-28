@@ -76,6 +76,18 @@ SHIGUANG_DB=D:\notes\shiguang.db
 
 ## 装到桌面
 
+### Windows 安装包
+
+```text
+dist/installer/Shiguang-Setup-0.1.0.exe
+```
+
+安装目录可选，默认 `%LOCALAPPDATA%\Programs\Shiguang`；数据固定保存在 `%LOCALAPPDATA%\Shiguang`，卸载不会删除。
+
+构建与架构说明见 [DESKTOP.md](DESKTOP.md)。
+
+### PWA
+
 用 Chrome / Edge 打开后，地址栏右侧会出现「安装」按钮；手机 Safari 用「分享 → 添加到主屏幕」。安装后以独立窗口打开，静态资源离线可用。
 
 ## 快捷键

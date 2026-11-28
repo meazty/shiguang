@@ -3334,3 +3334,18 @@
 - 「属性」改用 lm-btn-secondary（有边框、无背景）；「新行」保持 lm-btn-accent；两者高度 32、字号 13、图标 14。
 - 工具栏「升序/降序」「筛选」「列」「导出 CSV」「导入 CSV」统一为 lm-btn-secondary 紧凑尺寸。
 - 实测布局与样式；回归 30 项 PASS。
+## 第三百一十三阶段：Windows 桌面版
+
+### [x] 452. WebView2 外壳与 Node sidecar
+
+- Next 开启 `output: "standalone"`，桌面资源使用 Next standalone + 内置 Node 24。
+- 新增 .NET Framework 4.8 WinForms + WebView2 外壳，随机端口、127.0.0.1、单实例、退出时关闭子进程。
+- WebView2 用户数据目录放到 `%LOCALAPPDATA%\Shiguang\WebView2`，程序目录只读也可运行。
+
+### [x] 453. 安装包
+
+- Inno Setup 安装包支持选择安装目录，默认 `%LOCALAPPDATA%\Programs\Shiguang`，可选所有用户安装。
+- 数据目录固定 `%LOCALAPPDATA%\Shiguang`；实测安装、启动登录、卸载后数据库保留。
+- 新增 `scripts/build-desktop.ps1`、`scripts/prepare-desktop.mjs`、DESKTOP.md。
+- 产物 `dist/installer/Shiguang-Setup-0.1.0.exe`，约 55MB；dist 目录 190MB。
+- 实测 WebView2 窗口登录成功并加载已有页面数据。

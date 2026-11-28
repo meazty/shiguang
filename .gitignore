@@ -12,3 +12,9 @@ shots/
 dev-backups/
 
 .edge-profile/
+
+desktop/app/
+desktop/runtime/
+desktop/Shiguang/bin/
+desktop/Shiguang/obj/
+dist/
