@@ -2939,3 +2939,11 @@
 - share-view 使用只读嵌入归一化：whiteboard/htmlEmbed 先降级占位，运行时替换。
 - 分享编辑器设置 `isEditable = false`，画板进入 viewMode。
 - 实测分享页画板渲染成功、无错误；回归 30 项 PASS。
+## 第二百六十六阶段：画板适应内容
+
+### [x] 398. 按图形边界调整画板尺寸
+
+- 工具栏新增「适应内容」，使用 Excalidraw `getCommonBounds` 计算图形外接矩形。
+- 宽度/高度加 80px 留白，最小 280×160，最大宽不超过编辑器、高度 900。
+- 结果写入块 props，随文档保存。
+- 回归 30 项 PASS。

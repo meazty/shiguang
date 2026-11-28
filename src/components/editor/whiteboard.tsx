@@ -202,6 +202,26 @@ export function WhiteboardView({
     }
   }
 
+  async function fitContent() {
+    const elements = latest.current.elements ?? [];
+    if (elements.length === 0) return;
+    try {
+      const { getCommonBounds } = await import("@excalidraw/excalidraw");
+      const [x1, y1, x2, y2] = getCommonBounds(elements as never);
+      const maxWidth =
+        wrapRef.current?.parentElement?.clientWidth ?? sizeRef.current.width;
+      const width = Math.min(
+        maxWidth || 900,
+        Math.max(280, Math.round(x2 - x1 + 80)),
+      );
+      const height = Math.min(900, Math.max(160, Math.round(y2 - y1 + 80)));
+      setSize({ width, height });
+      editor.updateBlock(block, { props: { width, height } });
+    } catch {
+      /* ignore bounds errors */
+    }
+  }
+
   async function exportSvg() {
     setExporting(true);
     try {
@@ -247,6 +267,13 @@ export function WhiteboardView({
           <span className="text-[10px] text-faint">
             {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
           </span>
+          <button
+            type="button"
+            onClick={() => void fitContent()}
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+          >
+            适应内容
+          </button>
           <button
             type="button"
             onClick={toggleMaximize}
