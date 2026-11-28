@@ -2925,3 +2925,17 @@
 - 移除自定义 MainMenu，插入画板不再触发 React #311。
 - 菜单帮助/社交链接继续由 CSS 隐藏，导出图片保留。
 - 回归 30 项 PASS；插入画板、导出 SVG、素材库按钮均实测。
+## 第二百六十五阶段：画板正确性修复
+
+### [x] 396. 背景/视口保存与卸载 flush
+
+- 保存签名包含 elements、viewBackgroundColor、scrollX/scrollY、zoom、files。
+- 仅改背景或平移缩放也会在 700ms 后保存。
+- 组件卸载时若仍有防抖任务，立即写入最新 scene，避免最后修改丢失。
+- 移除不准确的保存状态显示。
+
+### [x] 397. 分享页画板兼容
+
+- share-view 使用只读嵌入归一化：whiteboard/htmlEmbed 先降级占位，运行时替换。
+- 分享编辑器设置 `isEditable = false`，画板进入 viewMode。
+- 实测分享页画板渲染成功、无错误；回归 30 项 PASS。

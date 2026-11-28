@@ -39,6 +39,23 @@ function parseScene(value: string): Scene {
   }
 }
 
+function sceneSignature(scene: Scene): string {
+  const appState = (scene.appState ?? {}) as {
+    viewBackgroundColor?: string;
+    scrollX?: number;
+    scrollY?: number;
+    zoom?: { value?: number };
+  };
+  return JSON.stringify({
+    elements: scene.elements ?? [],
+    background: appState.viewBackgroundColor,
+    scrollX: appState.scrollX,
+    scrollY: appState.scrollY,
+    zoom: appState.zoom?.value,
+    files: Object.keys(scene.files ?? {}),
+  });
+}
+
 export function WhiteboardView({
   block,
   editor,
@@ -61,9 +78,11 @@ export function WhiteboardView({
   sizeRef.current = size;
   const wrapRef = useRef<HTMLDivElement>(null);
   const latest = useRef<Scene>(initialScene.current);
+  const lastContent = useRef(sceneSignature(initialScene.current));
+  const blockRef = useRef(block);
+  blockRef.current = block;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
 
@@ -98,20 +117,26 @@ export function WhiteboardView({
 
   useEffect(() => {
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (!timer.current) return;
+      clearTimeout(timer.current);
+      try {
+        editor.updateBlock(blockRef.current, {
+          props: { scene: JSON.stringify(latest.current) },
+        });
+      } catch {
+        /* editor may already be unmounted */
+      }
     };
-  }, []);
+  }, [editor]);
 
   const persist = useCallback(
     (next: Scene) => {
       latest.current = next;
-      setSaving(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         editor.updateBlock(block, {
           props: { scene: JSON.stringify(next) },
         });
-        window.setTimeout(() => setSaving(false), 350);
       }, 700);
     },
     [block, editor],
@@ -217,14 +242,7 @@ export function WhiteboardView({
       }
     >
       <div className="relative z-10 flex items-center justify-between gap-3 border-b border-line bg-bg px-3 py-1.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">
-        <span>
-          画板
-          {editor.isEditable !== false && (
-            <span className="ml-2 normal-case tracking-normal text-[10px] text-faint">
-              {saving ? "保存中…" : "已保存"}
-            </span>
-          )}
-        </span>
+        <span>画板</span>
         <div className="flex items-center gap-2 normal-case tracking-normal">
           <span className="text-[10px] text-faint">
             {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
@@ -274,11 +292,18 @@ export function WhiteboardView({
           theme={dark ? "dark" : "light"}
           langCode="zh-CN"
           onChange={(elements: any, appState: any, files: any) => {
-            persist({
+            const next = {
               elements,
               appState: appState as Record<string, unknown>,
               files: files as Record<string, unknown>,
-            });
+            };
+            const signature = sceneSignature(next);
+            if (signature === lastContent.current) {
+              latest.current = next;
+              return;
+            }
+            lastContent.current = signature;
+            persist(next);
           }}
           UIOptions={{
             canvasActions: {

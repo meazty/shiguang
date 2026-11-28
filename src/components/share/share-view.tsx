@@ -6,6 +6,11 @@ import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
 import { useCreateBlockNote } from "@blocknote/react";
 import { schema } from "@/components/editor/schema";
 import { codeHighlightExtension } from "@/components/editor/code-highlight";
+import {
+  collectReadonlyEmbeds,
+  hydrateReadonlyEmbeds,
+  normalizeReadonlyEmbeds,
+} from "@/components/editor/readonly-embeds";
 import { CodeBlockTools } from "@/components/editor/code-tools";
 import { coverStyle, isImageCover } from "@/components/page/pickers";
 import { loadSettings } from "@/lib/settings";
@@ -63,7 +68,7 @@ export function ShareView({
       try {
         const parsed = JSON.parse(doc) as unknown;
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed as PartialBlock[];
+          return normalizeReadonlyEmbeds(parsed);
         }
       } catch {
         /* ignore */
@@ -71,6 +76,12 @@ export function ShareView({
       return undefined;
     })(),
   });
+
+  useEffect(() => {
+    collectReadonlyEmbeds(doc);
+    editor.isEditable = false;
+    return hydrateReadonlyEmbeds(editor as never);
+  }, [doc, editor]);
 
   return (
     <div className="min-h-dvh bg-canvas">
