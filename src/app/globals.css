@@ -3641,3 +3641,50 @@ html[data-whiteboard-max] body {
   line-height: 1;
   color: inherit;
 }
+/* Database block: clean Notion-like grid while keeping the shared field tokens. */
+.lm-database table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.lm-database thead th {
+  background: var(--lm-bg-subtle) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  border-bottom: 1px solid var(--lm-border);
+}
+.lm-database tbody td {
+  border-bottom: 1px solid color-mix(in srgb, var(--lm-border) 72%, transparent);
+}
+.lm-database tbody tr:last-child td {
+  border-bottom: 0;
+}
+.lm-database tbody tr:hover td {
+  background: color-mix(in srgb, var(--lm-bg-hover) 55%, transparent);
+}
+.lm-database .lm-field {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    box-shadow 120ms ease;
+}
+.lm-database .lm-field:hover {
+  border-color: var(--lm-border-strong) !important;
+  background: var(--lm-bg) !important;
+}
+.lm-database .lm-field:focus,
+.lm-database .lm-field:focus-within {
+  border-color: var(--lm-accent) !important;
+  background: var(--lm-bg) !important;
+  box-shadow: 0 0 0 3px var(--lm-accent-soft) !important;
+}
+.lm-database tbody button[title="删除行"] {
+  opacity: 0.42;
+  transition: opacity 120ms ease;
+}
+.lm-database tbody tr:hover button[title="删除行"],
+.lm-database tbody button[title="删除行"]:focus {
+  opacity: 1;
+}
