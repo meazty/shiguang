@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Copy, Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
+import { useConfirm } from "@/components/ui/confirm";
 import {
   boardTemplate,
   type BoardTemplate,
@@ -114,6 +115,7 @@ export function WhiteboardView({
   const wrapRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<any>(null);
   const [template, setTemplate] = useState("");
+  const confirm = useConfirm();
   const latest = useRef<Scene>(initialScene.current);
   const lastContent = useRef(sceneSignature(initialScene.current));
   const assetsRef = useRef<Record<string, string>>(
@@ -327,11 +329,14 @@ export function WhiteboardView({
   }
 
   async function insertTemplate(kind: BoardTemplate) {
-    if (
-      (latest.current.elements ?? []).length > 0 &&
-      !window.confirm("替换当前画板内容？")
-    ) {
-      return;
+    if ((latest.current.elements ?? []).length > 0) {
+      const ok = await confirm({
+        title: "替换当前画板内容",
+        description:
+          "当前画板内容会被所选模板替换，替换后仍可使用撤销恢复。",
+        confirmLabel: "替换",
+      });
+      if (!ok) return;
     }
     try {
       const { convertToExcalidrawElements } = await import(
