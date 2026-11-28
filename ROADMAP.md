@@ -3084,3 +3084,12 @@
 - 新增 `/api/share/:token/databases/:id` 公开只读接口；proxy 放行 `/api/share`。
 - 分享页 data table 以只读模式加载，隐藏新增行/属性/删除按钮。
 - 实测分享页表格与行数据渲染、无页面错误；回归 30 项 PASS。
+## 第二百八十五阶段：数据表格视图持久化
+
+### [x] 417. 视图配置、隐藏列与行详情
+
+- 新增 `/api/databases/:id/views/:viewId` PATCH。
+- 筛选词、排序属性/方向、隐藏列写入 `database_views.config`，重新打开自动恢复。
+- 表头新增「列」面板，可勾选显示/隐藏属性；标题列不可隐藏。
+- 点击行打开右侧行详情抽屉，可编辑全部可见属性。
+- 实测详情打开、筛 selected 行、config 写入；回归 30 项 PASS。

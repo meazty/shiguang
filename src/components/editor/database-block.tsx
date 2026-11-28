@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
 import { Plus, Trash } from "@/components/ui/icons";
@@ -33,12 +33,19 @@ type Row = {
   updatedAt: string;
 };
 
+type View = {
+  id: string;
+  name: string;
+  config: Record<string, unknown>;
+};
+
 type DatabaseData = {
   id: string;
   pageId: string;
   title: string;
   properties: Property[];
   rows: Row[];
+  views: View[];
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -164,6 +171,11 @@ export function DatabaseView({
   const [search, setSearch] = useState("");
   const [sortProp, setSortProp] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [detailRowId, setDetailRowId] = useState<string | null>(null);
+  const [viewId, setViewId] = useState("");
+  const saveViewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
     const shareToken =
@@ -180,13 +192,44 @@ export function DatabaseView({
       return;
     }
     const payload = (await response.json()) as { database?: DatabaseData };
-    setData(payload.database ?? null);
+    const database = payload.database ?? null;
+    setData(database);
+    if (database?.views?.[0]) {
+      const view = database.views[0];
+      const config = view.config ?? {};
+      setViewId(view.id);
+      setSearch(String(config.search ?? ""));
+      setSortProp(String(config.sortProp ?? ""));
+      setSortDir(config.sortDir === "desc" ? "desc" : "asc");
+      setHidden(
+        Array.isArray(config.hidden)
+          ? config.hidden.filter((item): item is string => typeof item === "string")
+          : [],
+      );
+    }
     setLoading(false);
   }, [databaseId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!viewId || !editable) return;
+    if (saveViewTimer.current) clearTimeout(saveViewTimer.current);
+    saveViewTimer.current = setTimeout(() => {
+      void fetch(`/api/databases/${databaseId}/views/${viewId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          config: { search, sortProp, sortDir, hidden },
+        }),
+      });
+    }, 350);
+    return () => {
+      if (saveViewTimer.current) clearTimeout(saveViewTimer.current);
+    };
+  }, [search, sortProp, sortDir, hidden, viewId, editable, databaseId]);
 
   async function commitCell(row: Row, property: Property, value: unknown) {
     if (!data) return;
@@ -323,6 +366,12 @@ export function DatabaseView({
     );
   }
 
+  const visibleProperties = data.properties.filter(
+    (property) => property.type === "title" || !hidden.includes(property.id),
+  );
+  const detailRow = detailRowId
+    ? data.rows.find((row) => row.id === detailRowId) ?? null
+    : null;
   const query = search.trim().toLowerCase();
   const visibleRows = data.rows
     .filter((row) => {
@@ -378,6 +427,15 @@ export function DatabaseView({
               {sortDir === "asc" ? "升序" : "降序"}
             </button>
           )}
+          {editable && (
+            <button
+              type="button"
+              onClick={() => setColumnsOpen((value) => !value)}
+              className="lm-btn-ghost h-7 px-2 text-[11.5px]"
+            >
+              列
+            </button>
+          )}
         </div>
         {editable && (
           <div className="flex items-center gap-1.5">
@@ -403,6 +461,32 @@ export function DatabaseView({
           </div>
         )}
       </div>
+
+      {columnsOpen && editable && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/40 px-3 py-2 text-[12px] text-muted">
+          <span className="text-faint">显示列</span>
+          {data.properties.map((property) => (
+            <label key={property.id} className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={
+                  property.type === "title" || !hidden.includes(property.id)
+                }
+                disabled={property.type === "title"}
+                onChange={(event) => {
+                  setHidden((current) =>
+                    event.target.checked
+                      ? current.filter((id) => id !== property.id)
+                      : [...current, property.id],
+                  );
+                }}
+                className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
+              />
+              {property.name}
+            </label>
+          ))}
+        </div>
+      )}
 
       {adding && editable && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface/40 px-3 py-2">
@@ -508,7 +592,7 @@ export function DatabaseView({
         <table className="w-full min-w-[560px] border-collapse text-left">
           <thead>
             <tr className="border-b border-line bg-surface/40">
-              {data.properties.map((property) => (
+              {visibleProperties.map((property) => (
                 <th
                   key={property.id}
                   className="min-w-[140px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
@@ -537,9 +621,21 @@ export function DatabaseView({
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((row) => (
-              <tr key={row.id} className="border-b border-line/70 last:border-0">
-                {data.properties.map((property) => (
+            {visibleRows.map((row) => (
+              <tr
+                key={row.id}
+                onClick={(event) => {
+                  if (
+                    (event.target as HTMLElement).closest(
+                      "input,select,button",
+                    )
+                  )
+                    return;
+                  setDetailRowId(row.id);
+                }}
+                className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-hover/40"
+              >
+                {visibleProperties.map((property) => (
                   <td key={property.id} className="px-1 py-0.5 align-middle">
                     <CellInput
                       type={property.type}
@@ -573,8 +669,53 @@ export function DatabaseView({
         )}
       </div>
       <div className="border-t border-line px-3 py-1.5 text-[10.5px] text-faint">
-        {data.rows.length} 行 · {data.properties.length} 列
+        {visibleRows.length}
+        {visibleRows.length !== data.rows.length ? ` / ${data.rows.length}` : ""}{" "}
+        行 · {visibleProperties.length} 列
       </div>
+
+      {detailRow && (
+        <div
+          className="fixed inset-0 z-[900] flex justify-end bg-black/20 backdrop-blur-[2px]"
+          onClick={() => setDetailRowId(null)}
+        >
+          <div
+            className="h-full w-full max-w-[420px] overflow-y-auto bg-bg p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-[14px] font-semibold text-ink">行详情</p>
+              <button
+                type="button"
+                onClick={() => setDetailRowId(null)}
+                className="lm-btn-ghost h-7 px-2 text-[12px]"
+              >
+                关闭
+              </button>
+            </div>
+            <div className="space-y-3">
+              {visibleProperties.map((property) => (
+                <label key={property.id} className="block">
+                  <span className="mb-1 block text-[11.5px] text-faint">
+                    {property.name}
+                  </span>
+                  <div className="rounded-[var(--lm-radius-control)] border border-line px-1.5 py-0.5">
+                    <CellInput
+                      type={property.type}
+                      value={detailRow.values[property.id]}
+                      options={property.options}
+                      readOnly={!editable}
+                      onCommit={(value) =>
+                        void commitCell(detailRow, property, value)
+                      }
+                    />
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
