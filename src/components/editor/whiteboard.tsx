@@ -348,6 +348,43 @@ export function WhiteboardView({
     }
   }
 
+  async function setAsCover() {
+    const match = window.location.pathname.match(/^\/p\/([^/]+)/);
+    if (!match) return;
+    setExporting(true);
+    try {
+      const { exportToBlob } = await import("@excalidraw/excalidraw");
+      const blob = await exportToBlob({
+        elements: latest.current.elements ?? [],
+        appState: {
+          ...(latest.current.appState ?? {}),
+          exportBackground: true,
+          viewBackgroundColor: "#ffffff",
+        },
+        files: latest.current.files ?? {},
+        mimeType: "image/png",
+      } as never);
+      const form = new FormData();
+      form.append(
+        "file",
+        new File([blob], "whiteboard-cover.png", { type: "image/png" }),
+      );
+      const upload = await fetch("/api/upload", { method: "POST", body: form });
+      const data = (await upload.json()) as { url?: string };
+      if (!upload.ok || !data.url) return;
+      await fetch(`/api/pages/${match[1]}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cover: data.url, coverY: 50 }),
+      });
+      window.location.reload();
+    } catch {
+      /* ignore cover errors */
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function copyPng() {
     setExporting(true);
     try {
@@ -454,6 +491,14 @@ export function WhiteboardView({
             <option value="mind">思维导图</option>
             <option value="timeline">时间线</option>
           </select>
+          <button
+            type="button"
+            onClick={() => void setAsCover()}
+            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+            title="把画板设为页面封面"
+          >
+            设为封面
+          </button>
           <button
             type="button"
             onClick={() => void fitContent()}

@@ -10,6 +10,7 @@ export type HomePageItem = {
   id: string;
   title: string;
   icon: string | null;
+  cover?: string | null;
   pinned: boolean;
   parentId: string | null;
   tags: string[];
@@ -204,6 +205,13 @@ export function HomeTabs({
               <span className="min-w-0 flex-1 truncate text-[14px]">
                 {page.title.trim() || "未命名"}
               </span>
+              {page.cover && (
+                <img
+                  src={page.cover}
+                  alt=""
+                  className="h-7 w-10 shrink-0 rounded-[var(--lm-radius-control)] border border-line object-cover"
+                />
+              )}
               <span className="shrink-0 text-[11.5px] text-faint">
                 {relativeTime(page.updatedAt)}
               </span>
