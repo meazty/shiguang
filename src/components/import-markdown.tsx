@@ -222,9 +222,30 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
     try {
       const text = await file.text();
       const isHtml = /\.(html?|htm)$/i.test(file.name);
+      const isJson = /\.json$/i.test(file.name);
       let blocks: unknown[];
       let title: string;
-      if (isHtml) {
+      let icon: string | null = null;
+      let cover: string | null = null;
+      if (isJson) {
+        const payload = JSON.parse(text) as {
+          format?: string;
+          title?: string;
+          icon?: string | null;
+          cover?: string | null;
+          doc?: unknown;
+        };
+        if (payload.format !== "shiguang-page" || !Array.isArray(payload.doc)) {
+          throw new Error("不是拾光页面备份文件");
+        }
+        blocks = payload.doc;
+        title =
+          (payload.title ?? "").trim() ||
+          file.name.replace(/\.json$/i, "").trim() ||
+          "导入的笔记";
+        icon = payload.icon ?? null;
+        cover = payload.cover ?? null;
+      } else if (isHtml) {
         const parsed = htmlToBlocks(text);
         blocks = parsed.blocks;
         title = parsed.title;
@@ -259,6 +280,14 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
       const id = created.page?.id;
       if (!id) throw new Error("创建页面失败");
 
+      if (icon || cover) {
+        await fetch(`/api/pages/${id}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ icon, cover }),
+        }).catch(() => undefined);
+      }
+
       const saved = await fetch(`/api/pages/${id}/doc`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -282,7 +311,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
       <input
         ref={inputRef}
         type="file"
-        accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html"
+        accept=".md,.markdown,.txt,.html,.htm,.json,text/markdown,text/plain,text/html,application/json"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -297,7 +326,7 @@ export function ImportMarkdown({ onDone }: { onDone?: () => void } = {}) {
         className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover disabled:opacity-50"
       >
         <Upload size={16} />
-        {busy ? "导入中…" : "选择 .md / .html 文件"}
+        {busy ? "导入中…" : "选择 .md / .html / .json 文件"}
       </button>
       {message && <span className="text-[12px] text-faint">{message}</span>}
     </div>

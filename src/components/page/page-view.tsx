@@ -1193,6 +1193,29 @@ export function PageView({ data }: { data: PageViewData }) {
     );
   }
 
+  function onExportJson() {
+    setMoreOpen(false);
+    const payload = {
+      format: "shiguang-page",
+      version: 1,
+      title: title.trim() || "未命名",
+      icon: page.icon,
+      cover: page.cover,
+      coverY: page.coverY,
+      exportedAt: new Date().toISOString(),
+      doc: editor.document,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${payload.title}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   function onExportHtml() {
     setMoreOpen(false);
     const content = editor.blocksToHTMLLossy(editor.document);
@@ -1513,9 +1536,15 @@ ${content}
     },
     {
       icon: <Code size={20} />,
+      label: "导出 JSON",
+      meta: ".json",
+      separatorBefore: true,
+      onClick: onExportJson,
+    },
+    {
+      icon: <Code size={20} />,
       label: "导出 HTML",
       meta: ".html",
-      separatorBefore: true,
       onClick: onExportHtml,
     },
     {
