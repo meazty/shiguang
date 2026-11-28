@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Fullscreen } from "@/components/ui/icons";
 import { createReactBlockSpec } from "@blocknote/react";
+import { MainMenu } from "@excalidraw/excalidraw";
 
 const Excalidraw: any = dynamic(
   () => import("@excalidraw/excalidraw").then((mod) => mod.Excalidraw),
@@ -69,33 +70,18 @@ export function WhiteboardView({
   useEffect(() => {
     if (!maximized) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.fullscreenElement) {
-        setMaximized(false);
-      }
+      if (event.key === "Escape") setMaximized(false);
     };
-    const onFullscreen = () => {
-      if (!document.fullscreenElement) setMaximized(false);
-    };
+    document.documentElement.dataset.whiteboardMax = "1";
     window.addEventListener("keydown", onKey, true);
-    document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
+      delete document.documentElement.dataset.whiteboardMax;
       window.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, [maximized]);
 
   function toggleMaximize() {
-    if (maximized) {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-      setMaximized(false);
-      return;
-    }
-    setMaximized(true);
-    window.setTimeout(() => {
-      void wrapRef.current?.requestFullscreen?.().catch(() => undefined);
-    }, 0);
+    setMaximized((value) => !value);
   }
 
   useEffect(() => {
@@ -194,12 +180,12 @@ export function WhiteboardView({
       ref={wrapRef}
       style={
         maximized
-          ? { top: 56, background: "var(--lm-bg)" }
+          ? { top: 0, background: "var(--lm-bg)" }
           : { width: size.width ? `${size.width}px` : "100%" }
       }
       className={
         maximized
-          ? "lm-whiteboard fixed left-0 right-0 bottom-0 z-[1000] flex flex-col overflow-hidden bg-bg p-3"
+          ? "lm-whiteboard fixed inset-0 z-[1000] flex flex-col overflow-hidden bg-bg p-3"
           : "lm-whiteboard relative my-2 max-w-full overflow-hidden rounded-[var(--lm-radius-card)] border border-line bg-bg"
       }
     >
@@ -229,7 +215,7 @@ export function WhiteboardView({
         </div>
       </div>
       <div
-        style={{ height: maximized ? "calc(100dvh - 100px)" : size.height }}
+        style={{ height: maximized ? "calc(100dvh - 48px)" : size.height }}
         className="relative w-full [&_.excalidraw]:h-full"
       >
         <Excalidraw
@@ -259,7 +245,14 @@ export function WhiteboardView({
               saveToActiveFile: false,
             },
           }}
-        />
+        >
+          <MainMenu>
+            <MainMenu.DefaultItems.Export />
+            <MainMenu.DefaultItems.SearchMenu />
+            <MainMenu.DefaultItems.ClearCanvas />
+            <MainMenu.DefaultItems.ChangeCanvasBackground />
+          </MainMenu>
+        </Excalidraw>
       </div>
       {editor.isEditable !== false && !maximized && (
         <div

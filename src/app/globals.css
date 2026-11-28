@@ -3589,3 +3589,10 @@ html[data-deletion-banner] .app-root {
 .lm-whiteboard:fullscreen > div:first-child {
   padding: 8px 12px;
 }
+/* Maximize a whiteboard inside the normal browser viewport. */
+html[data-whiteboard-max] .app-root {
+  visibility: hidden;
+}
+html[data-whiteboard-max] body {
+  overflow: hidden;
+}

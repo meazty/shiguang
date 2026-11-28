@@ -2883,3 +2883,16 @@
 - 监听 `fullscreenchange`，Esc 或「还原」同步退出。
 - `:fullscreen` 强制 100vw × 100dvh、无内边距。
 - 实测 fullscreenElement 存在，画板 1440×900；回归 30 项 PASS。
+## 第二百六十一阶段：画板最大化修正与菜单精简
+
+### [x] 390. 普通浏览视口最大化
+
+- 取消 requestFullscreen，改为 fixed 覆盖 + 隐藏 `.app-root`，不触发浏览器全屏。
+- 画板占满普通浏览区域 1440×900，顶部不再留 56px 空白。
+- Esc 或「还原」退出，恢复原尺寸。
+
+### [x] 391. 精简 Excalidraw 主菜单
+
+- 自定义 MainMenu，只保留导出图片、Find on canvas、重置画布、画布背景。
+- 移除「帮助」与 Excalidraw links / GitHub / Follow / Discord。
+- 实测菜单中 help、links、GitHub 均为 false。
