@@ -15,5 +15,5 @@ service_port          = 3210
 ctl_stop              = true
 checkport             = true
 changelog             = 首个 fnOS 版本：内置 Next standalone，数据保存在应用数据目录。
-version               = 1.0.6
+version               = 1.0.7
 checksum              = f721da8b36981bb20e6dcdc6c3b67cb6
