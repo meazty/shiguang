@@ -697,12 +697,9 @@ export function DatabaseView({
       }
     };
     const onPointerDown = (event: PointerEvent) => sync(event.target);
-    const onFocusIn = (event: FocusEvent) => sync(event.target);
     document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("focusin", onFocusIn);
       document.documentElement.removeAttribute("data-database-editing");
     };
   }, []);
