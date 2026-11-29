@@ -10,7 +10,7 @@
 
 ```text
 fnos/shiguang/           fpk 工程
-dist/fnos/shiguang.fpk   未签名测试包（1.0.4）
+dist/fnos/shiguang.fpk   未签名测试包（1.0.5）
 ```
 
 应用使用飞牛运行时依赖：
