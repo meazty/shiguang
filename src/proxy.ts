@@ -3,7 +3,7 @@ const AUTH_COOKIE = "sg_session";
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|login|api/auth|api/share|s/|api/files|.*\\..*).*)",
+    "/((?!_next/static|_next/image|favicon.ico|login|setup|api/setup|api/auth|api/share|s/|api/files|.*\\..*).*)",
   ],
 };
 
@@ -13,6 +13,20 @@ export const config = {
  */
 export default async function proxy(request: NextRequest) {
   const cookie = request.cookies.get(AUTH_COOKIE)?.value;
+
+  try {
+    const setupResponse = await fetch(new URL("/api/setup/status", request.url), {
+      cache: "no-store",
+    });
+    if (setupResponse.ok) {
+      const setup = (await setupResponse.json()) as { needsSetup?: boolean };
+      if (setup.needsSetup === true) {
+        return NextResponse.redirect(new URL("/setup", request.url));
+      }
+    }
+  } catch {
+    /* keep the normal auth path if setup status is unavailable */
+  }
   let enabled = false;
   let authenticated = false;
   try {

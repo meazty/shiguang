@@ -10,7 +10,7 @@
 
 ```text
 fnos/shiguang/           fpk 工程
-dist/fnos/shiguang.fpk   未签名测试包（1.0.1）
+dist/fnos/shiguang.fpk   未签名测试包（1.0.2）
 ```
 
 应用使用飞牛运行时依赖：
@@ -41,7 +41,20 @@ fnos/shiguang/
 └── wizard/
 ```
 
-## 数据
+'## 首次启动
+
+新数据目录首次打开会进入 `/setup`：
+
+```text
+创建管理员
+选择 SQLite（当前安装向导）
+```
+
+完成后启用账号登录。
+
+如果旧版本已经创建过 owner 账号，升级不会重复弹出安装向导；需要测试首次安装时，请先备份并清空应用数据目录。
+
+## 数据'
 
 ```text
 TRIM_PKGVAR/shiguang.db

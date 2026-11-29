@@ -3356,3 +3356,12 @@
 - 外壳加入 PerMonitorV2 DPI manifest，禁用 WinForms 自动缩放，按 ClientSize 布局并默认最大化。
 - WebView2 边界在创建与 Resize 时同步，避免 800×600 默认视口被拉伸。
 - 实测 200% 缩放下窗口 1933×1053 物理像素，文字不再走 DWM 位图缩放；安装包重新生成。
+## 第三百一十五阶段：fnOS 首次安装向导
+
+### [x] 455. 首次启动进入 /setup
+
+- 新增 `/api/setup/status` 与首次启动拦截：没有 owner 账号时统一跳转 `/setup`。
+- 安装向导创建 owner 账号，写入 install.json 并启用账号登录。
+- 当前向导使用 SQLite；PostgreSQL 在设置中另行配置。
+- 实测全新数据目录 `/` 307 到 `/setup`，创建 owner 后登录成功。
+- fpk 重新打包为 1.0.2，补根目录 ui 入口与 app.tgz。

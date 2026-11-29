@@ -20,10 +20,10 @@ export default async function SetupPage() {
           GATHERLIGHT SETUP
         </p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-          选择数据存储方式
+          初始化拾光
         </h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          自托管安装时可以选择 SQLite 或 PostgreSQL。配置写入数据目录的 install.json，修改后需要重启服务。
+          首次安装需要创建管理员。拾光会使用本地 SQLite，数据保存在应用数据目录；完成后即可登录使用。
         </p>
 
         <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
