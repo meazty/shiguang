@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountSettings } from "@/components/account-settings";
+import { APP_AUTHOR, APP_DESCRIPTION, APP_VERSION } from "@/lib/app-meta";
 import { AccountDeletion } from "@/components/account-deletion";
 import { AccountSecurity } from "@/components/account-security";
 import { UsernameSetting } from "@/components/username-setting";
@@ -996,7 +997,7 @@ export function SettingsDialog({
                       }
                     />
                   </Row>
-                  <Row label="正文字体" desc="衬线字体更适合长文阅读">
+                  <Row label="正文字体" desc="默认 Inter，适合界面与长文阅读">
                     <Select
                       value={settings.font}
                       width={132}
@@ -1394,10 +1395,18 @@ export function SettingsDialog({
               <>
                 <Section title="应用">
                   <PwaSettings />
+                  <p className="mt-4 border-t border-line pt-4 text-[12px] leading-relaxed text-muted">
+                    {APP_DESCRIPTION}
+                  </p>
                 </Section>
                 <Section title="版本">
                   <Row label="拾光" desc="本地优先的个人笔记工具">
-                    <span className="text-[13.5px] text-muted">0.3.0</span>
+                    <span className="text-[13.5px] text-muted">
+                      {APP_VERSION}
+                    </span>
+                  </Row>
+                  <Row label="开发者">
+                    <span className="text-[13.5px] text-muted">{APP_AUTHOR}</span>
                   </Row>
                   <Row label="编辑器">
                     <span className="text-[13.5px] text-muted">
@@ -1411,7 +1420,7 @@ export function SettingsDialog({
                   </Row>
                   <Row label="存储">
                     <span className="text-[13.5px] text-muted">
-                      SQLite（node:sqlite）
+                      SQLite / PostgreSQL
                     </span>
                   </Row>
                 </Section>

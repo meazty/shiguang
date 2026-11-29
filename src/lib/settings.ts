@@ -119,7 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   contrast: false,
   fontSize: "medium",
   pageWidth: "standard",
-  font: "serif",
+  font: "sans",
   uiFont: "system",
   radiusControl: "none",
   radiusCard: "none",
@@ -184,6 +184,11 @@ export function loadSettings(): Settings {
       merged.radiusCard = parsed.radius ?? merged.radiusCard;
       merged.radiusPopover = parsed.radius ?? merged.radiusPopover;
       merged.radiusModal = parsed.radius ?? merged.radiusModal;
+    }
+    const fontMigration = "shiguang:font-sans-v1";
+    if (!window.localStorage.getItem(fontMigration)) {
+      if (merged.font === "serif") merged.font = "sans";
+      window.localStorage.setItem(fontMigration, "1");
     }
     return merged;
   } catch {

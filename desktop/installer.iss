@@ -1,5 +1,5 @@
 #define MyAppName "拾光"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "拾光"
 #define MyAppExeName "Shiguang.exe"
 

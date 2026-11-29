@@ -1,7 +1,7 @@
 {
   "name": "shiguang",
-  "version": "0.1.0",
-  "description": "Gatherlight (拾光) — a quiet, local-first personal notebook.",
+  "version": "1.0.0",
+  "description": "拾光 — 本地优先的笔记与知识库，支持页面树、日记、待办、数据表格、白板与分享。",
   "private": true,
   "packageManager": "pnpm@11.28.5",
   "engines": {

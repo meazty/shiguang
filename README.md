@@ -1,6 +1,16 @@
 # 拾光 · Gatherlight
 
-一个安静、好看的个人笔记工具。仓库名 `shiguang`，英文名 **Gatherlight**（gather + light）。区块编辑器 + 双链反链 + 每日笔记 + 只读分享，数据存在你自己电脑上的一个 SQLite 文件里。
+一个安静、好看的个人笔记工具。仓库名 `shiguang`，英文名 **Gatherlight**（gather + light）。区块编辑器 + 双链反链 + 每日笔记 + 只读分享，数据存在自己的设备或数据库里。
+
+## 简介
+
+**拾光（Gatherlight）** 是一个本地优先的笔记与知识库，适合个人记录、整理与长期积累。
+
+- 页面树、双链反链、每日笔记、待办与收集箱；
+- 区块编辑器，支持数据表格、白板、代码块与附件；
+- 只读分享、评论、历史版本与备份恢复；
+- 默认 SQLite 单文件存储，也支持 PostgreSQL；
+- 可部署在 Windows 桌面或飞牛 fnOS。
 
 ## 技术栈
 
@@ -9,9 +19,9 @@
 - **斜杠菜单、浮动工具栏、块手柄均为自绘组件**；BlockNote 只提供编辑内核与 `style.css` 基础排版，不使用它的 React UI 组件
 - 图标统一使用 Tabler Icons（1.75 描边），集中在 `src/components/ui/icons.tsx`，换套只需改这一个文件
 - 代码高亮用 highlight.js 的 decoration 方案（不换编辑器内核），只注册常用语言，按需懒加载
-- 字体：界面 Inter + 思源黑体，正文 Source Serif 4 + 思源宋体；另提供无衬线、霞鹜文楷两种正文选项（Inter / Noto / Source Serif 由 Fontsource 自托管，霞鹜文楷为 `public/fonts/wenkai` 下的 woff2 子集）
+- 字体：界面 Inter + 思源黑体，正文默认无衬线 Inter；另提供思源宋体、霞鹜文楷两种正文选项（Inter / Noto / Source Serif 由 Fontsource 自托管，霞鹜文楷为 `public/fonts/wenkai` 下的 woff2 子集）
 - Tailwind CSS v4 + 自定义设计 token（`canvas / ink / surface / line`），类名合并用 `clsx` + `tailwind-merge`（`cn`）
-- SQLite（Node 内置 `node:sqlite`），没有 ORM、没有外部服务；图库缩略图使用 `sharp`
+- SQLite（Node 内置 `node:sqlite`）默认存储，也支持 PostgreSQL；图库缩略图使用 `sharp`
 
 ## 快速开始
 
