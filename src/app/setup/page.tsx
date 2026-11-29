@@ -23,7 +23,7 @@ export default async function SetupPage() {
           初始化拾光
         </h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          首次安装需要创建管理员。拾光会使用本地 SQLite，数据保存在应用数据目录；完成后即可登录使用。
+          首次安装需要选择数据存储方式并创建管理员。SQLite 直接保存在应用数据目录；PostgreSQL 需要先准备数据库并重启服务。
         </p>
 
         <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">

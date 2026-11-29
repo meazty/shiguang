@@ -19,6 +19,7 @@ Copy-Item "desktop\app\package.json" $app
 Copy-Item "desktop\app\.next" (Join-Path $app ".next") -Recurse
 Copy-Item "desktop\app\node_modules" (Join-Path $app "node_modules") -Recurse
 Copy-Item "desktop\app\public" (Join-Path $app "public") -Recurse
+Copy-Item "desktop\app\db" (Join-Path $app "db") -Recurse -ErrorAction SilentlyContinue
 
 # fnOS runs Linux; Windows-only sharp binaries are not needed by this app.
 Remove-Item (Join-Path $app "node_modules\sharp") -Recurse -Force -ErrorAction SilentlyContinue

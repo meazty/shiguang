@@ -10,7 +10,7 @@
 
 ```text
 fnos/shiguang/           fpk 工程
-dist/fnos/shiguang.fpk   未签名测试包（1.0.3）
+dist/fnos/shiguang.fpk   未签名测试包（1.0.4）
 ```
 
 应用使用飞牛运行时依赖：
@@ -77,7 +77,7 @@ app/ui/config
 
 ## 签名
 
-当前 `dist/fnos/shiguang.fpk` 是 **未签名测试包**，由 `fnpack build --nosign` 等价方式生成，不能直接上架。
+当前 `dist/fnos/shiguang.fpk` 是 **未签名测试包**，不能直接上架。
 
 正式发布需要：
 

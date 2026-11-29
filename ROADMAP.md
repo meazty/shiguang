@@ -3373,3 +3373,12 @@
 - 旧数据库已有 owner 但没有 install.json 时，向导允许重置 owner 用户名/密码，保留页面数据。
 - 实测旧数据访问 `/` 307 到 `/setup`，重置 owner 后安装接口 200。
 - fpk 版本更新到 1.0.3。
+## 第三百一十七阶段：fnOS PostgreSQL 安装选项
+
+### [x] 457. 安装向导支持 PostgreSQL
+
+- 向导增加 SQLite / PostgreSQL 选择与连接串输入。
+- PostgreSQL 分支执行 schema、创建 owner、默认 workspace 与 owner 成员、写入 auth/install.json。
+- 选择 PostgreSQL 后提示重启服务生效；SQLite 保持即时完成并登录。
+- SQLite 全新安装实测 200、登录 200；PostgreSQL 仅做错误连接返回 400 的验证，尚未在真实 PG 实例完成端到端测试。
+- fpk 更新 1.0.4。

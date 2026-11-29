@@ -1,11 +1,85 @@
-import { NextResponse } from "next/server";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { NextResponse } from "next/server";
+import { Pool } from "pg";
 import { createAccount, resetOwnerPassword } from "@/lib/accounts";
+import { newId, nowIso } from "@/lib/db";
 import { readAuth, saveAuth } from "@/lib/auth";
 import { databaseProvider, writeInstallConfig } from "@/lib/database-config";
 import { hasInstallConfig, hasOwnerAccount } from "@/lib/install-status";
 
 export const dynamic = "force-dynamic";
+
+function ownerPassword(password: string): { hash: string; salt: string } {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return {
+    salt,
+    hash: crypto.scryptSync(password, salt, 32).toString("hex"),
+  };
+}
+
+async function installPostgres(
+  url: string,
+  username: string,
+  password: string,
+  displayName: string,
+): Promise<void> {
+  const schemaPath = path.join(process.cwd(), "db", "postgres", "schema.sql");
+  if (!fs.existsSync(schemaPath)) {
+    throw new Error("安装包缺少 PostgreSQL schema，请重新安装。");
+  }
+  const schema = fs.readFileSync(schemaPath, "utf8");
+  const pool = new Pool({
+    connectionString: url,
+    connectionTimeoutMillis: 10_000,
+    max: 1,
+  });
+  try {
+    await pool.query("SELECT 1");
+    await pool.query(schema);
+    const { hash, salt } = ownerPassword(password);
+    const id = newId();
+    const now = nowIso();
+    const workspaceId = newId();
+    const auth = readAuth();
+    await pool.query(
+      `INSERT INTO accounts
+        (id, username, display_name, password_hash, salt, role, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'owner', $6)`,
+      [id, username, displayName || username, hash, salt, now],
+    );
+    await pool.query(
+      `INSERT INTO workspaces
+        (id, name, description, owner_account_id, created_at)
+       VALUES ($1, $2, '', $3, $4)`,
+      [workspaceId, "我的空间", id, now],
+    );
+    await pool.query(
+      `INSERT INTO workspace_members
+        (id, workspace_id, account_id, name, email, role, created_at)
+       VALUES ($1, $2, $3, $4, '', 'manager', $5)`,
+      [newId(), workspaceId, id, displayName || username, now],
+    );
+    await pool.query(
+      "INSERT INTO meta (key, value) VALUES ('active_workspace', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+      [workspaceId],
+    );
+    await pool.query(
+      "INSERT INTO meta (key, value) VALUES ('auth', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+      [
+        JSON.stringify({
+          enabled: true,
+          salt: auth.salt || "",
+          hash: auth.hash || "",
+          secret: auth.secret || crypto.randomBytes(32).toString("hex"),
+        }),
+      ],
+    );
+  } finally {
+    await pool.end();
+  }
+}
 
 export async function POST(request: Request) {
   const ownerExists = hasOwnerAccount();
@@ -18,6 +92,7 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => ({}))) as {
     provider?: "sqlite" | "postgres";
+    databaseUrl?: string;
     username?: string;
     password?: string;
     displayName?: string;
@@ -30,14 +105,42 @@ export async function POST(request: Request) {
   if (password.length < 6) {
     return NextResponse.json({ error: "密码至少 6 个字符" }, { status: 400 });
   }
+
+  if (body.provider === "postgres") {
+    const url = body.databaseUrl?.trim();
+    if (!url) {
+      return NextResponse.json(
+        { error: "请填写 PostgreSQL 连接串" },
+        { status: 400 },
+      );
+    }
+    try {
+      await installPostgres(
+        url,
+        username,
+        password,
+        body.displayName?.trim() || username,
+      );
+      writeInstallConfig({
+        provider: "postgres",
+        databaseUrl: url,
+        pgEnabled: true,
+      });
+      return NextResponse.json({
+        ok: true,
+        provider: "postgres",
+        restartRequired: true,
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { error: (error as Error).message || "PostgreSQL 初始化失败" },
+        { status: 400 },
+      );
+    }
+  }
+
   if (body.provider && body.provider !== "sqlite") {
-    return NextResponse.json(
-      {
-        error:
-          "当前安装向导仅支持 SQLite 本地数据库。PostgreSQL 请在安装完成后于设置中配置。",
-      },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "未知数据库类型" }, { status: 400 });
   }
 
   writeInstallConfig({ provider: "sqlite" });

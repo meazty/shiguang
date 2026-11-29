@@ -26,6 +26,7 @@ copy(standalone, app);
 
 copy(path.join(root, ".next", "static"), path.join(app, ".next", "static"));
 copy(path.join(root, "public"), path.join(app, "public"));
+copy(path.join(root, "db", "postgres"), path.join(app, "db", "postgres"));
 
 // pnpm keeps @swc/helpers outside the traced standalone tree; Next still requires it.
 const swcStore = path.join(root, "node_modules", ".pnpm");
@@ -62,12 +63,12 @@ if (fs.existsSync(appStore)) {
   fs.rmSync(appStore, { recursive: true, force: true });
 }
 
-for (const extra of ["shots", "dev-backups", "src", "scripts", "db"]) {
+for (const extra of ["shots", "dev-backups", "src", "scripts"]) {
   fs.rmSync(path.join(app, extra), { recursive: true, force: true });
 }
 
 for (const entry of fs.readdirSync(app)) {
-  if (["server.js", "package.json", ".next", "node_modules", "public"].includes(entry)) {
+  if (["server.js", "package.json", ".next", "node_modules", "public", "db"].includes(entry)) {
     continue;
   }
   fs.rmSync(path.join(app, entry), { recursive: true, force: true });
