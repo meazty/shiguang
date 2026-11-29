@@ -3365,3 +3365,11 @@
 - 当前向导使用 SQLite；PostgreSQL 在设置中另行配置。
 - 实测全新数据目录 `/` 307 到 `/setup`，创建 owner 后登录成功。
 - fpk 重新打包为 1.0.2，补根目录 ui 入口与 app.tgz。
+## 第三百一十六阶段：旧数据首次安装兼容
+
+### [x] 456. 无 install.json 时重新进入向导
+
+- 首次安装判定改为：缺少 install.json 或缺少 owner 账号。
+- 旧数据库已有 owner 但没有 install.json 时，向导允许重置 owner 用户名/密码，保留页面数据。
+- 实测旧数据访问 `/` 307 到 `/setup`，重置 owner 后安装接口 200。
+- fpk 版本更新到 1.0.3。

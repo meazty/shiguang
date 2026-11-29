@@ -1,5 +1,4 @@
 appname               = shiguang
-version               = 1.0.2
 display_name          = 拾光
 desc                  = 本地优先的笔记与知识库，支持页面树、日记、待办、数据表格、白板与分享。
 platform              = all
@@ -16,4 +15,5 @@ service_port          = 3210
 ctl_stop              = true
 checkport             = true
 changelog             = 首个 fnOS 版本：内置 Next standalone，数据保存在应用数据目录。
-checksum              = ff4397be8903d992a661550f0e18cf45
+version               = 1.0.3
+checksum              = ff845fa0d45dbf25c8103c1fa3e28bde

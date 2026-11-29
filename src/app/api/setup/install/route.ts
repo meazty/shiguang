@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { createAccount } from "@/lib/accounts";
+import { createAccount, resetOwnerPassword } from "@/lib/accounts";
 import { readAuth, saveAuth } from "@/lib/auth";
 import { databaseProvider, writeInstallConfig } from "@/lib/database-config";
-import { hasOwnerAccount } from "@/lib/install-status";
+import { hasInstallConfig, hasOwnerAccount } from "@/lib/install-status";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (hasOwnerAccount()) {
+  const ownerExists = hasOwnerAccount();
+  if (ownerExists && hasInstallConfig()) {
     return NextResponse.json(
       { error: "拾光已经完成初始化" },
       { status: 409 },
@@ -46,12 +47,24 @@ export async function POST(request: Request) {
     enabled: true,
     secret: currentAuth.secret || crypto.randomBytes(32).toString("hex"),
   });
-  const owner = createAccount({
-    username,
-    password,
-    displayName: body.displayName?.trim() || username,
-    role: "owner",
-  });
+  const owner = ownerExists
+    ? resetOwnerPassword(
+        username,
+        password,
+        body.displayName?.trim() || username,
+      )
+    : createAccount({
+        username,
+        password,
+        displayName: body.displayName?.trim() || username,
+        role: "owner",
+      });
+  if (!owner) {
+    return NextResponse.json(
+      { error: "管理员账号初始化失败" },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({
     ok: true,

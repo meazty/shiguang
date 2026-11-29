@@ -80,6 +80,30 @@ export function createAccount(input: {
   return getAccount(id)!;
 }
 
+export function resetOwnerPassword(
+  username: string,
+  password: string,
+  displayName?: string,
+): Account | null {
+  const owner = getDb()
+    .prepare("SELECT * FROM accounts WHERE role = 'owner' LIMIT 1")
+    .get() as Row | undefined;
+  if (!owner) return null;
+  const salt = crypto.randomBytes(16).toString("hex");
+  getDb()
+    .prepare(
+      "UPDATE accounts SET username = ?, display_name = ?, password_hash = ?, salt = ?, disabled_at = NULL WHERE id = ?",
+    )
+    .run(
+      username.trim(),
+      displayName?.trim() || username.trim(),
+      hash(password, salt),
+      salt,
+      String(owner.id),
+    );
+  return getAccount(String(owner.id));
+}
+
 export function verifyAccount(
   username: string,
   password: string,

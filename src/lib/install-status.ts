@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { getDb } from "@/lib/db";
+import { installConfigPath } from "@/lib/database-config";
 
 export function hasOwnerAccount(): boolean {
   try {
@@ -11,6 +13,10 @@ export function hasOwnerAccount(): boolean {
   }
 }
 
+export function hasInstallConfig(): boolean {
+  return fs.existsSync(installConfigPath());
+}
+
 export function needsSetup(): boolean {
-  return !hasOwnerAccount();
+  return !hasInstallConfig() || !hasOwnerAccount();
 }

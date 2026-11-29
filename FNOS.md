@@ -10,7 +10,7 @@
 
 ```text
 fnos/shiguang/           fpk 工程
-dist/fnos/shiguang.fpk   未签名测试包（1.0.2）
+dist/fnos/shiguang.fpk   未签名测试包（1.0.3）
 ```
 
 应用使用飞牛运行时依赖：
@@ -52,7 +52,7 @@ fnos/shiguang/
 
 完成后启用账号登录。
 
-如果旧版本已经创建过 owner 账号，升级不会重复弹出安装向导；需要测试首次安装时，请先备份并清空应用数据目录。
+如果旧版本已经创建过 owner 账号但没有 install.json，升级后会重新进入安装向导，并允许用新密码接管原 owner 账号（数据保留）。
 
 ## 数据'
 
