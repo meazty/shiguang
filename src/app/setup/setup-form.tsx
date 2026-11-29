@@ -59,78 +59,116 @@ export function SetupForm() {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-      <h2 className="text-sm font-medium">创建管理员</h2>
-      <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-        选择数据存储方式并创建管理员。SQLite 保存在应用数据目录；PostgreSQL
-        需要可访问的数据库，初始化后重启拾光。
-      </p>
-
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-1">
-        {(["sqlite", "postgres"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setProvider(value)}
-            className={
-              provider === value
-                ? "rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-white"
-                : "rounded-lg px-3 py-2 text-xs text-[var(--muted)] hover:bg-[var(--surface)]"
-            }
-          >
-            {value === "sqlite" ? "SQLite 本地" : "PostgreSQL 外部"}
-          </button>
-        ))}
+    <div className="mt-5">
+      <p className="text-[11.5px] font-medium text-ink">数据存储</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {(
+          [
+            {
+              value: "sqlite",
+              title: "SQLite 本地",
+              hint: "单文件，零配置",
+            },
+            {
+              value: "postgres",
+              title: "PostgreSQL",
+              hint: "连接已有数据库",
+            },
+          ] as const
+        ).map((item) => {
+          const active = provider === item.value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setProvider(item.value)}
+              className={
+                active
+                  ? "rounded-[var(--lm-radius-control)] border border-accent bg-accent-soft px-3 py-2.5 text-left"
+                  : "rounded-[var(--lm-radius-control)] border border-line bg-bg px-3 py-2.5 text-left transition-colors hover:bg-hover"
+              }
+            >
+              <span
+                className={
+                  active
+                    ? "flex items-center justify-between text-[12px] font-medium text-accent"
+                    : "flex items-center justify-between text-[12px] font-medium text-ink"
+                }
+              >
+                {item.title}
+                <span
+                  className={
+                    active
+                      ? "flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[9px] text-white"
+                      : "h-4 w-4 rounded-full border border-line"
+                  }
+                >
+                  {active ? "✓" : ""}
+                </span>
+              </span>
+              <span className="mt-1 block text-[10.5px] text-muted">
+                {item.hint}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {provider === "postgres" ? (
-        <input
-          value={databaseUrl}
-          onChange={(event) => setDatabaseUrl(event.target.value)}
-          placeholder="postgres://user:pass@host:5432/shiguang"
-          className="mt-3 h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] outline-none focus:border-[var(--accent)]"
-        />
+        <label className="mt-3 block text-[11.5px] text-muted">
+          数据库连接串
+          <input
+            value={databaseUrl}
+            onChange={(event) => setDatabaseUrl(event.target.value)}
+            placeholder="postgres://user:pass@host:5432/shiguang"
+            spellCheck={false}
+            className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+          />
+        </label>
       ) : null}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="text-xs text-[var(--muted)]">
-          用户名
-          <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            autoComplete="username"
-            className="mt-1 h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
-          />
-        </label>
-        <label className="text-xs text-[var(--muted)]">
-          显示名称
-          <input
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="可选"
-            className="mt-1 h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
-          />
-        </label>
-        <label className="text-xs text-[var(--muted)]">
-          密码
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="new-password"
-            className="mt-1 h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
-          />
-        </label>
-        <label className="text-xs text-[var(--muted)]">
-          确认密码
-          <input
-            type="password"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            autoComplete="new-password"
-            className="mt-1 h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
-          />
-        </label>
+      <div className="mt-4 border-t border-line pt-4">
+        <p className="text-[11.5px] font-medium text-ink">管理员账号</p>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <label className="text-[11.5px] text-muted">
+            用户名
+            <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+            />
+          </label>
+          <label className="text-[11.5px] text-muted">
+            显示名称
+            <input
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder="可选"
+              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+            />
+          </label>
+          <label className="text-[11.5px] text-muted">
+            密码
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="new-password"
+              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+            />
+          </label>
+          <label className="text-[11.5px] text-muted">
+            确认密码
+            <input
+              type="password"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              autoComplete="new-password"
+              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+            />
+          </label>
+        </div>
       </div>
 
       <button
@@ -142,15 +180,19 @@ export function SetupForm() {
           password.length < 6 ||
           (provider === "postgres" && !databaseUrl.trim())
         }
-        className="lm-btn-accent mt-4 h-9 rounded-xl px-4 text-xs font-medium disabled:opacity-40"
+        className="lm-btn-accent mt-4 h-10 w-full rounded-[var(--lm-radius-control)] text-[13px] font-medium disabled:opacity-40"
       >
         {busy ? "初始化中…" : "完成安装"}
       </button>
 
       {message ? (
-        <p className="mt-3 text-xs text-emerald-600">{message}</p>
+        <p className="mt-3 text-[11.5px] leading-5 text-emerald-600">
+          {message}
+        </p>
       ) : null}
-      {error ? <p className="mt-3 text-xs text-rose-600">{error}</p> : null}
-    </section>
+      {error ? (
+        <p className="mt-3 text-[11.5px] leading-5 text-rose-600">{error}</p>
+      ) : null}
+    </div>
   );
 }
