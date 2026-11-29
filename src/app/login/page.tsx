@@ -82,7 +82,11 @@ function LoginForm() {
       const data = (await response.json()) as {
         error?: string;
         totpRequired?: boolean;
-        account?: { id?: string };
+        account?: {
+          id?: string;
+          username?: string;
+          displayName?: string;
+        };
       };
       if (data.totpRequired) {
         setTotpRequired(true);
@@ -91,7 +95,25 @@ function LoginForm() {
       }
       if (!response.ok) throw new Error(data.error ?? "登录失败");
       if (data.account?.id) {
-        window.localStorage.setItem("shiguang:account-id", data.account.id);
+        const accountId = data.account.id;
+        window.localStorage.setItem("shiguang:account-id", accountId);
+        const key = `lumen-settings:${accountId}`;
+        const raw =
+          window.localStorage.getItem(key) ??
+          window.localStorage.getItem("lumen-settings");
+        let settings: Record<string, unknown> = {};
+        if (raw) {
+          try {
+            settings = JSON.parse(raw) as Record<string, unknown>;
+          } catch {
+            settings = {};
+          }
+        }
+        if (!settings.accountName || settings.accountName === "本地账户") {
+          settings.accountName =
+            data.account.displayName || data.account.username || "";
+        }
+        window.localStorage.setItem(key, JSON.stringify(settings));
       }
       router.replace(params.get("next") || "/");
     } catch (cause) {

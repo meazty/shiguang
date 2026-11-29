@@ -1,5 +1,4 @@
 appname               = shiguang
-version               = 1.0.8
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -16,4 +15,5 @@ service_port          = 3210
 ctl_stop              = true
 checkport             = true
 changelog             = 首个 fnOS 版本：内置 Next standalone，数据保存在应用数据目录。
-checksum              = f721da8b36981bb20e6dcdc6c3b67cb6
+version               = 1.0.9
+checksum              = 9826ec28fe28c6700d6a7cb92374e2b7
