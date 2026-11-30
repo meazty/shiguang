@@ -16,4 +16,4 @@ service_port          = 3210
 ctl_stop              = true
 checkport             = true
 changelog             = 1.0.0：首个公开版本，支持页面树、日记、待办、数据表格、白板与分享。
-checksum              = 7f2e4308302f9fcab06fd987dec10595
+checksum              = cd69df95dc84f991629332e98c37e284

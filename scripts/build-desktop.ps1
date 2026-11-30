@@ -1,4 +1,4 @@
-﻿param([string]$NodePath = $env:SHIGUANG_NODE)
+param([string]$NodePath = $env:SHIGUANG_NODE)
 
 $ErrorActionPreference = "Stop"
 
@@ -34,6 +34,7 @@ Get-CimInstance Win32_Process |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 $env:NEXT_TELEMETRY_DISABLED = "1"
+$env:CIRCLE_NODE_TOTAL = "4"
 Remove-Item ".next" -Recurse -Force -ErrorAction SilentlyContinue
 & $node "node_modules/next/dist/bin/next" build --webpack
 if ($LASTEXITCODE -ne 0) { throw "next build 失败" }
