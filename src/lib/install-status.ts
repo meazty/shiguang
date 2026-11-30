@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { getDb } from "@/lib/db";
-import { installConfigPath } from "@/lib/database-config";
+import { databaseProvider, installConfigPath } from "@/lib/database-config";
 
 export function hasOwnerAccount(): boolean {
   try {
@@ -18,5 +18,7 @@ export function hasInstallConfig(): boolean {
 }
 
 export function needsSetup(): boolean {
-  return !hasInstallConfig() || !hasOwnerAccount();
+  if (!hasInstallConfig()) return true;
+  // PostgreSQL keeps accounts in PG, so the SQLite owner check does not apply.
+  return databaseProvider() === "sqlite" && !hasOwnerAccount();
 }

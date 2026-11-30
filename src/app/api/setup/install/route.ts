@@ -35,37 +35,39 @@ async function installPostgres(
     connectionTimeoutMillis: 10_000,
     max: 1,
   });
+  const client = await pool.connect();
   try {
-    await pool.query("SELECT 1");
-    await pool.query(schema);
+    await client.query("BEGIN");
+    await client.query("SELECT 1");
+    await client.query(schema);
     const { hash, salt } = ownerPassword(password);
     const id = newId();
     const now = nowIso();
     const workspaceId = newId();
     const auth = readAuth();
-    await pool.query(
+    await client.query(
       `INSERT INTO accounts
         (id, username, display_name, password_hash, salt, role, created_at)
        VALUES ($1, $2, $3, $4, $5, 'owner', $6)`,
       [id, username, displayName || username, hash, salt, now],
     );
-    await pool.query(
+    await client.query(
       `INSERT INTO workspaces
         (id, name, description, owner_account_id, created_at)
        VALUES ($1, $2, '', $3, $4)`,
       [workspaceId, "我的空间", id, now],
     );
-    await pool.query(
+    await client.query(
       `INSERT INTO workspace_members
         (id, workspace_id, account_id, name, email, role, created_at)
        VALUES ($1, $2, $3, $4, '', 'manager', $5)`,
       [newId(), workspaceId, id, displayName || username, now],
     );
-    await pool.query(
+    await client.query(
       "INSERT INTO meta (key, value) VALUES ('active_workspace', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
       [workspaceId],
     );
-    await pool.query(
+    await client.query(
       "INSERT INTO meta (key, value) VALUES ('auth', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
       [
         JSON.stringify({
@@ -76,7 +78,12 @@ async function installPostgres(
         }),
       ],
     );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
   } finally {
+    client.release();
     await pool.end();
   }
 }

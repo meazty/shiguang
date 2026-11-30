@@ -3382,3 +3382,16 @@
 - 选择 PostgreSQL 后提示重启服务生效；SQLite 保持即时完成并登录。
 - SQLite 全新安装实测 200、登录 200；PostgreSQL 仅做错误连接返回 400 的验证，尚未在真实 PG 实例完成端到端测试。
 - fpk 更新 1.0.4。
+## 第三百一十八阶段：1.0.0 发布审计
+
+### [x] 458. 安装与文档问题修复
+
+- 修复 PostgreSQL 初始化后因 SQLite owner 检查被反复重定向到 `/setup` 的问题。
+- PostgreSQL 安装改为单事务：schema、owner、默认空间、auth 配置失败时整体回滚。
+- 修正 README 中“没有登录鉴权”的过期描述。
+- 重新生成 1.0.0 fpk，manifest、设置关于页、package.json 版本与开发者信息一致。
+
+### [ ] 459. 仍待验证
+
+- 用真实 PostgreSQL 实例跑通安装、重启、登录、页面读写。
+- 在 fnOS 真机验证 1.0.0 安装、升级、卸载备份。
