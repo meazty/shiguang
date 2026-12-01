@@ -127,9 +127,15 @@ src/
 ## 脚本
 
 ```bash
-node scripts/smoke.mjs   # 接口冒烟测试（需先启动 dev 或 start）
+pnpm test                # 单元测试（vitest）
+pnpm e2e                 # 端到端冒烟（自举临时实例，API + UI）
+pnpm e2e:api             # 仅 API 冒烟
+pnpm e2e:ui              # 仅 UI 冒烟（需 Chrome）
+node scripts/smoke.mjs   # 旧版接口冒烟（需先启动 dev 或 start）
 node scripts/shots.mjs   # 截图（需 Chrome；可用 CHROME_PATH / BASE_URL 覆盖）
 ```
+
+端到端用例见 `scripts/e2e/`，用法与扩展方式见 [scripts/e2e/README.md](./scripts/e2e/README.md)。
 
 ## 边界
 

@@ -1,0 +1,48 @@
+# E2E 冒烟
+
+统一的可复跑端到端冒烟测试。取代 `scripts/` 顶层那批一次性 puppeteer 脚本用于回归主链路；那些脚本保留作单项深挖。
+
+## 用法
+
+```bash
+pnpm build          # e2e 需要 .next 构建产物
+pnpm e2e            # API + UI
+pnpm e2e:api        # 仅 API
+pnpm e2e:ui         # 仅 UI（需要本机 Chrome）
+```
+
+默认**自举一个隔离实例**：在系统临时目录建一个一次性 SQLite 库，用 `/api/setup/install` 创建 owner，跑完自动删除，不碰你的真实数据。
+
+## 两种模式
+
+| 模式 | 触发 | 说明 |
+|---|---|---|
+| 自举 | 默认 | 临时库 + 端口 3310/3320/…，自动安装 owner（`e2e` / `E2e-pass-123`） |
+| 外部 | 设置 `E2E_BASE_URL` | 直接打已运行的实例，不再自举 |
+
+外部模式下登录凭据通过环境变量提供；缺失时已登录流程会 `SKIP`，未登录检查照常跑。
+
+## 环境变量
+
+| 变量 | 默认 | 用途 |
+|---|---|---|
+| `E2E_BASE_URL` | — | 指定外部实例，例如 `http://localhost:3210` |
+| `E2E_USERNAME` | `e2e` | 登录用户名 |
+| `E2E_PASSWORD` | `E2e-pass-123` | 登录密码 |
+| `CHROME_PATH` | 自动探测 | Chrome/Edge 可执行文件路径 |
+
+## 覆盖范围
+
+- 未登录：`/api/pages` 401、`/api/health` 200、`/login` 200、`/` 跳登录
+- 已登录：会话有效、建页、保存/读取文档、搜索命中、创建分享并只读访问、历史版本、评论、未知页 404
+- UI：登录页表单、应用外壳、编辑器挂载、404 文案、无严重前端报错
+
+## 扩展
+
+- 新增 API 断言：在 `run.mjs` 的 `apiSuite` 里用 `req(base, path, { headers:{cookie} })` + `checker.check(...)`。
+- 新增 UI 断言：在 `uiSuite` 里复用同一个 `page`，断言尽量宽松（选择器/文案），避免像素级脆弱判断。
+- 需要登录态：`cookie` 参数已注入到浏览器，直接访问受保护路由即可。
+
+## CI
+
+`.github/workflows/ci.yml` 在 `Build` 之后安装 Chrome（`browser-actions/setup-chrome`）并执行 `pnpm e2e`；自举临时实例，无需外部凭据或数据库。
