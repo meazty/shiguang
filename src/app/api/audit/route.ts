@@ -1,10 +1,29 @@
 import { NextResponse } from "next/server";
-import { listAudit } from "@/lib/audit";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { clearAudit, isAuditGroup, listAudit } from "@/lib/audit";
 import { denyAdminAsync } from "@/lib/permissions";
+
 export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   const denied = await denyAdminAsync(request);
   if (denied) return denied;
-  const limit = Number(new URL(request.url).searchParams.get("limit") ?? 30);
-  return NextResponse.json({ events: await listAudit(limit) });
+  const url = new URL(request.url);
+  const rawLimit = Number(url.searchParams.get("limit") ?? 30);
+  const rawOffset = Number(url.searchParams.get("offset") ?? 0);
+  const rawGroup = url.searchParams.get("group");
+  const page = await listAudit({
+    limit: Number.isFinite(rawLimit) ? rawLimit : 30,
+    offset: Number.isFinite(rawOffset) ? rawOffset : 0,
+    group: isAuditGroup(rawGroup) ? rawGroup : "all",
+  });
+  return NextResponse.json(page);
+}
+
+export async function DELETE(request: Request) {
+  const denied = await denyAdminAsync(request);
+  if (denied) return denied;
+  const actor = (await accountForRequestAsync(request))?.username;
+  const result = await clearAudit(actor);
+  return NextResponse.json({ ok: true, ...result });
 }
