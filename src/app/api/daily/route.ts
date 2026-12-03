@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { getOrCreateDaily } from "@/lib/pages";
+import { asyncGetOrCreateDaily } from "@/lib/pages-async";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { activeWorkspaceForAsync } from "@/lib/isolation";
+import { getActiveWorkspaceIdAsync } from "@/lib/workspaces";
 import { todayKey } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -10,5 +13,9 @@ export async function POST(request: Request) {
     body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
       ? body.date
       : todayKey();
-  return NextResponse.json({ page: getOrCreateDaily(date) });
+  const account = await accountForRequestAsync(request);
+  const workspaceId = account
+    ? await activeWorkspaceForAsync(account)
+    : await getActiveWorkspaceIdAsync();
+  return NextResponse.json({ page: await asyncGetOrCreateDaily(date, workspaceId) });
 }

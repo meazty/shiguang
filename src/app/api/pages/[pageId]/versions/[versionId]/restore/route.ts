@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { asyncRestoreVersion } from "@/lib/pages-async";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { logAudit } from "@/lib/audit";
+import { asyncGetPage, asyncRestoreVersion } from "@/lib/pages-async";
 import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyWriteAsync } from "@/lib/permissions";
 
@@ -16,5 +18,12 @@ export async function POST(request: Request, { params }: Params) {
   }
   const doc = await asyncRestoreVersion(pageId, versionId);
   if (!doc) return NextResponse.json({ error: "版本不存在" }, { status: 404 });
+  const page = await asyncGetPage(pageId);
+  await logAudit({
+    action: "page.version.restore",
+    target: pageId,
+    detail: page?.title.trim() || "未命名页面",
+    actor: (await accountForRequestAsync(request))?.username,
+  });
   return NextResponse.json({ doc });
 }

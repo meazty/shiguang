@@ -157,7 +157,7 @@ export function verifyPageUnlock(
 
 export async function hasPageUnlock(pageId: string): Promise<boolean> {
   const store = await cookies();
-  return verifyPageUnlock(
+  return verifyPageUnlockAsync(
     pageId,
     store.get(pageUnlockCookieName(pageId))?.value,
   );

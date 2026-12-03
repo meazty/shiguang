@@ -1,8 +1,9 @@
 import nodeCrypto from "node:crypto";
 import { getAsyncDbAdapter } from "@/lib/db/client";
-import { newId, nowIso } from "@/lib/db";
+import { newId, normalizeTimestamp, nowIso } from "@/lib/db";
 import { cloneDatabase } from "@/lib/databases";
-import type { Page } from "@/lib/types";
+import { collectPageLinkIds, collectText } from "@/lib/search-text";
+import type { Backlink, Page } from "@/lib/types";
 
 function parseTags(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
@@ -53,6 +54,20 @@ export async function asyncListPages(
   return rows.map(asPage);
 }
 
+export async function asyncListPagesForWorkspaces(
+  workspaceIds: string[],
+  includeArchived = false,
+): Promise<Page[]> {
+  if (workspaceIds.length === 0) return [];
+  const archived = includeArchived ? "" : "archived_at IS NULL AND ";
+  const placeholders = workspaceIds.map(() => "?").join(", ");
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    `SELECT * FROM pages WHERE ${archived}workspace_id IN (${placeholders}) ORDER BY position ASC`,
+    workspaceIds,
+  );
+  return rows.map(asPage);
+}
+
 export async function asyncGetPage(id: string): Promise<Page | null> {
   const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
     "SELECT * FROM pages WHERE id = ?",
@@ -61,12 +76,70 @@ export async function asyncGetPage(id: string): Promise<Page | null> {
   return row ? asPage(row) : null;
 }
 
+/** Ancestor pages of `pageId` from `rootId` down to its parent (root included). */
+export async function asyncPageAncestorChain(
+  rootId: string,
+  pageId: string,
+): Promise<Page[]> {
+  if (pageId === rootId) return [];
+  const chain: Page[] = [];
+  let cursor: string | null = (await asyncGetPage(pageId))?.parentId ?? null;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor)) {
+    seen.add(cursor);
+    const page = await asyncGetPage(cursor);
+    if (!page) return [];
+    chain.push(page);
+    if (page.id === rootId) {
+      chain.reverse();
+      return chain;
+    }
+    cursor = page.parentId ?? null;
+  }
+  return [];
+}
+
+/** Direct, non-archived children of a page in display order. */
+export async function asyncListChildPages(parentId: string): Promise<Page[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE parent_id = ? AND archived_at IS NULL ORDER BY position ASC, created_at ASC",
+    [parentId],
+  );
+  return rows.map(asPage);
+}
+
+/** True when `pageId` is `ancestorId` itself or one of its descendants. */
+export async function asyncPageIsWithin(
+  ancestorId: string,
+  pageId: string,
+): Promise<boolean> {
+  let cursor: string | null = pageId;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor)) {
+    if (cursor === ancestorId) return true;
+    seen.add(cursor);
+    const page = await asyncGetPage(cursor);
+    cursor = page?.parentId ?? null;
+  }
+  return false;
+}
+
 export async function asyncGetDoc(pageId: string): Promise<string | null> {
   const row = await getAsyncDbAdapter().get<{ doc?: string }>(
     "SELECT doc FROM page_docs WHERE page_id = ?",
     [pageId],
   );
   return row?.doc ?? null;
+}
+
+export async function asyncGetDocUpdatedAt(
+  pageId: string,
+): Promise<string | null> {
+  const row = await getAsyncDbAdapter().get<{ updated_at?: unknown }>(
+    "SELECT updated_at FROM page_docs WHERE page_id = ?",
+    [pageId],
+  );
+  return normalizeTimestamp(row?.updated_at);
 }
 
 export async function asyncCreatePage(input: {
@@ -87,6 +160,14 @@ export async function asyncCreatePage(input: {
   ).padStart(8, "0");
   const id = newId();
   const now = nowIso();
+  let workspaceId = input.workspaceId ?? null;
+  if (!workspaceId && input.parentId) {
+    const parent = await db.get<{ workspace_id?: string | null }>(
+      "SELECT workspace_id FROM pages WHERE id = ?",
+      [input.parentId],
+    );
+    workspaceId = parent?.workspace_id ?? null;
+  }
   await db.run(
     `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at, workspace_id)
      VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
@@ -99,10 +180,37 @@ export async function asyncCreatePage(input: {
       0,
       now,
       now,
-      input.workspaceId ?? null,
+      workspaceId,
     ],
   );
   return (await asyncGetPage(id))!;
+}
+
+export async function asyncGetOrCreateDaily(
+  dateKey: string,
+  workspaceId: string | null = null,
+): Promise<Page> {
+  const db = getAsyncDbAdapter();
+  const parent = await db.get<Record<string, unknown>>(
+    workspaceId
+      ? "SELECT * FROM pages WHERE lower(title) = '日记' AND archived_at IS NULL AND workspace_id = ? LIMIT 1"
+      : "SELECT * FROM pages WHERE lower(title) = '日记' AND archived_at IS NULL AND workspace_id IS NULL LIMIT 1",
+    workspaceId ? [workspaceId] : [],
+  );
+  const parentPage = parent
+    ? asPage(parent)
+    : await asyncCreatePage({ title: "日记", icon: "📅", workspaceId });
+  const existing = await db.get<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE parent_id = ? AND title = ? AND archived_at IS NULL LIMIT 1",
+    [parentPage.id, dateKey],
+  );
+  if (existing) return asPage(existing);
+  return asyncCreatePage({
+    title: dateKey,
+    parentId: parentPage.id,
+    icon: "📅",
+    workspaceId,
+  });
 }
 export async function asyncIsDescendantOf(
   pageId: string,
@@ -153,7 +261,20 @@ export async function asyncPurgePage(id: string): Promise<void> {
      SELECT id FROM subtree`,
     [id],
   );
+  const now = nowIso();
   for (const row of rows) {
+    const synced = await db.get<{ found: number }>(
+      "SELECT 1 AS found FROM sync_state WHERE page_id = ?",
+      [row.id],
+    );
+    if (synced) {
+      await db.run(
+        `INSERT INTO sync_tombstones (page_id, deleted_at, pushed_at) VALUES (?, ?, NULL)
+         ON CONFLICT (page_id) DO UPDATE SET deleted_at = excluded.deleted_at, pushed_at = NULL`,
+        [row.id, now],
+      );
+      await db.run("DELETE FROM sync_state WHERE page_id = ?", [row.id]);
+    }
     await db.run("DELETE FROM pages WHERE id = ?", [row.id]);
   }
 }
@@ -235,7 +356,7 @@ export async function asyncListVersions(pageId: string) {
   return rows.map((row) => ({
     id: String(row.id),
     pageId: String(row.page_id),
-    createdAt: String(row.created_at),
+    createdAt: new Date(String(row.created_at)).toISOString(),
   }));
 }
 
@@ -298,67 +419,141 @@ function asShare(row: Record<string, unknown>): AsyncShareSettings {
     token: String(row.token),
     pageId: String(row.page_id),
     permission: row.permission === "commenter" ? "commenter" : "viewer",
-    expiresAt: row.expires_at ? String(row.expires_at) : null,
+    expiresAt: row.expires_at
+      ? new Date(String(row.expires_at)).toISOString()
+      : null,
     hasKey: Boolean(row.key_hash),
-    createdAt: String(row.created_at),
+    createdAt: new Date(String(row.created_at)).toISOString(),
   };
 }
 
-export async function asyncGetShareForPage(pageId: string) {
-  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
-    "SELECT * FROM page_shares WHERE page_id = ? LIMIT 1",
+export async function asyncListSharesForPage(
+  pageId: string,
+): Promise<AsyncShareSettings[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE page_id = ? ORDER BY created_at ASC",
     [pageId],
+  );
+  return rows.map(asShare);
+}
+
+export async function asyncGetShareByToken(token: string) {
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE token = ?",
+    [token],
   );
   return row ? asShare(row) : null;
 }
 
-export async function asyncUpsertShare(
-  pageId: string,
-  input: {
-    permission?: "viewer" | "commenter";
-    expiresAt?: string | null;
-    accessKey?: string | null;
-  },
-) {
-  const db = getAsyncDbAdapter();
-  const existing = await asyncGetShareForPage(pageId);
-  const permission = input.permission ?? existing?.permission ?? "viewer";
-  const expiresAt =
-    input.expiresAt !== undefined
-      ? input.expiresAt
-      : (existing?.expiresAt ?? null);
-  if (!existing) {
-    const token = nodeCrypto.randomUUID().replace(/-/g, "").slice(0, 16);
-    const salt = input.accessKey
-      ? nodeCrypto.randomBytes(16).toString("hex")
-      : null;
-    const hash = input.accessKey
-      ? nodeCrypto.scryptSync(input.accessKey, salt!, 32).toString("hex")
-      : null;
-    await db.run(
-      "INSERT INTO page_shares (token, page_id, role, permission, expires_at, key_salt, key_hash, created_at) VALUES (?, ?, 'viewer', ?, ?, ?, ?, ?)",
-      [token, pageId, permission, expiresAt, salt, hash, nowIso()],
-    );
-  } else {
-    const salt = input.accessKey
-      ? nodeCrypto.randomBytes(16).toString("hex")
-      : null;
-    const hash = input.accessKey
-      ? nodeCrypto.scryptSync(input.accessKey, salt!, 32).toString("hex")
-      : null;
-    await db.run(
-      `UPDATE page_shares SET permission = ?, expires_at = ?,
-       key_salt = COALESCE(?, key_salt), key_hash = COALESCE(?, key_hash) WHERE page_id = ?`,
-      [permission, expiresAt, salt, hash, pageId],
-    );
-  }
-  return asyncGetShareForPage(pageId);
+export function shareCookieName(token: string): string {
+  return `sg_share_${token}`;
 }
 
-export async function asyncRevokeShare(pageId: string): Promise<void> {
-  await getAsyncDbAdapter().run("DELETE FROM page_shares WHERE page_id = ?", [
-    pageId,
-  ]);
+export async function asyncShareCookieValue(token: string): Promise<string> {
+  const row = await getAsyncDbAdapter().get<{ key_hash?: string | null }>(
+    "SELECT key_hash FROM page_shares WHERE token = ?",
+    [token],
+  );
+  return nodeCrypto
+    .createHash("sha256")
+    .update(`${token}:${row?.key_hash ?? ""}`)
+    .digest("hex");
+}
+
+export async function asyncVerifyShareKey(
+  token: string,
+  key: string,
+): Promise<boolean> {
+  const row = await getAsyncDbAdapter().get<{
+    key_salt?: string | null;
+    key_hash?: string | null;
+  }>("SELECT key_salt, key_hash FROM page_shares WHERE token = ?", [token]);
+  if (!row?.key_salt || !row.key_hash) return false;
+  const actual = nodeCrypto.scryptSync(key, row.key_salt, 32).toString("hex");
+  const expected = Buffer.from(row.key_hash, "hex");
+  const candidate = Buffer.from(actual, "hex");
+  return (
+    expected.length === candidate.length &&
+    nodeCrypto.timingSafeEqual(expected, candidate)
+  );
+}
+
+type ShareInput = {
+  permission?: "viewer" | "commenter";
+  expiresAt?: string | null;
+  accessKey?: string | null;
+};
+
+function shareKeyFields(accessKey?: string | null) {
+  if (!accessKey) return { salt: null as string | null, hash: null as string | null };
+  const salt = nodeCrypto.randomBytes(16).toString("hex");
+  const hash = nodeCrypto.scryptSync(accessKey, salt, 32).toString("hex");
+  return { salt, hash };
+}
+
+export async function asyncCreateShare(
+  pageId: string,
+  input: ShareInput,
+): Promise<AsyncShareSettings | null> {
+  const db = getAsyncDbAdapter();
+  const token = nodeCrypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  const { salt, hash } = shareKeyFields(input.accessKey);
+  await db.run(
+    "INSERT INTO page_shares (token, page_id, role, permission, expires_at, key_salt, key_hash, created_at) VALUES (?, ?, 'viewer', ?, ?, ?, ?, ?)",
+    [
+      token,
+      pageId,
+      input.permission === "commenter" ? "commenter" : "viewer",
+      input.expiresAt ?? null,
+      salt,
+      hash,
+      nowIso(),
+    ],
+  );
+  const row = await db.get<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE token = ?",
+    [token],
+  );
+  return row ? asShare(row) : null;
+}
+
+export async function asyncUpdateShare(
+  token: string,
+  pageId: string,
+  input: ShareInput,
+): Promise<AsyncShareSettings | null> {
+  const db = getAsyncDbAdapter();
+  const row = await db.get<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE token = ? AND page_id = ?",
+    [token, pageId],
+  );
+  if (!row) return null;
+  const existing = asShare(row);
+  const permission = input.permission ?? existing.permission;
+  const expiresAt =
+    input.expiresAt !== undefined ? input.expiresAt : existing.expiresAt;
+  const { salt, hash } = shareKeyFields(input.accessKey);
+  await db.run(
+    `UPDATE page_shares SET permission = ?, expires_at = ?,
+     key_salt = COALESCE(?, key_salt), key_hash = COALESCE(?, key_hash)
+     WHERE token = ? AND page_id = ?`,
+    [permission, expiresAt, salt, hash, token, pageId],
+  );
+  const updated = await db.get<Record<string, unknown>>(
+    "SELECT * FROM page_shares WHERE token = ?",
+    [token],
+  );
+  return updated ? asShare(updated) : null;
+}
+
+export async function asyncRevokeShareByToken(
+  pageId: string,
+  token: string,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "DELETE FROM page_shares WHERE token = ? AND page_id = ?",
+    [token, pageId],
+  );
 }
 
 export async function asyncDuplicatePage(id: string): Promise<Page | null> {
@@ -429,4 +624,263 @@ export async function asyncDuplicatePage(id: string): Promise<Page | null> {
     );
   }
   return asyncGetPage(copyId);
+}
+
+export async function asyncGetAncestors(id: string): Promise<Page[]> {
+  const chain: Page[] = [];
+  let current = await asyncGetPage(id);
+  const seen = new Set<string>();
+  while (current?.parentId && !seen.has(current.parentId)) {
+    seen.add(current.parentId);
+    const parent = await asyncGetPage(current.parentId);
+    if (!parent) break;
+    chain.unshift(parent);
+    current = parent;
+  }
+  return chain;
+}
+
+export async function asyncMovePage(
+  id: string,
+  input: {
+    parentId: string | null;
+    beforeId?: string | null;
+    afterId?: string | null;
+  },
+): Promise<Page | null> {
+  const page = await asyncGetPage(id);
+  if (!page) return null;
+  if (input.parentId === id) return null;
+  if (
+    input.parentId &&
+    (await asyncIsDescendantOf(id, input.parentId))
+  ) {
+    return null;
+  }
+  const db = getAsyncDbAdapter();
+  const siblings = await db.all<{ id: string }>(
+    input.parentId
+      ? "SELECT id FROM pages WHERE parent_id = ? AND id != ? ORDER BY position ASC, created_at ASC"
+      : "SELECT id FROM pages WHERE parent_id IS NULL AND id != ? ORDER BY position ASC, created_at ASC",
+    input.parentId ? [input.parentId, id] : [id],
+  );
+  const ordered = siblings.map((row) => row.id);
+  let index = ordered.length;
+  if (input.beforeId) {
+    const found = ordered.indexOf(input.beforeId);
+    if (found >= 0) index = found;
+  } else if (input.afterId) {
+    const found = ordered.indexOf(input.afterId);
+    if (found >= 0) index = found + 1;
+  }
+  ordered.splice(index, 0, id);
+  await db.transaction(async (tx) => {
+    await tx.run("UPDATE pages SET parent_id = ? WHERE id = ?", [
+      input.parentId,
+      id,
+    ]);
+    for (let position = 0; position < ordered.length; position += 1) {
+      await tx.run("UPDATE pages SET position = ? WHERE id = ?", [
+        String(position + 1).padStart(8, "0"),
+        ordered[position],
+      ]);
+    }
+  });
+  return asyncGetPage(id);
+}
+
+async function hasActiveDescendant(id: string): Promise<boolean> {
+  const row = await getAsyncDbAdapter().get<{ found: number }>(
+    `WITH RECURSIVE subtree(id) AS (
+       SELECT id FROM pages WHERE parent_id = ?
+       UNION ALL
+       SELECT pages.id FROM pages JOIN subtree ON pages.parent_id = subtree.id
+     )
+     SELECT 1 AS found FROM pages
+     JOIN subtree ON pages.id = subtree.id
+     WHERE pages.archived_at IS NULL LIMIT 1`,
+    [id],
+  );
+  return Boolean(row);
+}
+
+export async function asyncPurgeExpiredTrash(days = 30): Promise<number> {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const db = getAsyncDbAdapter();
+  const rows = await db.all<{ id: string }>(
+    "SELECT id FROM pages WHERE archived_at IS NOT NULL AND archived_at < ?",
+    [cutoff],
+  );
+  let purged = 0;
+  for (const row of rows) {
+    if (await hasActiveDescendant(row.id)) continue;
+    await db.run("DELETE FROM pages WHERE id = ?", [row.id]);
+    purged += 1;
+  }
+  return purged;
+}
+
+export async function asyncListArchivedPages(): Promise<Page[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE archived_at IS NOT NULL ORDER BY archived_at DESC",
+  );
+  return rows.map(asPage);
+}
+
+export async function asyncListRecentPages(limit = 12): Promise<Page[]> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE archived_at IS NULL ORDER BY updated_at DESC LIMIT ?",
+    [limit],
+  );
+  return rows.map(asPage);
+}
+
+export async function asyncVersionStats(): Promise<{
+  count: number;
+  bytes: number;
+}> {
+  const row = await getAsyncDbAdapter().get<{ count?: number; bytes?: number }>(
+    "SELECT COUNT(*) AS count, COALESCE(SUM(LENGTH(doc)), 0) AS bytes FROM page_versions",
+  );
+  return { count: Number(row?.count ?? 0), bytes: Number(row?.bytes ?? 0) };
+}
+
+export async function asyncPruneVersions(options?: {
+  keepPerPage?: number;
+  olderThanDays?: number;
+}): Promise<number> {
+  const db = getAsyncDbAdapter();
+  const keep = Math.max(1, options?.keepPerPage ?? 20);
+  const days = Math.max(1, options?.olderThanDays ?? 90);
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const before = (await asyncVersionStats()).count;
+  await db.run("DELETE FROM page_versions WHERE created_at < ?", [cutoff]);
+  await db.run(
+    `DELETE FROM page_versions
+     WHERE id IN (
+       SELECT id FROM (
+         SELECT id, ROW_NUMBER() OVER (
+           PARTITION BY page_id ORDER BY created_at DESC
+         ) AS row_number
+         FROM page_versions
+       ) AS ranked
+       WHERE row_number > ?
+     )`,
+    [keep],
+  );
+  return before - (await asyncVersionStats()).count;
+}
+
+export async function asyncFindPageByTitle(title: string): Promise<Page | null> {
+  const row = await getAsyncDbAdapter().get<Record<string, unknown>>(
+    "SELECT * FROM pages WHERE lower(title) = lower(?) AND archived_at IS NULL LIMIT 1",
+    [title],
+  );
+  return row ? asPage(row) : null;
+}
+
+function backlinkSnippet(
+  docJson: string | null | undefined,
+  targetId: string,
+  targetTitle: string,
+): string | null {
+  if (!docJson) return null;
+  let blocks: unknown;
+  try {
+    blocks = JSON.parse(docJson);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(blocks)) return null;
+  for (const block of blocks) {
+    const ids = new Set<string>();
+    collectPageLinkIds(block, ids);
+    const parts: string[] = [];
+    collectText(block, parts);
+    const text = parts.join(" ").replace(/\s+/g, " ").trim();
+    const byTitle =
+      targetTitle.trim().length > 0 &&
+      text.includes(`[[${targetTitle.trim()}]]`);
+    if (!ids.has(targetId) && !byTitle) continue;
+    return (text || targetTitle || "引用了这个页面").slice(0, 160);
+  }
+  return null;
+}
+
+export async function asyncListBacklinks(pageId: string): Promise<Backlink[]> {
+  const target = await asyncGetPage(pageId);
+  const rows = await getAsyncDbAdapter().all<{
+    id: string;
+    title?: string | null;
+    icon?: string | null;
+    updated_at: unknown;
+    doc_json?: string | null;
+  }>(
+    `SELECT p.id, p.title, p.icon, p.updated_at, d.doc AS doc_json
+     FROM page_links l
+     JOIN pages p ON p.id = l.source_id
+     LEFT JOIN page_docs d ON d.page_id = p.id
+     WHERE l.target_id = ? AND p.archived_at IS NULL
+     ORDER BY p.updated_at DESC`,
+    [pageId],
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    icon: row.icon ? String(row.icon) : null,
+    updatedAt: new Date(String(row.updated_at)).toISOString(),
+    snippet: backlinkSnippet(
+      row.doc_json ? String(row.doc_json) : null,
+      pageId,
+      target?.title ?? "",
+    ),
+  }));
+}
+
+export async function asyncRebuildLinks(
+  pageId: string,
+  docJson: string,
+): Promise<void> {
+  const db = getAsyncDbAdapter();
+  await db.run("DELETE FROM page_links WHERE source_id = ?", [pageId]);
+
+  let blocks: unknown;
+  try {
+    blocks = JSON.parse(docJson);
+  } catch {
+    return;
+  }
+
+  const targets = new Set<string>();
+  collectPageLinkIds(blocks, targets);
+
+  const texts: string[] = [];
+  collectText(blocks, texts);
+  const joined = texts.join(" ");
+  for (const match of joined.matchAll(/\[\[([^[\]\n]{1,80})\]\]/g)) {
+    const found = await asyncFindPageByTitle(match[1].trim());
+    if (found) targets.add(found.id);
+  }
+
+  targets.delete(pageId);
+  for (const target of targets) {
+    if (!(await asyncGetPage(target))) continue;
+    await db.run(
+      "INSERT INTO page_links (source_id, target_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+      [pageId, target],
+    );
+  }
+}
+
+export async function asyncGetSharedPage(
+  token: string,
+): Promise<{ page: Page; doc: string | null; share: AsyncShareSettings } | null> {
+  const share = await asyncGetShareByToken(token);
+  if (!share) return null;
+  if (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now()) {
+    return null;
+  }
+  const page = await asyncGetPage(share.pageId);
+  if (!page) return null;
+  return { page, doc: await asyncGetDoc(page.id), share };
 }

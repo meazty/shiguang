@@ -11,6 +11,7 @@ import {
   verifyRecoveryCodeAsync,
 } from "@/lib/page-lock";
 import { denyWriteAsync } from "@/lib/permissions";
+import { isSecureRequest } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function POST(request: Request, { params }: Params) {
   const cookieOptions = {
     httpOnly: true,
     sameSite: "lax" as const,
+    secure: isSecureRequest(request),
     path: "/",
     maxAge: pageUnlockMaxAge,
   };

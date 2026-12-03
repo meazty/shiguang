@@ -4,16 +4,19 @@ import { notFound } from "next/navigation";
 import { PageClient } from "@/components/page/page-client";
 import { PageLockScreen } from "@/components/page/page-lock-screen";
 import {
-  getAncestors,
-  listBacklinks,
-  listComments,
-} from "@/lib/pages";
-import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
+  asyncGetAncestors,
+  asyncGetDoc,
+  asyncGetDocUpdatedAt,
+  asyncGetPage,
+  asyncListBacklinks,
+} from "@/lib/pages-async";
+import { asyncListComments } from "@/lib/comments-async";
 import {
   pageUnlockCookieName,
   verifyPageUnlockAsync,
 } from "@/lib/page-lock";
 import { accountForTokenAsync } from "@/lib/accounts";
+import { markMemberShareSeenAsync } from "@/lib/page-member-shares";
 import { roleForPageAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +39,7 @@ export default async function PageRoute({ params }: Params) {
   if (!page) notFound();
   const account = await accountForTokenAsync((await cookies()).get("sg_session")?.value);
   if (account && !(await roleForPageAsync(account, pageId))) notFound();
+  if (account) await markMemberShareSeenAsync(pageId, account.id);
 
   if (page.locked) {
     const store = await cookies();
@@ -55,15 +59,22 @@ export default async function PageRoute({ params }: Params) {
     }
   }
 
-  const doc = await asyncGetDoc(pageId);
+  const [doc, docUpdatedAt, ancestors, backlinks, comments] = await Promise.all([
+    asyncGetDoc(pageId),
+    asyncGetDocUpdatedAt(pageId),
+    asyncGetAncestors(pageId),
+    asyncListBacklinks(pageId),
+    asyncListComments(pageId),
+  ]);
   const lazyDoc = (doc?.length ?? 0) > 120_000;
   const data = {
     page,
     doc: lazyDoc ? null : doc,
     docLazy: lazyDoc,
-    ancestors: getAncestors(pageId),
-    backlinks: listBacklinks(pageId),
-    openComments: listComments(pageId).filter((c) => !c.resolvedAt).length,
+    docUpdatedAt,
+    ancestors,
+    backlinks,
+    openComments: comments.filter((c) => !c.resolvedAt).length,
   };
 
   return <PageClient data={data} />;

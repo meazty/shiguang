@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
-import { listRecentPages, type SearchHit } from "@/lib/pages";
-import { asyncSearchPages } from "@/lib/search-async";
+import { asyncListRecentPages } from "@/lib/pages-async";
+import { asyncSearchPages, type SearchHit } from "@/lib/search-async";
 import { accountForRequestAsync } from "@/lib/accounts";
+import { aiRateLimited } from "@/lib/ai-limit";
+import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
@@ -20,20 +22,35 @@ function parseIds(text: string): string[] {
 }
 
 export async function GET(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
+  const limited = aiRateLimited(account.id, "semantic", 120);
+  if (limited) return limited;
   const query = (new URL(request.url).searchParams.get("q") ?? "").trim();
   if (!query) return NextResponse.json({ pages: [], semantic: false });
 
+  const visibleIds = new Set(
+    (await visiblePagesAsync(account)).map((page) => page.id),
+  );
   const found = new Map<string, SearchHit>();
-  for (const page of await asyncSearchPages(query, 40)) found.set(page.id, page);
+  for (const page of await asyncSearchPages(query, 40)) {
+    if (visibleIds.has(page.id)) found.set(page.id, page);
+  }
   if (found.size < 2) {
     for (const term of query.split(/[\s,，、]+/).filter(Boolean)) {
-      for (const page of await asyncSearchPages(term, 20)) found.set(page.id, page);
+      for (const page of await asyncSearchPages(term, 20)) {
+        if (visibleIds.has(page.id)) found.set(page.id, page);
+      }
       if (found.size >= 12) break;
     }
   }
   if (found.size < 2) {
-    for (const page of listRecentPages(40)) {
-      if (!found.has(page.id)) found.set(page.id, { ...page, snippet: null });
+    for (const page of await asyncListRecentPages(40)) {
+      if (!found.has(page.id) && visibleIds.has(page.id)) {
+        found.set(page.id, { ...page, snippet: null });
+      }
     }
   }
   const candidates = [...found.values()].slice(0, 40);
@@ -47,7 +64,6 @@ export async function GET(request: Request) {
     .join("\n");
 
   try {
-    const account = await accountForRequestAsync(request);
     const answer = await callAI(
       [
         {
@@ -60,7 +76,7 @@ export async function GET(request: Request) {
           content: `查询：${query}\n\n候选页面：\n${lines}`,
         },
       ],
-      { maxTokens: 500, temperature: 0.1 },
+      { maxTokens: 500, temperature: 0.1, accountId: account.id },
     );
     const ids = parseIds(answer);
     const byId = new Map(candidates.map((page) => [page.id, page]));

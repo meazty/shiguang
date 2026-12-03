@@ -12,8 +12,8 @@ import {
 } from "@/lib/database-transfer";
 import {
   getObject,
-  listStoredObjects,
-  readStorageConfig,
+  listObjects,
+  readStorageConfigAsync,
   s3Ready,
 } from "@/lib/s3";
 import { createZip, type ZipEntry } from "@/lib/zip";
@@ -124,12 +124,17 @@ export async function GET(request: Request) {
     ),
   });
 
-  const config = readStorageConfig();
+  const scope = account && account.role !== "owner" ? account.id : undefined;
+  const config = await readStorageConfigAsync(scope);
   try {
     if (s3Ready(config)) {
-      const objects = await listStoredObjects(500);
+      const objects = await listObjects(
+        scope ? `accounts/${scope}/` : "accounts/",
+        500,
+        config,
+      );
       for (const [index, object] of objects.entries()) {
-        const objectData = await getObject(object.key);
+        const objectData = await getObject(object.key, config);
         if (!objectData) continue;
         const name = safeName(
           object.key.split("/").pop() ?? `file-${index}`,

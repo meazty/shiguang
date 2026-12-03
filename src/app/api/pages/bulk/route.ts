@@ -63,13 +63,24 @@ export async function POST(request: Request) {
   if (action === "move") {
     const parentId =
       typeof body.parentId === "string" && body.parentId ? body.parentId : null;
-    if (parentId && !(await asyncGetPage(parentId))) {
+    const parent = parentId ? await asyncGetPage(parentId) : null;
+    if (parentId && !parent) {
       return NextResponse.json({ error: "目标页面不存在" }, { status: 404 });
+    }
+    if (parentId) {
+      const targetDenied = await denyWriteAsync(request, parentId);
+      if (targetDenied) {
+        return NextResponse.json({ error: "目标页面不存在" }, { status: 404 });
+      }
     }
     let count = 0;
     for (const id of new Set(ids)) {
       if (id === parentId) continue;
       if (parentId && (await asyncIsDescendantOf(id, parentId))) continue;
+      if (parentId) {
+        const source = await asyncGetPage(id);
+        if (!source || source.workspaceId !== parent?.workspaceId) continue;
+      }
       const page = await asyncUpdatePage(id, { parentId });
       if (page) count += 1;
     }
