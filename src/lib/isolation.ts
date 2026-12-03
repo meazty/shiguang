@@ -3,9 +3,9 @@ import { getAsyncDbAdapter } from "@/lib/db/client";
 import type { Account } from "./accounts";
 import { addMember, addMemberAsync } from "./members";
 import { listPages } from "./pages";
-import { asyncListPages } from "./pages-async";
+import { asyncListPages, asyncListPagesForWorkspaces } from "./pages-async";
 import type { Page } from "./types";
-import { createWorkspace, createWorkspaceAsync, listWorkspaces, listWorkspacesAsync, type Workspace } from "./workspaces";
+import { createWorkspace, createWorkspaceAsync, getActiveWorkspaceIdAsync, listWorkspaces, listWorkspacesAsync, type Workspace } from "./workspaces";
 
 export function accessibleWorkspaceIds(account: Account): string[] {
   if (account.role === "owner") return listWorkspaces().map((item) => item.id);
@@ -63,14 +63,15 @@ export async function visiblePagesAsync(
   account: Account,
   includeArchived = false,
 ): Promise<Page[]> {
-  const pages = await asyncListPages(undefined, includeArchived);
-  if (account.role === "owner") return pages;
-  const ids = new Set(accessibleWorkspaceIds(account));
-  if (ids.size === 0) {
-    ensurePersonalWorkspace(account);
-    return [];
+  if (account.role === "owner") {
+    return asyncListPages(undefined, includeArchived);
   }
-  return pages.filter((page) => page.workspaceId && ids.has(page.workspaceId));
+  let ids = await accessibleWorkspaceIdsAsync(account);
+  if (ids.length === 0) {
+    const created = await accessibleWorkspacesAsync(account);
+    ids = created.map((workspace) => workspace.id);
+  }
+  return asyncListPagesForWorkspaces(ids, includeArchived);
 }
 export async function accessibleWorkspacesAsync(
   account: Account,
@@ -121,4 +122,16 @@ export async function accessibleWorkspaceIdsAsync(
     [account.id],
   );
   return rows.map((row) => row.workspace_id);
+}
+
+/** Workspace a new page should land in for this account. */
+export async function activeWorkspaceForAsync(
+  account: Account,
+): Promise<string | null> {
+  const ids = await accessibleWorkspaceIdsAsync(account);
+  const active = await getActiveWorkspaceIdAsync();
+  if (active && ids.includes(active)) return active;
+  if (ids[0]) return ids[0];
+  const created = await accessibleWorkspacesAsync(account);
+  return created[0]?.id ?? null;
 }

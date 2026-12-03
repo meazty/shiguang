@@ -37,6 +37,7 @@ export function roleForPage(
   if (!account) return null;
   if (account.role === "owner") return "owner";
   let cursor: string | null = pageId;
+  let inheritedWorkspace: string | null = null;
   const seen = new Set<string>();
   while (cursor && !seen.has(cursor)) {
     seen.add(cursor);
@@ -46,11 +47,18 @@ export function roleForPage(
       )
       .get(cursor, account.id) as { role?: string } | undefined;
     if (row?.role) return row.role as AccessRole;
-    cursor = getPage(cursor)?.parentId ?? null;
+    const node = getPage(cursor);
+    if (!inheritedWorkspace && node?.workspaceId) {
+      inheritedWorkspace = node.workspaceId;
+    }
+    cursor = node?.parentId ?? null;
   }
   const page = getPage(pageId);
   if (!page) return null;
-  return roleForWorkspace(account, page.workspaceId ?? null);
+  return roleForWorkspace(
+    account,
+    page.workspaceId ?? inheritedWorkspace ?? null,
+  );
 }
 
 export function canEdit(role: AccessRole | null): boolean {
@@ -92,7 +100,8 @@ export function denyPageRead(
 
 export function denyAdmin(request: Request): Response | null {
   const account = accountForRequest(request);
-  return !account || account.role === "owner"
+  if (!account) return Response.json({ error: "未登录" }, { status: 401 });
+  return account.role === "owner"
     ? null
     : Response.json({ error: "仅管理员可访问" }, { status: 403 });
 }
@@ -129,6 +138,36 @@ export function removePageOverride(pageId: string, accountId: string): void {
     )
     .run(pageId, accountId);
 }
+export async function listPageOverridesAsync(pageId: string): Promise<
+  Array<{ accountId: string; role: AccessRole }>
+> {
+  return getAsyncDbAdapter().all<{ accountId: string; role: AccessRole }>(
+    "SELECT account_id AS accountId, role FROM page_permissions WHERE page_id = ?",
+    [pageId],
+  );
+}
+
+export async function setPageOverrideAsync(
+  pageId: string,
+  accountId: string,
+  role: Role,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "INSERT INTO page_permissions (page_id, account_id, role, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(page_id, account_id) DO UPDATE SET role = excluded.role",
+    [pageId, accountId, role, new Date().toISOString()],
+  );
+}
+
+export async function removePageOverrideAsync(
+  pageId: string,
+  accountId: string,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "DELETE FROM page_permissions WHERE page_id = ? AND account_id = ?",
+    [pageId, accountId],
+  );
+}
+
 export async function roleForWorkspaceAsync(
   account: Account | null,
   workspaceId: string | null,
@@ -157,6 +196,7 @@ export async function roleForPageAsync(
   if (!account) return null;
   if (account.role === "owner") return "owner";
   let cursor: string | null = pageId;
+  let inheritedWorkspace: string | null = null;
   const seen = new Set<string>();
   while (cursor && !seen.has(cursor)) {
     seen.add(cursor);
@@ -165,11 +205,18 @@ export async function roleForPageAsync(
       [cursor, account.id],
     );
     if (row?.role) return row.role as AccessRole;
-    cursor = (await asyncGetPage(cursor))?.parentId ?? null;
+    const node = await asyncGetPage(cursor);
+    if (!inheritedWorkspace && node?.workspaceId) {
+      inheritedWorkspace = node.workspaceId;
+    }
+    cursor = node?.parentId ?? null;
   }
   const page = await asyncGetPage(pageId);
   if (!page) return null;
-  return roleForWorkspaceAsync(account, page.workspaceId ?? null);
+  return roleForWorkspaceAsync(
+    account,
+    page.workspaceId ?? inheritedWorkspace ?? null,
+  );
 }
 
 export async function denyWriteAsync(
@@ -210,7 +257,8 @@ export async function denyAdminAsync(
   request: Request,
 ): Promise<Response | null> {
   const account = await accountForRequestAsync(request);
-  return !account || account.role === "owner"
+  if (!account) return Response.json({ error: "未登录" }, { status: 401 });
+  return account.role === "owner"
     ? null
     : Response.json({ error: "仅管理员可访问" }, { status: 403 });
 }
