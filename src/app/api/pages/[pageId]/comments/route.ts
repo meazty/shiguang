@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { listComments } from "@/lib/pages";
-import { asyncAddComment } from "@/lib/comments-async";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { asyncNotifyCommentAsync } from "@/lib/comment-notifications";
+import { asyncAddComment, asyncListComments } from "@/lib/comments-async";
 import { hasPageUnlock, isPageLockedAsync } from "@/lib/page-lock";
 import { denyCommentAsync, denyPageReadAsync } from "@/lib/permissions";
-import { asyncListComments } from "@/lib/comments-async";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +37,19 @@ export async function POST(request: Request, { params }: Params) {
   };
   const text = (body.body ?? "").trim();
   if (!text) return NextResponse.json({ error: "内容为空" }, { status: 400 });
+  const account = await accountForRequestAsync(request);
   const comment = await asyncAddComment({
     pageId,
     body: text.slice(0, 4000),
     blockId: body.blockId ?? null,
     anchorText: body.anchorText ?? null,
+    author: account,
   });
+  await asyncNotifyCommentAsync({
+    pageId,
+    commentId: comment.id,
+    body: comment.body,
+    author: account,
+  }).catch(() => undefined);
   return NextResponse.json({ comment }, { status: 201 });
 }

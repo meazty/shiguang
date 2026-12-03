@@ -1,34 +1,92 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, MessageSquare, Trash2, X } from "@/components/ui/icons";
+import { MentionText, MentionTextarea } from "@/components/page/mention-input";
+import {
+  emitCommentMarks,
+  SHARE_COMMENT_SELECT_EVENT,
+} from "@/components/share/comment-anchor";
 import type { Comment } from "@/lib/types";
 import { cn, relativeTime, truncate } from "@/lib/utils";
-import { loadSettings } from "@/lib/settings";
 
 export function CommentsPanel({
   pageId,
   open,
   onClose,
   anchor,
+  focusCommentId,
 }: {
   pageId: string;
   open: boolean;
   onClose: () => void;
   anchor: { blockId: string | null; text: string } | null;
+  focusCommentId?: string | null;
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [showResolved, setShowResolved] = useState(false);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const cardRefs = useRef(new Map<string, HTMLDivElement>());
+  const focusHandled = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
     fetch(`/api/pages/${pageId}/comments`)
       .then((r) => r.json())
       .then((data: { comments: Comment[] }) => setComments(data.comments))
       .catch(() => setComments([]));
-  }, [open, pageId]);
+  }, [pageId]);
+
+  useEffect(() => {
+    if (!open) setFocusedId(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !focusCommentId) return;
+    if (focusHandled.current === focusCommentId) return;
+    const target = comments.find((comment) => comment.id === focusCommentId);
+    if (!target) return;
+    focusHandled.current = focusCommentId;
+    if (target.resolvedAt) setShowResolved(true);
+    setFocusedId(focusCommentId);
+    const timer = setTimeout(() => {
+      cardRefs.current
+        .get(focusCommentId)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [open, focusCommentId, comments]);
+
+  useEffect(() => {
+    emitCommentMarks(
+      comments
+        .filter((comment) => !comment.resolvedAt && comment.anchorText?.trim())
+        .map((comment) => ({
+          id: comment.id,
+          blockId: comment.blockId,
+          text: comment.anchorText!.trim(),
+        })),
+    );
+  }, [comments]);
+
+  useEffect(() => () => emitCommentMarks([]), []);
+
+  useEffect(() => {
+    const onSelect = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (!id) return;
+      setFocusedId(id);
+      // Let the card render before scrolling to it.
+      window.setTimeout(() => {
+        cardRefs.current
+          .get(id)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 30);
+    };
+    window.addEventListener(SHARE_COMMENT_SELECT_EVENT, onSelect);
+    return () => window.removeEventListener(SHARE_COMMENT_SELECT_EVENT, onSelect);
+  }, []);
 
   async function add() {
     const text = body.trim();
@@ -119,9 +177,15 @@ export function CommentsPanel({
           {visible.map((comment) => (
             <div
               key={comment.id}
+              ref={(el) => {
+                if (el) cardRefs.current.set(comment.id, el);
+                else cardRefs.current.delete(comment.id);
+              }}
+              data-comment-id={comment.id}
               className={cn(
-                "rounded-lg border border-line px-3 py-2.5",
+                "rounded-lg border border-line px-3 py-2.5 transition-colors",
                 comment.resolvedAt && "opacity-60",
+                focusedId === comment.id && "border-accent",
               )}
             >
               {comment.anchorText && (
@@ -130,9 +194,13 @@ export function CommentsPanel({
                 </p>
               )}
               <p className="whitespace-pre-wrap text-[13px] leading-relaxed">
-                {comment.body}
+                <MentionText text={comment.body} />
               </p>
               <div className="mt-2 flex items-center gap-2 text-[11px] text-faint">
+                <span className="text-[11.5px] font-medium text-muted">
+                  {comment.authorName ?? "访客"}
+                </span>
+                <span>·</span>
                 <span>{relativeTime(comment.createdAt)}</span>
                 <div className="ml-auto flex items-center gap-1">
                   <button
@@ -166,21 +234,13 @@ export function CommentsPanel({
       </div>
 
       <div className="border-t border-line p-3">
-        <textarea
+        <MentionTextarea
           value={body}
-          onChange={(e) => setBody(e.target.value)}
-          onKeyDown={(e) => {
-            const send =
-              (e.metaKey || e.ctrlKey) ||
-              (!loadSettings().enterNewline && !e.shiftKey);
-            if (send && e.key === "Enter") {
-              e.preventDefault();
-              void add();
-            }
-          }}
+          onChange={setBody}
+          onSend={() => void add()}
+          endpoint={`/api/pages/${pageId}/comments/mentions`}
           rows={3}
-          placeholder="写评论… ⌘↵ 发送"
-          className="lm-field w-full resize-none rounded-md px-2.5 py-2 text-[13px] outline-none placeholder:text-faint"
+          placeholder="写评论… @ 提及成员，⌘↵ 发送"
         />
         <div className="mt-2 flex justify-end">
           <button
