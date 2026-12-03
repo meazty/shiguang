@@ -81,6 +81,10 @@ export type Settings = {
   showBrand: boolean;
   showFavorites: boolean;
   showDaily: boolean;
+  showTasks: boolean;
+  showInbox: boolean;
+  showGraph: boolean;
+  showMarket: boolean;
   notificationsEnabled: boolean;
   desktopNotifications: boolean;
   reviewEnabled: boolean;
@@ -133,6 +137,10 @@ export const DEFAULT_SETTINGS: Settings = {
   showBrand: true,
   showFavorites: true,
   showDaily: true,
+  showTasks: true,
+  showInbox: true,
+  showGraph: true,
+  showMarket: true,
   notificationsEnabled: true,
   desktopNotifications: false,
   reviewEnabled: true,

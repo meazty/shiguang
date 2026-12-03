@@ -55,6 +55,7 @@ import {
   IconMoodSmile,
   IconPhoto,
   IconPlus,
+  IconPuzzle,
   IconQuote,
   IconRotateClockwise,
   IconSearch,
@@ -96,6 +97,7 @@ export const House = Home;
 export const Search = icon(IconSearch);
 export const MagnifyingGlass = Search;
 export const Plus = icon(IconPlus);
+export const Puzzle = icon(IconPuzzle);
 export const Star = icon(IconStar);
 export const Calendar = icon(IconCalendarEvent);
 export const CalendarDays = Calendar;

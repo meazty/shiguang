@@ -34,13 +34,13 @@ export default function AppError({
           <button
             type="button"
             onClick={reset}
-            className="lm-btn-accent h-9 rounded-[var(--lm-radius-control)] px-4 text-[13px] font-medium"
+            className="lm-btn-accent h-8 min-w-[104px] rounded-[var(--lm-radius-control)] px-3 text-[12.5px] font-medium"
           >
             重试
           </button>
           <a
             href="/"
-            className="lm-btn-secondary h-9 rounded-[var(--lm-radius-control)] px-4 text-[13px]"
+            className="lm-btn-secondary h-8 min-w-[104px] rounded-[var(--lm-radius-control)] px-3 text-[12.5px]"
           >
             返回首页
           </a>

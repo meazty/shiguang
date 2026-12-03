@@ -132,6 +132,7 @@ export function WhiteboardView({
   const [copied, setCopied] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const readOnly = editor.isEditable === false;
 
   useEffect(() => {
     const assets = initialScene.current.assets ?? {};
@@ -479,31 +480,39 @@ export function WhiteboardView({
         <span>画板</span>
         <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 normal-case tracking-normal">
           <span className="text-[10px] text-faint">
-            {maximized ? "Esc 退出全屏" : "拖动右下角调整大小"}
+            {readOnly
+              ? "只读预览"
+              : maximized
+                ? "Esc 退出全屏"
+                : "拖动右下角调整大小"}
           </span>
-          <select
-            value={template}
-            onChange={(event) => {
-              const value = event.target.value as BoardTemplate | "";
-              setTemplate("");
-              if (value) void insertTemplate(value);
-            }}
-            className="lm-field h-6 rounded-[var(--lm-radius-control)] px-1.5 text-[10.5px] normal-case tracking-normal text-muted"
-            title="插入模板"
-          >
-            <option value="">模板</option>
-            <option value="flow">流程图</option>
-            <option value="mind">思维导图</option>
-            <option value="timeline">时间线</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => void setAsCover()}
-            className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
-            title="把画板设为页面封面"
-          >
-            设为封面
-          </button>
+          {!readOnly && (
+            <>
+              <select
+                value={template}
+                onChange={(event) => {
+                  const value = event.target.value as BoardTemplate | "";
+                  setTemplate("");
+                  if (value) void insertTemplate(value);
+                }}
+                className="lm-field h-6 rounded-[var(--lm-radius-control)] px-1.5 text-[10.5px] normal-case tracking-normal text-muted"
+                title="插入模板"
+              >
+                <option value="">模板</option>
+                <option value="flow">流程图</option>
+                <option value="mind">思维导图</option>
+                <option value="timeline">时间线</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => void setAsCover()}
+                className="lm-btn-ghost h-6 gap-1 px-2 text-[10.5px]"
+                title="把画板设为页面封面"
+              >
+                设为封面
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => void fitContent()}
@@ -563,13 +572,14 @@ export function WhiteboardView({
             files: initialScene.current.files ?? {},
             scrollToContent: false,
           }}
-          viewMode={editor.isEditable === false}
+          viewModeEnabled={readOnly}
           theme={dark ? "dark" : "light"}
           langCode="zh-CN"
           excalidrawAPI={(api: any) => {
             apiRef.current = api;
           }}
           onChange={(elements: any, appState: any, files: any) => {
+            if (readOnly) return;
             const next = {
               elements,
               appState: appState as Record<string, unknown>,

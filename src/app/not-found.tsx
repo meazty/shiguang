@@ -16,13 +16,13 @@ export default function NotFound() {
         <div className="mt-6 flex items-center justify-center gap-2">
           <Link
             href="/"
-            className="lm-btn-accent h-9 rounded-[var(--lm-radius-control)] px-4 text-[13px] font-medium"
+            className="lm-btn-accent h-8 min-w-[104px] rounded-[var(--lm-radius-control)] px-3 text-[12.5px] font-medium"
           >
             返回首页
           </Link>
           <Link
             href="/search"
-            className="lm-btn-secondary h-9 rounded-[var(--lm-radius-control)] px-4 text-[13px]"
+            className="lm-btn-secondary h-8 min-w-[104px] rounded-[var(--lm-radius-control)] px-3 text-[12.5px]"
           >
             去搜索
           </Link>

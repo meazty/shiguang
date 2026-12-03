@@ -17,8 +17,17 @@ export function PwaRegister() {
   }, []);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") {
+      // A production worker on the same origin serves chunks cache-first,
+      // which masks dev edits behind stale bundles.
+      void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          void registration.unregister();
+        }
+      });
+      return;
+    }
     const timer = setTimeout(() => {
       navigator.serviceWorker
         .register("/sw.js")

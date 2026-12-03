@@ -12,7 +12,7 @@ import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { MigrationPanel } from "@/components/migration-panel";
 import { VersionMaintenance } from "@/components/version-maintenance";
-import { AuditLog } from "@/components/audit-log";
+import { AuditPanel } from "@/components/audit-panel";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -30,6 +30,7 @@ import {
   Check,
   Copy,
   Database,
+  History,
   House,
   Info,
   Link2,
@@ -45,6 +46,7 @@ import {
   User,
   X
 } from "@/components/ui/icons";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { WorkspaceSettings } from "@/components/workspace-settings";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Radius } from "@/lib/settings";
@@ -62,7 +64,7 @@ import type { Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const ACCENT_LABELS: Record<string, string> = {
@@ -97,8 +99,8 @@ type Tab =
   | "editor"
   | "storage"
   | "backup"
-  | "migration"
   | "attachments"
+  | "audit"
   | "trash"
   | "ai"
   | "shares"
@@ -112,6 +114,7 @@ const NAV: {
     icon: React.ReactNode;
     badge?: string;
     keywords?: string;
+    ownerOnly?: boolean;
   }[];
 }[] = [
   {
@@ -134,10 +137,21 @@ const NAV: {
     group: "数据",
     items: [
       { id: "storage", label: "存储", icon: <Database size={18} />, keywords: "本地 S3 图库 上传" },
-      { id: "backup", label: "备份", icon: <Archive size={18} />, keywords: "快照 导入 markdown 数据文件" },
-      { id: "migration", label: "迁移", icon: <Upload size={18} />, keywords: "导出 导入 ZIP 工作空间 迁移" },
+      {
+        id: "backup",
+        label: "备份与迁移",
+        icon: <Archive size={18} />,
+        keywords: "快照 备份 恢复 同步 历史版本 导入 导出 ZIP markdown 迁移 数据文件",
+      },
       { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
       { id: "trash", label: "页面回收", icon: <Trash size={18} />, keywords: "清理 空白页面 删除 恢复 回收站" },
+      {
+        id: "audit",
+        label: "审计",
+        icon: <History size={18} />,
+        keywords: "操作记录 审计 清空 导出 分页 管理员",
+        ownerOnly: true,
+      },
     ],
   },
   {
@@ -173,6 +187,8 @@ export function SettingsDialog({
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
   const [lockedPages, setLockedPages] = useState<Page[]>([]);
   const [role, setRole] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, panelRef, onClose);
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [testSent, setTestSent] = useState(false);
@@ -196,12 +212,7 @@ export function SettingsDialog({
     if (!open) return;
     setSettings(loadSettings());
     setQuery("");
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -225,9 +236,20 @@ export function SettingsDialog({
       .catch(() => setLockedPages([]));
   }, [open, tab]);
 
+  const accessibleNav = useMemo(
+    () =>
+      NAV.map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) => !item.ownerOnly || role === "owner",
+        ),
+      })).filter((group) => group.items.length > 0),
+    [role],
+  );
+
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return NAV.map((group) => ({
+    return accessibleNav.map((group) => ({
       ...group,
       items: group.items.filter(
         (item) =>
@@ -237,7 +259,7 @@ export function SettingsDialog({
           group.group.toLowerCase().includes(q),
       ),
     })).filter((group) => group.items.length > 0);
-  }, [query]);
+  }, [accessibleNav, query]);
 
   if (!open) return null;
 
@@ -333,12 +355,12 @@ export function SettingsDialog({
     workspace: { title: "工作空间", subtitle: "名称、图标与简介" },
 
     storage: { title: "存储", subtitle: "本地与 S3 存储、图库" },
-    backup: { title: "备份", subtitle: "数据文件与自动备份" },
-    migration: { title: "迁移", subtitle: "整包导出与导入" },
+    backup: { title: "备份与迁移", subtitle: "快照、恢复、同步与整包迁移" },
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
     trash: { title: "页面回收", subtitle: "清理空白页面、恢复已删除页面" },
+    audit: { title: "审计", subtitle: "页面、成员与备份操作记录，仅管理员可见" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
   };
 
@@ -348,7 +370,9 @@ export function SettingsDialog({
       onMouseDown={onClose}
     >
       <div
-        className="settings-dialog surface relative flex h-[760px] max-h-[calc(100vh-40px)] w-full max-w-[940px] animate-in overflow-hidden"
+        ref={panelRef}
+        tabIndex={-1}
+        className="settings-dialog surface relative flex h-[760px] max-h-[calc(100vh-40px)] w-full max-w-[940px] animate-in overflow-hidden outline-none"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -429,20 +453,18 @@ export function SettingsDialog({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-12 shrink-0 items-center border-b border-line px-3 pr-12 md:hidden">
-            <select
+            <Select
               value={tab}
-              onChange={(event) => setTab(event.target.value as Tab)}
-              aria-label="设置分类"
-              className="h-8 w-full rounded-[var(--lm-radius-control)] border border-line bg-canvas px-2 text-[13px] text-ink outline-none"
-            >
-              {NAV.flatMap((group) =>
-                group.items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {group.group} · {item.label}
-                  </option>
-                )),
+              fullWidth
+              ariaLabel="设置分类"
+              options={accessibleNav.flatMap((group) =>
+                group.items.map((item) => ({
+                  value: item.id,
+                  label: `${group.group} · ${item.label}`,
+                })),
               )}
-            </select>
+              onChange={(value) => setTab(value as Tab)}
+            />
           </div>
           <button
             onClick={onClose}
@@ -976,6 +998,34 @@ export function SettingsDialog({
                       onChange={(showDaily) => update({ showDaily })}
                     />
                   </Row>
+                  <Row label="待办" desc="在侧边栏显示待办入口">
+                    <Toggle
+                      label="待办"
+                      checked={settings.showTasks}
+                      onChange={(showTasks) => update({ showTasks })}
+                    />
+                  </Row>
+                  <Row label="收集箱" desc="在侧边栏显示收集箱入口">
+                    <Toggle
+                      label="收集箱"
+                      checked={settings.showInbox}
+                      onChange={(showInbox) => update({ showInbox })}
+                    />
+                  </Row>
+                  <Row label="知识图谱" desc="在侧边栏显示知识图谱入口">
+                    <Toggle
+                      label="知识图谱"
+                      checked={settings.showGraph}
+                      onChange={(showGraph) => update({ showGraph })}
+                    />
+                  </Row>
+                  <Row label="模板市场" desc="在侧边栏显示模板市场入口">
+                    <Toggle
+                      label="模板市场"
+                      checked={settings.showMarket}
+                      onChange={(showMarket) => update({ showMarket })}
+                    />
+                  </Row>
                 </Section>
               </>
             )}
@@ -1096,9 +1146,6 @@ export function SettingsDialog({
                 <Section title="历史版本">
                   <VersionMaintenance />
                 </Section>
-                <Section title="操作审计">
-                  <AuditLog />
-                </Section>
               <Section title="导入">
                   <Row
                     label="Markdown / HTML 文件"
@@ -1106,6 +1153,9 @@ export function SettingsDialog({
                   >
                     <ImportMarkdown onDone={onClose} />
                   </Row>
+                </Section>
+                <Section title="整包迁移">
+                  <MigrationPanel />
                 </Section>
 </>
             )}
@@ -1116,13 +1166,7 @@ export function SettingsDialog({
               </Section>
             )}
 
-            {tab === "migration" && (
-              <>
-                <Section title="整包迁移">
-                  <MigrationPanel />
-                </Section>
-              </>
-            )}
+            {tab === "audit" && role === "owner" && <AuditPanel />}
 
             {tab === "attachments" && <AttachmentsPanel />}
 

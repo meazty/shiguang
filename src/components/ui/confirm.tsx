@@ -56,7 +56,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => finish(false)}
-              className="lm-btn-secondary transition-colors"
+              className="h-7 min-w-[88px] rounded-[var(--lm-radius-control)] border border-line bg-canvas px-3 text-[12px] text-muted transition-colors hover:bg-hover hover:text-fg"
             >
               {state?.options.cancelLabel ?? "取消"}
             </button>
@@ -64,11 +64,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               type="button"
               autoFocus
               onClick={() => finish(true)}
-              className={
-                state?.options.danger
-                  ? "h-8 rounded-[var(--lm-radius-control)] bg-danger px-3 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
-                  : "h-8 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12.5px] font-medium transition-opacity hover:opacity-90"
-              }
+              className={`h-7 min-w-[88px] rounded-[var(--lm-radius-control)] px-3 text-[12px] font-medium transition-opacity hover:opacity-90 ${
+                state?.options.danger ? "bg-danger text-white" : "lm-btn-accent"
+              }`}
             >
               {state?.options.confirmLabel ?? "确定"}
             </button>
