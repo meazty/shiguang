@@ -1,21 +1,22 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getDb, getUploadsDir, nowIso } from "@/lib/db";
+import { getUploadsDir, nowIso } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import {
-  archivePage,
-  createPage,
-  getDoc,
-  getPage,
-  listPages,
-  saveDoc,
-  updatePage,
-} from "@/lib/pages";
+  asyncArchivePage,
+  asyncCreatePage,
+  asyncGetDoc,
+  asyncGetPage,
+  asyncListPages,
+  asyncUpdatePage,
+} from "@/lib/pages-async";
+import { asyncSaveDoc } from "@/lib/pages-async-save";
 import {
   getObject,
   listObjects,
   putObject,
-  readStorageConfig,
+  readStorageConfigAsync,
   s3Ready,
 } from "@/lib/s3";
 import type { Page as PageType } from "@/lib/types";
@@ -130,23 +131,24 @@ export function requestSyncCancel(): boolean {
   return true;
 }
 
-function deviceId(): string {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT value FROM meta WHERE key = 'sync_device_id'")
-    .get() as { value?: string } | undefined;
+async function deviceId(): Promise<string> {
+  const db = getAsyncDbAdapter();
+  const row = await db.get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = 'sync_device_id'",
+  );
   if (row?.value) return row.value;
   const id = crypto.randomUUID();
-  db.prepare(
+  await db.run(
     "INSERT INTO meta (key, value) VALUES ('sync_device_id', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-  ).run(id);
+    [id],
+  );
   return id;
 }
 
-function stateMap(): Map<string, SyncState> {
-  const rows = getDb()
-    .prepare("SELECT * FROM sync_state")
-    .all() as Array<Record<string, unknown>>;
+async function stateMap(): Promise<Map<string, SyncState>> {
+  const rows = await getAsyncDbAdapter().all<Record<string, unknown>>(
+    "SELECT * FROM sync_state",
+  );
   return new Map(
     rows.map((row) => [
       String(row.page_id),
@@ -198,68 +200,71 @@ function serializePage(page: PageType): PageType {
   };
 }
 
-function applyRemotePage(remote: RemotePage): void {
+async function applyRemotePage(remote: RemotePage): Promise<void> {
   if (!remote.id || !remote.page) throw new Error("远端页面缺少 id");
   const page = remote.page;
-  const db = getDb();
+  const db = getAsyncDbAdapter();
   const parentId =
-    page.parentId && getPage(page.parentId) ? page.parentId : null;
-  if (getPage(page.id)) {
-    db.prepare(
+    page.parentId && (await asyncGetPage(page.parentId)) ? page.parentId : null;
+  if (await asyncGetPage(page.id)) {
+    await db.run(
       `UPDATE pages SET parent_id = ?, title = ?, icon = ?, cover = ?, cover_y = ?,
          pinned = ?, tags = ?, updated_at = ? WHERE id = ?`,
-    ).run(
-      parentId,
-      page.title,
-      page.icon,
-      page.cover,
-      page.coverY,
-      page.pinned ? 1 : 0,
-      JSON.stringify(page.tags ?? []),
-      page.updatedAt ?? nowIso(),
-      page.id,
+      [
+        parentId,
+        page.title,
+        page.icon,
+        page.cover,
+        page.coverY,
+        page.pinned,
+        JSON.stringify(page.tags ?? []),
+        page.updatedAt ?? nowIso(),
+        page.id,
+      ],
     );
   } else {
-    db.prepare(
+    await db.run(
       `INSERT INTO pages (id, parent_id, title, icon, cover, cover_y, position, pinned, tags, created_at, updated_at, workspace_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      page.id,
-      parentId,
-      page.title,
-      page.icon,
-      page.cover,
-      page.coverY,
-      page.position ?? String(Date.now()),
-      page.pinned ? 1 : 0,
-      JSON.stringify(page.tags ?? []),
-      page.createdAt ?? nowIso(),
-      page.updatedAt ?? nowIso(),
-      page.workspaceId ?? null,
+      [
+        page.id,
+        parentId,
+        page.title,
+        page.icon,
+        page.cover,
+        page.coverY,
+        page.position ?? String(Date.now()),
+        page.pinned,
+        JSON.stringify(page.tags ?? []),
+        page.createdAt ?? nowIso(),
+        page.updatedAt ?? nowIso(),
+        page.workspaceId ?? null,
+      ],
     );
   }
-  saveDoc(page.id, remote.doc ?? "[]");
+  await asyncSaveDoc(page.id, remote.doc ?? "[]", { force: true });
 }
 
-function saveState(
+async function saveState(
   pageId: string,
   rev: string,
   remoteHash: string,
   syncedHash: string,
-): void {
-  getDb()
-    .prepare(
-      `INSERT INTO sync_state (page_id, remote_rev, remote_hash, synced_hash, synced_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(page_id) DO UPDATE SET remote_rev = excluded.remote_rev,
-         remote_hash = excluded.remote_hash, synced_hash = excluded.synced_hash,
-         synced_at = excluded.synced_at`,
-    )
-    .run(pageId, rev, remoteHash, syncedHash, nowIso());
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    `INSERT INTO sync_state (page_id, remote_rev, remote_hash, synced_hash, synced_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(page_id) DO UPDATE SET remote_rev = excluded.remote_rev,
+       remote_hash = excluded.remote_hash, synced_hash = excluded.synced_hash,
+       synced_at = excluded.synced_at`,
+    [pageId, rev, remoteHash, syncedHash, nowIso()],
+  );
 }
 
-function clearState(pageId: string): void {
-  getDb().prepare("DELETE FROM sync_state WHERE page_id = ?").run(pageId);
+async function clearState(pageId: string): Promise<void> {
+  await getAsyncDbAdapter().run("DELETE FROM sync_state WHERE page_id = ?", [
+    pageId,
+  ]);
 }
 
 async function pushPage(
@@ -284,7 +289,7 @@ async function pushPage(
     Buffer.from(JSON.stringify(payload)),
     "application/json",
   );
-  saveState(page.id, rev, hash, hash);
+  await saveState(page.id, rev, hash, hash);
 }
 
 async function readRemotePages(): Promise<Map<string, RemotePage>> {
@@ -315,11 +320,10 @@ async function readRemoteTombstones(): Promise<Set<string>> {
 }
 
 async function uploadLocalTombstones(): Promise<number> {
-  const rows = getDb()
-    .prepare(
-      "SELECT page_id, deleted_at FROM sync_tombstones WHERE pushed_at IS NULL",
-    )
-    .all() as Array<{ page_id: string; deleted_at: string }>;
+  const db = getAsyncDbAdapter();
+  const rows = await db.all<{ page_id: string; deleted_at: unknown }>(
+    "SELECT page_id, deleted_at FROM sync_tombstones WHERE pushed_at IS NULL",
+  );
   for (const row of rows) {
     await putObject(
       `${TOMB_PREFIX}${row.page_id}.json`,
@@ -327,14 +331,15 @@ async function uploadLocalTombstones(): Promise<number> {
         JSON.stringify({
           version: 1,
           id: row.page_id,
-          deletedAt: row.deleted_at,
+          deletedAt: new Date(String(row.deleted_at)).toISOString(),
         }),
       ),
       "application/json",
     );
-    getDb()
-      .prepare("UPDATE sync_tombstones SET pushed_at = ? WHERE page_id = ?")
-      .run(nowIso(), row.page_id);
+    await db.run("UPDATE sync_tombstones SET pushed_at = ? WHERE page_id = ?", [
+      nowIso(),
+      row.page_id,
+    ]);
   }
   return rows.length;
 }
@@ -482,7 +487,7 @@ async function rewriteLocalAssets(
 }
 
 export async function runSync(): Promise<SyncReport> {
-  const config = readStorageConfig();
+  const config = await readStorageConfigAsync();
   if (!s3Ready(config)) throw new Error("尚未配置 S3 文件存储");
   const control = syncControl();
   if (control.running) throw new Error("同步正在进行中");
@@ -504,7 +509,7 @@ export async function runSync(): Promise<SyncReport> {
     finishedAt: null,
     canceled: false,
   };
-  const currentDeviceId = deviceId();
+  const currentDeviceId = await deviceId();
   const report: SyncReport = {
     ok: true,
     deviceId: currentDeviceId,
@@ -524,9 +529,9 @@ export async function runSync(): Promise<SyncReport> {
   try {
     const remotePages = await readRemotePages();
     const remoteTombs = await readRemoteTombstones();
-    const localPages = listPages();
+    const localPages = await asyncListPages();
     const localById = new Map(localPages.map((page) => [page.id, page]));
-    const states = stateMap();
+    const states = await stateMap();
     const assetCache = new Map<string, string>();
 
     for (const pageId of remoteTombs) {
@@ -536,8 +541,8 @@ export async function runSync(): Promise<SyncReport> {
         report.skipped += 1;
         continue;
       }
-      archivePage(pageId);
-      clearState(pageId);
+      await asyncArchivePage(pageId, true);
+      await clearState(pageId);
       report.deleted += 1;
     }
 
@@ -554,7 +559,7 @@ export async function runSync(): Promise<SyncReport> {
         continue;
       }
       try {
-        let doc = getDoc(page.id);
+        let doc = await asyncGetDoc(page.id);
         if (doc) {
           try {
             const before = JSON.parse(doc) as unknown;
@@ -565,8 +570,8 @@ export async function runSync(): Promise<SyncReport> {
             );
             if (rewritten.changed) {
               doc = JSON.stringify(rewritten.value);
-              saveDoc(page.id, doc);
-              page = getPage(page.id) ?? page;
+              await asyncSaveDoc(page.id, doc, { force: true });
+              page = (await asyncGetPage(page.id)) ?? page;
             }
           } catch {
             /* a malformed doc is still synced as-is */
@@ -579,7 +584,7 @@ export async function runSync(): Promise<SyncReport> {
             report,
           );
           if (remoteCover) {
-            page = updatePage(page.id, { cover: remoteCover }) ?? page;
+            page = (await asyncUpdatePage(page.id, { cover: remoteCover })) ?? page;
           }
         }
         if (control.cancelRequested) {
@@ -603,14 +608,14 @@ export async function runSync(): Promise<SyncReport> {
         }
 
         if (localChanged && remoteChanged && hash !== remote.hash) {
-          const copy = createPage({
+          const copy = await asyncCreatePage({
             title: conflictTitle(page.title),
             parentId: page.parentId,
             icon: page.icon,
             workspaceId: page.workspaceId,
           });
-          saveDoc(copy.id, doc ?? "[]");
-          const copyPage = getPage(copy.id)!;
+          await asyncSaveDoc(copy.id, doc ?? "[]", { force: true });
+          const copyPage = (await asyncGetPage(copy.id))!;
           const copyHash = hashPage(copyPage, doc);
           await pushPage(copyPage, doc, copyHash, currentDeviceId);
           report.conflicts += 1;
@@ -619,15 +624,25 @@ export async function runSync(): Promise<SyncReport> {
             title: copyPage.title,
           });
           report.pushed += 1;
-          applyRemotePage(remote);
-          saveState(page.id, remote.rev ?? "", remote.hash ?? "", remote.hash ?? "");
+          await applyRemotePage(remote);
+          await saveState(
+            page.id,
+            remote.rev ?? "",
+            remote.hash ?? "",
+            remote.hash ?? "",
+          );
           report.pulled += 1;
           continue;
         }
 
         if (!localChanged && remoteChanged) {
-          applyRemotePage(remote);
-          saveState(page.id, remote.rev ?? "", remote.hash ?? "", remote.hash ?? "");
+          await applyRemotePage(remote);
+          await saveState(
+            page.id,
+            remote.rev ?? "",
+            remote.hash ?? "",
+            remote.hash ?? "",
+          );
           report.pulled += 1;
           continue;
         }
@@ -636,7 +651,7 @@ export async function runSync(): Promise<SyncReport> {
           await pushPage(page, doc, hash, currentDeviceId);
           report.pushed += 1;
         } else if (state && remote.hash && state.remoteHash !== remote.hash) {
-          saveState(page.id, remote.rev ?? "", remote.hash, hash);
+          await saveState(page.id, remote.rev ?? "", remote.hash, hash);
         }
       } catch (error) {
         report.ok = false;
@@ -651,8 +666,8 @@ export async function runSync(): Promise<SyncReport> {
         continue;
       }
       try {
-        applyRemotePage(remote);
-        saveState(remote.id, remote.rev ?? "", remote.hash ?? "", remote.hash ?? "");
+        await applyRemotePage(remote);
+        await saveState(remote.id, remote.rev ?? "", remote.hash ?? "", remote.hash ?? "");
         report.pulled += 1;
       } catch (error) {
         report.ok = false;
@@ -662,11 +677,10 @@ export async function runSync(): Promise<SyncReport> {
 
     report.deleted += await uploadLocalTombstones();
     report.finishedAt = nowIso();
-    getDb()
-      .prepare(
-        "INSERT INTO meta (key, value) VALUES ('sync_last_report', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      )
-      .run(JSON.stringify(report));
+    await getAsyncDbAdapter().run(
+      "INSERT INTO meta (key, value) VALUES ('sync_last_report', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      [JSON.stringify(report)],
+    );
     return report;
   } finally {
     control.running = false;
@@ -684,10 +698,10 @@ export async function syncStatus(): Promise<{
   deviceId: string;
   last: SyncReport | null;
 }> {
-  const config = readStorageConfig();
-  const row = getDb()
-    .prepare("SELECT value FROM meta WHERE key = 'sync_last_report'")
-    .get() as { value?: string } | undefined;
+  const config = await readStorageConfigAsync();
+  const row = await getAsyncDbAdapter().get<{ value?: string }>(
+    "SELECT value FROM meta WHERE key = 'sync_last_report'",
+  );
   let last: SyncReport | null = null;
   if (row?.value) {
     try {
@@ -698,7 +712,7 @@ export async function syncStatus(): Promise<{
   }
   return {
     configured: s3Ready(config),
-    deviceId: await Promise.resolve(deviceId()),
+    deviceId: await deviceId(),
     last,
   };
 }
