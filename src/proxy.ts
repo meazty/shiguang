@@ -11,7 +11,29 @@ export const config = {
  * Session checks go through /api/auth so this guard works with either
  * SQLite or PostgreSQL: the edge proxy itself never opens a database.
  */
+function crossSiteRequest(request: NextRequest): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const host = (
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    ""
+  )
+    .split(",")[0]
+    .trim();
+  if (!host) return false;
+  try {
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
 export default async function proxy(request: NextRequest) {
+  if (crossSiteRequest(request)) {
+    return NextResponse.json({ error: "跨站请求被拒绝" }, { status: 403 });
+  }
   const cookie = request.cookies.get(AUTH_COOKIE)?.value;
 
   try {
