@@ -17,6 +17,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const denied = await denyAdminAsync(request);
   if (denied) return denied;
+  if (databaseProvider() === "postgres") {
+    return NextResponse.json(
+      { error: "PostgreSQL 模式请使用 JSON 导出备份" },
+      { status: 400 },
+    );
+  }
   const body = (await request.json().catch(() => ({}))) as {
     force?: boolean;
   };

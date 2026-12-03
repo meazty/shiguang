@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { accountForRequestAsync } from "@/lib/accounts";
-import { getDb, getUploadsDir } from "@/lib/db";
+import { accountForRequestAsync, type Account } from "@/lib/accounts";
+import { getUploadsDir } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 import {
   deleteObject,
-  listStoredObjects,
-  readStorageConfig,
+  listObjects,
+  readStorageConfigAsync,
   s3Ready,
+  type StorageConfig,
 } from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
@@ -25,15 +27,22 @@ function kind(name: string): string {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-async function listAttachments(accountId?: string): Promise<{
+async function listAttachments(account: Account | null): Promise<{
   items: Orphan[];
   source: "local" | "s3";
+  config: StorageConfig;
 }> {
-  const config = readStorageConfig();
+  const scope = account && account.role !== "owner" ? account.id : undefined;
+  const config = await readStorageConfigAsync(scope);
   if (s3Ready(config)) {
-    const objects = await listStoredObjects();
+    const objects = await listObjects(
+      scope ? `accounts/${scope}/` : "accounts/",
+      500,
+      config,
+    );
     return {
       source: "s3",
+      config,
       items: objects.map((object) => ({
         key: object.key,
         name: object.key.split("/").pop() ?? object.key,
@@ -45,7 +54,7 @@ async function listAttachments(accountId?: string): Promise<{
     };
   }
 
-  const dir = getUploadsDir(accountId);
+  const dir = getUploadsDir(account?.id);
   const names = await fs.readdir(dir);
   const items = (
     await Promise.all(
@@ -63,28 +72,28 @@ async function listAttachments(accountId?: string): Promise<{
       }),
     )
   ).filter((item): item is Orphan => item !== null);
-  return { source: "local", items };
+  return { source: "local", items, config };
 }
 
-function referencedText(): string {
-  const db = getDb();
+async function referencedText(): Promise<string> {
+  const db = getAsyncDbAdapter();
   const rows: Array<{ value?: string | null }> = [];
-  rows.push(...(db.prepare("SELECT doc AS value FROM page_docs").all() as typeof rows));
+  rows.push(...(await db.all<{ value?: string | null }>("SELECT doc AS value FROM page_docs")));
   rows.push(
-    ...(db.prepare("SELECT doc AS value FROM page_versions").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT doc AS value FROM page_versions")),
   );
   rows.push(
-    ...(db
-      .prepare("SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages")
-      .all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>(
+      "SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages",
+    )),
   );
   rows.push(
-    ...(db.prepare("SELECT icon AS value FROM workspaces").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT icon AS value FROM workspaces")),
   );
   rows.push(
-    ...(db.prepare("SELECT body AS value FROM comments").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT body AS value FROM comments")),
   );
-  rows.push(...(db.prepare("SELECT value FROM meta").all() as typeof rows));
+  rows.push(...(await db.all<{ value?: string | null }>("SELECT value FROM meta")));
   return rows.map((row) => row.value ?? "").join("\n");
 }
 
@@ -100,8 +109,8 @@ function findOrphans(items: Orphan[], text: string): Orphan[] {
 export async function GET(request: Request) {
   try {
     const account = await accountForRequestAsync(request);
-    const { items, source } = await listAttachments(account?.id);
-    const text = referencedText();
+    const { items, source } = await listAttachments(account);
+    const text = await referencedText();
     const orphans = findOrphans(items, text);
     return NextResponse.json({ items: orphans, source });
   } catch (error) {
@@ -123,15 +132,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { items, source } = await listAttachments(account?.id);
-    const text = referencedText();
+    const { items, source, config } = await listAttachments(account);
+    const text = await referencedText();
     const targets = findOrphans(items, text).filter((item) =>
       keys.has(item.key),
     );
 
     for (const item of targets) {
       if (source === "s3") {
-        await deleteObject(item.key);
+        await deleteObject(item.key, config);
       } else {
         if (item.name.includes("/") || item.name.includes("..")) continue;
         await fs.rm(path.join(getUploadsDir(account?.id), item.name), {

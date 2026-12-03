@@ -6,10 +6,11 @@ import sharp from "sharp";
 import { getDataDir } from "@/lib/db";
 import {
   getGalleryObject,
-  readStorageConfigAsync,
+  storageConfigForKeyAsync,
   type StorageConfig,
 } from "@/lib/s3";
 import { accountForRequestAsync } from "@/lib/accounts";
+import { fileDownloadDeniedAsync } from "@/lib/file-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +30,17 @@ function thumbnailPath(key: string, config: StorageConfig): string {
 export async function GET(request: Request, { params }: Params) {
   const { key } = await params;
   const account = await accountForRequestAsync(request);
-  const objectKey = key.map((segment) => decodeURIComponent(segment)).join("/");
+  let objectKey: string;
+  try {
+    objectKey = key.map((segment) => decodeURIComponent(segment)).join("/");
+  } catch {
+    return new NextResponse("bad key", { status: 400 });
+  }
   if (objectKey.includes("..")) {
     return new NextResponse("bad key", { status: 400 });
+  }
+  if (await fileDownloadDeniedAsync(request, objectKey)) {
+    return new NextResponse("forbidden", { status: 403 });
   }
   if (
     account &&
@@ -41,7 +50,7 @@ export async function GET(request: Request, { params }: Params) {
     return new NextResponse("not found", { status: 404 });
   }
 
-  const config = await readStorageConfigAsync(account?.id);
+  const config = await storageConfigForKeyAsync(objectKey);
   const file = thumbnailPath(objectKey, config);
   try {
     const cached = await fs.readFile(file);

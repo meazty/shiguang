@@ -13,7 +13,7 @@ import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_BYTES = 200 * 1024 * 1024;
 
 const EXTENSIONS: Record<string, string> = {
   "image/png": "png",
@@ -34,7 +34,10 @@ export async function POST(request: Request) {
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.json({ error: "无法解析上传内容" }, { status: 400 });
+    return NextResponse.json(
+      { error: "无法解析上传内容，文件可能过大（上限 200MB）" },
+      { status: 400 },
+    );
   }
 
   const file = form.get("file");
@@ -44,17 +47,19 @@ export async function POST(request: Request) {
 
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: "文件超过 25MB，请压缩后再试" },
+      { error: "文件超过 200MB，请压缩后再试" },
       { status: 413 },
     );
   }
 
-  const storage = await readStorageConfigAsync(account?.id);
+  const storage = await readStorageConfigAsync(
+    account && account.role !== "owner" ? account.id : undefined,
+  );
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (s3Ready(storage)) {
     try {
-      const key = makeObjectKey(file.name || "upload");
+      const key = await makeObjectKey(file.name || "upload", storage);
       const uploaded = await putObject(
         account ? `accounts/${account.id}/${key}` : key,
         buffer,

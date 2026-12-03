@@ -2,6 +2,9 @@ import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
 import { getAccountSetting, getAccountSettingAsync, setAccountSetting, setAccountSettingAsync } from "@/lib/account-settings";
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { getAccountAsync } from "@/lib/accounts";
+import { safeOutboundUrl } from "@/lib/outbound-url";
+import { decryptSecret, encryptSecret } from "@/lib/secret-box";
 
 export type S3Config = {
   endpoint: string;
@@ -46,17 +49,34 @@ const DEFAULT_CONFIG: StorageConfig = {
 
 const META_KEY = "storage";
 
+function decodeStorage(config: StorageConfig): StorageConfig {
+  config.s3.accessKey = decryptSecret(config.s3.accessKey);
+  config.s3.secretKey = decryptSecret(config.s3.secretKey);
+  config.gallery.accessKey = decryptSecret(config.gallery.accessKey);
+  config.gallery.secretKey = decryptSecret(config.gallery.secretKey);
+  return config;
+}
+
+function encodeStorage(config: StorageConfig): StorageConfig {
+  const next = structuredClone(config);
+  next.s3.accessKey = encryptSecret(next.s3.accessKey);
+  next.s3.secretKey = encryptSecret(next.s3.secretKey);
+  next.gallery.accessKey = encryptSecret(next.gallery.accessKey);
+  next.gallery.secretKey = encryptSecret(next.gallery.secretKey);
+  return next;
+}
+
 export function readStorageConfig(accountId?: string): StorageConfig {
   if (accountId) {
     const scoped = getAccountSetting(accountId, "storage");
     if (scoped) {
       try {
         const parsed = JSON.parse(scoped) as Partial<StorageConfig>;
-        return {
+        return decodeStorage({
           mode: parsed.mode === "s3" ? "s3" : "local",
           s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
           gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
-        };
+        });
       } catch {
         /* fall through */
       }
@@ -69,26 +89,27 @@ export function readStorageConfig(accountId?: string): StorageConfig {
       .get(META_KEY) as { value?: string } | undefined;
     if (!row?.value) return structuredClone(DEFAULT_CONFIG);
     const parsed = JSON.parse(row.value) as Partial<StorageConfig>;
-    return {
+    return decodeStorage({
       mode: parsed.mode === "s3" ? "s3" : "local",
       s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
       gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
-    };
+    });
   } catch {
     return structuredClone(DEFAULT_CONFIG);
   }
 }
 
 export function saveStorageConfig(next: StorageConfig, accountId?: string): void {
+  const stored = encodeStorage(next);
   if (accountId) {
-    setAccountSetting(accountId, "storage", JSON.stringify(next));
+    setAccountSetting(accountId, "storage", JSON.stringify(stored));
     return;
   }
   getDb()
     .prepare(
       "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
     )
-    .run(META_KEY, JSON.stringify(next));
+    .run(META_KEY, JSON.stringify(stored));
 }
 
 export function s3Ready(config: StorageConfig): boolean {
@@ -216,13 +237,14 @@ async function request(
   if (options.query) url.search = new URLSearchParams(options.query).toString();
   const payload = options.body ?? Buffer.alloc(0);
   const headers = signedHeaders(config, method, url, payload);
-  return fetch(url, {
+  return fetch(safeOutboundUrl(url.toString()), {
     method,
     headers: {
       ...headers,
       ...(options.contentType ? { "content-type": options.contentType } : {}),
     },
     body: payload.length ? new Uint8Array(payload) : undefined,
+    redirect: "manual",
     signal: options.signal,
   });
 }
@@ -230,7 +252,10 @@ async function request(
 export async function listBuckets(config: S3Config): Promise<string[]> {
   const url = new URL(config.endpoint.replace(/\/+$/, ""));
   const headers = signedHeaders(config, "GET", url, Buffer.alloc(0));
-  const response = await fetch(url, { headers });
+  const response = await fetch(safeOutboundUrl(url.toString()), {
+    headers,
+    redirect: "manual",
+  });
   if (!response.ok) throw new Error(`S3 ${response.status}`);
   const xml = await response.text();
   return [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((match) => match[1]);
@@ -275,7 +300,7 @@ export async function putObject(
   signal?: AbortSignal,
   configOverride?: S3Config,
 ): Promise<{ key: string; url: string }> {
-  const config = configOverride ?? readStorageConfig().s3;
+  const config = configOverride ?? (await readStorageConfigAsync()).s3;
   const response = await request(config, "PUT", key, {
     body,
     contentType,
@@ -302,23 +327,30 @@ async function readObject(
   };
 }
 
-export function getObject(key: string) {
-  return readObject(readStorageConfig().s3, key);
+export async function getObject(key: string, configOverride?: StorageConfig) {
+  const config = configOverride ?? (await storageConfigForKeyAsync(key));
+  if (!s3Ready(config)) return null;
+  return readObject(config.s3, key);
 }
 
-export function getGalleryObject(
+export async function getGalleryObject(
   key: string,
   configOverride?: StorageConfig,
 ) {
-  const config = resolveGallery(configOverride);
-  return config ? readObject(config, key) : Promise.resolve(null);
+  const config = resolveGallery(
+    configOverride ?? (await storageConfigForKeyAsync(key)),
+  );
+  return config ? readObject(config, key) : null;
 }
 
-export function makeObjectKey(originalName: string): string {
-  const prefix = readStorageConfig().s3.prefix || "";
-  const extension = originalName.includes(".")
-    ? originalName.split(".").pop()!.toLowerCase()
-    : "bin";
+export async function makeObjectKey(
+  originalName: string,
+  configOverride?: StorageConfig,
+): Promise<string> {
+  const prefix =
+    (configOverride ?? (await readStorageConfigAsync())).s3.prefix || "";
+  const extension =
+    originalName.match(/\.([a-z0-9]{1,10})$/i)?.[1]?.toLowerCase() ?? "bin";
   return `${prefix}uploads/${crypto.randomUUID()}.${extension}`;
 }
 export type StoredObject = {
@@ -348,8 +380,9 @@ function parseStoredObjects(xml: string): StoredObject[] {
 export async function listObjects(
   prefix: string,
   limit = 100,
+  configOverride?: StorageConfig,
 ): Promise<StoredObject[]> {
-  const config = readStorageConfig().s3;
+  const config = (configOverride ?? (await readStorageConfigAsync())).s3;
   let response: Response | null = null;
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -375,13 +408,13 @@ export async function listObjects(
   return parseStoredObjects(await response.text());
 }
 
-export async function listStoredObjects(limit = 500): Promise<StoredObject[]> {
-  const config = readStorageConfig().s3;
-  return listObjects(config.prefix || "", limit);
-}
-export async function deleteObject(key: string): Promise<void> {
-  const config = readStorageConfig().s3;
-  const response = await request(config, "DELETE", key);
+export async function deleteObject(
+  key: string,
+  configOverride?: StorageConfig,
+): Promise<void> {
+  const config = configOverride ?? (await storageConfigForKeyAsync(key));
+  if (!s3Ready(config)) throw new Error("文件存储尚未配置");
+  const response = await request(config.s3, "DELETE", key);
   if (!response.ok) throw new Error(`S3 删除失败 (${response.status})`);
 }
 export async function deleteGalleryObject(
@@ -401,11 +434,11 @@ export async function readStorageConfigAsync(
     if (scoped) {
       try {
         const parsed = JSON.parse(scoped) as Partial<StorageConfig>;
-        return {
+        return decodeStorage({
           mode: parsed.mode === "s3" ? "s3" : "local",
           s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
           gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
-        };
+        });
       } catch {
         /* fall through */
       }
@@ -419,40 +452,54 @@ export async function readStorageConfigAsync(
   if (!row?.value) return structuredClone(DEFAULT_CONFIG);
   try {
     const parsed = JSON.parse(row.value) as Partial<StorageConfig>;
-    return {
+    return decodeStorage({
       mode: parsed.mode === "s3" ? "s3" : "local",
       s3: { ...DEFAULT_CONFIG.s3, ...(parsed.s3 ?? {}) },
       gallery: { ...DEFAULT_CONFIG.gallery, ...(parsed.gallery ?? {}) },
-    };
+    });
   } catch {
     return structuredClone(DEFAULT_CONFIG);
   }
+}
+
+/** 由对象 key 的 accounts/<id>/ 归属决定存储配置；管理员与无归属 key 走全局配置。 */
+export async function storageConfigForKeyAsync(
+  key: string,
+): Promise<StorageConfig> {
+  const accountId = key.match(/^accounts\/([^/]+)\//)?.[1];
+  if (!accountId) return readStorageConfigAsync();
+  const account = await getAccountAsync(accountId);
+  return readStorageConfigAsync(
+    account && account.role === "owner" ? undefined : accountId,
+  );
 }
 
 export async function saveStorageConfigAsync(
   next: StorageConfig,
   accountId?: string,
 ): Promise<void> {
+  const stored = encodeStorage(next);
   if (accountId) {
-    await setAccountSettingAsync(accountId, "storage", JSON.stringify(next));
+    await setAccountSettingAsync(accountId, "storage", JSON.stringify(stored));
     return;
   }
   await getAsyncDbAdapter().run(
     "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    [META_KEY, JSON.stringify(next)],
+    [META_KEY, JSON.stringify(stored)],
   );
 }
 export async function deleteAccountObjects(
   accountId: string,
+  configOverride?: StorageConfig,
 ): Promise<number> {
-  const config = readStorageConfig();
+  const config = configOverride ?? (await readStorageConfigAsync(accountId));
   if (!s3Ready(config)) return 0;
   let removed = 0;
   for (let round = 0; round < 20; round += 1) {
-    const objects = await listObjects(`accounts/${accountId}/`, 1000);
+    const objects = await listObjects(`accounts/${accountId}/`, 1000, config);
     if (objects.length === 0) break;
     for (const object of objects) {
-      await deleteObject(object.key);
+      await deleteObject(object.key, config);
       removed += 1;
     }
     if (objects.length < 1000) break;

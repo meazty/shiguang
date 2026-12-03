@@ -59,7 +59,7 @@ export async function GET(request: Request) {
   const usage =
     account && account.role !== "owner"
       ? {}
-      : galleryUsage(items, galleryReferenceText());
+      : galleryUsage(items, await galleryReferenceText());
   const etag = etagOf({ items, usage });
   const headers = {
     "cache-control": "private, max-age=30, stale-while-revalidate=300",
@@ -96,7 +96,7 @@ export async function DELETE(request: Request) {
   const items =
     readGalleryCache(`${galleryConfigKey(config)}|${account?.id ?? "all"}`) ??
     (await listGallery(200, config));
-  const usage = galleryUsage(items, galleryReferenceText());
+  const usage = galleryUsage(items, await galleryReferenceText());
   const referenced = usage[key] ?? 0;
   if (referenced > 0) {
     return NextResponse.json(
