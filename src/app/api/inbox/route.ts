@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
-import { addInboxItem, listInbox } from "@/lib/inbox";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { addInboxItemAsync, listInboxAsync } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  return NextResponse.json({ items: listInbox() });
+export async function GET(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
+  return NextResponse.json({ items: await listInboxAsync(account.id) });
 }
 
 export async function POST(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
   const body = (await request.json().catch(() => ({}))) as {
     content?: string;
   };
@@ -15,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "内容为空" }, { status: 400 });
   }
   return NextResponse.json(
-    { item: addInboxItem(body.content) },
+    { item: await addInboxItemAsync(body.content, account.id) },
     { status: 201 },
   );
 }

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { getDoc, listPages } from "@/lib/pages";
+import { aiRateLimited } from "@/lib/ai-limit";
+import { asyncGetDoc } from "@/lib/pages-async";
+import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +38,13 @@ function countWords(json: string | null): number {
 
 export async function POST(request: Request) {
   const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
+  const limited = aiRateLimited(account.id, "weekly", 10);
+  if (limited) return limited;
   const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const pages = listPages().filter(
+  const pages = (await visiblePagesAsync(account)).filter(
     (page) => new Date(page.updatedAt).getTime() >= since,
   );
   if (pages.length === 0) {
@@ -49,7 +56,7 @@ export async function POST(request: Request) {
   const tags = new Map<string, number>();
   let words = 0;
   for (const page of pages) {
-    words += countWords(getDoc(page.id));
+    words += countWords(await asyncGetDoc(page.id));
     for (const tag of page.tags ?? []) {
       tags.set(tag, (tags.get(tag) ?? 0) + 1);
     }
