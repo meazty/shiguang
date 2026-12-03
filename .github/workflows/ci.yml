@@ -35,6 +35,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: E2E smoke (PostgreSQL via PGlite)
+        run: pnpm e2e:pg
+
       - name: Set up Chrome
         id: chrome
         uses: browser-actions/setup-chrome@v1
@@ -43,5 +46,17 @@ jobs:
 
       - name: E2E smoke
         run: pnpm e2e
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      - name: E2E coverage
+        run: pnpm e2e:coverage
+
+      - name: E2E UI suites
+        run: |
+          pnpm e2e:settings-ui
+          pnpm e2e:db-views-ui
+          pnpm e2e:graph-ui
+          pnpm e2e:market-ui
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

@@ -17,6 +17,13 @@
     "e2e": "node scripts/e2e/run.mjs",
     "e2e:api": "node scripts/e2e/run.mjs --api",
     "e2e:ui": "node scripts/e2e/run.mjs --ui",
+    "e2e:pg": "node scripts/e2e/pg-run.mjs",
+    "e2e:coverage": "node scripts/e2e/coverage.mjs",
+    "e2e:settings-ui": "node scripts/e2e/sidebar-settings-ui.mjs",
+    "e2e:db-views-ui": "node scripts/e2e/db-views-ui.mjs",
+    "e2e:graph-ui": "node scripts/e2e/graph-ui.mjs",
+    "e2e:market-ui": "node scripts/e2e/market-ui.mjs",
+    "e2e:all": "vitest run && node scripts/e2e/pg-run.mjs && node scripts/e2e/run.mjs && node scripts/e2e/coverage.mjs && node scripts/e2e/sidebar-settings-ui.mjs && node scripts/e2e/db-views-ui.mjs && node scripts/e2e/graph-ui.mjs && node scripts/e2e/market-ui.mjs",
     "desktop:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop.ps1"
   },
   "dependencies": {
@@ -44,6 +51,8 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.10.0",
     "@types/qrcode": "^1.5.6",
