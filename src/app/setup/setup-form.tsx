@@ -72,7 +72,7 @@ export function SetupForm() {
             {
               value: "postgres",
               title: "PostgreSQL",
-              hint: "连接已有数据库",
+              hint: "连接已有的 PostgreSQL 数据库",
             },
           ] as const
         ).map((item) => {
@@ -115,16 +115,21 @@ export function SetupForm() {
       </div>
 
       {provider === "postgres" ? (
-        <label className="mt-3 block text-[11.5px] text-muted">
-          数据库连接串
-          <input
-            value={databaseUrl}
-            onChange={(event) => setDatabaseUrl(event.target.value)}
-            placeholder="postgres://user:pass@host:5432/shiguang"
-            spellCheck={false}
-            className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
-          />
-        </label>
+        <>
+          <label className="mt-3 block text-[11.5px] text-muted">
+            数据库连接串
+            <input
+              value={databaseUrl}
+              onChange={(event) => setDatabaseUrl(event.target.value)}
+              placeholder="postgres://user:pass@host:5432/shiguang"
+              spellCheck={false}
+              className="lm-field mt-1.5 h-9 w-full rounded-md px-3 text-[12.5px] text-ink outline-none"
+            />
+          </label>
+          <p className="mt-2 text-[10.5px] leading-4 text-muted">
+            笔记、数据表格、文件同步与备份都会存入该数据库。初始化会创建必要的数据表，请确认连接串指向正确的数据库。
+          </p>
+        </>
       ) : null}
 
       <div className="mt-4 border-t border-line pt-4">
@@ -136,7 +141,7 @@ export function SetupForm() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               autoComplete="username"
-              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+              className="lm-field mt-1.5 h-9 w-full rounded-md px-3 text-[12.5px] text-ink outline-none"
             />
           </label>
           <label className="text-[11.5px] text-muted">
@@ -145,7 +150,7 @@ export function SetupForm() {
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
               placeholder="可选"
-              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+              className="lm-field mt-1.5 h-9 w-full rounded-md px-3 text-[12.5px] text-ink outline-none"
             />
           </label>
           <label className="text-[11.5px] text-muted">
@@ -155,7 +160,7 @@ export function SetupForm() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
-              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+              className="lm-field mt-1.5 h-9 w-full rounded-md px-3 text-[12.5px] text-ink outline-none"
             />
           </label>
           <label className="text-[11.5px] text-muted">
@@ -165,7 +170,7 @@ export function SetupForm() {
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
               autoComplete="new-password"
-              className="lm-field mt-1.5 h-10 w-full rounded-[var(--lm-radius-control)] px-3 text-[12.5px] text-ink outline-none"
+              className="lm-field mt-1.5 h-9 w-full rounded-md px-3 text-[12.5px] text-ink outline-none"
             />
           </label>
         </div>

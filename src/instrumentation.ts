@@ -29,10 +29,15 @@ export async function register() {
       if (purged > 0) {
         console.info(`[cleanup] purged ${purged} expired account(s)`);
       }
-      const { purgeExpiredTrash } = await import("@/lib/pages");
-      const pages = purgeExpiredTrash(30);
+      const { asyncPurgeExpiredTrash } = await import("@/lib/pages-async");
+      const pages = await asyncPurgeExpiredTrash(30);
       if (pages > 0) {
         console.info(`[cleanup] purged ${pages} expired trash page(s)`);
+      }
+      const { purgeDeletedDatabases } = await import("@/lib/database-transfer");
+      const databases = await purgeDeletedDatabases(30);
+      if (databases > 0) {
+        console.info(`[cleanup] purged ${databases} soft-deleted database(s)`);
       }
     } catch (error) {
       console.error("[cleanup] failed", error);

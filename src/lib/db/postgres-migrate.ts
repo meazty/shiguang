@@ -1,4 +1,18 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import type { Pool } from "pg";
+
+/** Create the baseline schema when the target database is still empty. */
+export async function ensurePostgresSchemaAsync(pool: Pool): Promise<boolean> {
+  const existing = await pool.query(
+    "SELECT to_regclass('public.accounts') AS name",
+  );
+  if (existing.rows[0]?.name) return false;
+  const schemaPath = path.join(process.cwd(), "db", "postgres", "schema.sql");
+  const sql = await fs.readFile(schemaPath, "utf8");
+  await pool.query(sql);
+  return true;
+}
 
 const MIGRATIONS: Array<{ version: string; sql: string }> = [
   {
@@ -66,6 +80,14 @@ const MIGRATIONS: Array<{ version: string; sql: string }> = [
     `,
   },
   {
+    // 账户申请审批会写 reviewed_at / reviewed_by；基线已包含，旧库需补列。
+    version: "2026-12-01-account-requests-review",
+    sql: `
+      ALTER TABLE account_requests ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
+      ALTER TABLE account_requests ADD COLUMN IF NOT EXISTS reviewed_by text;
+    `,
+  },
+  {
     version: "2026-11-28-databases",
     sql: `
       CREATE TABLE IF NOT EXISTS databases (
@@ -105,6 +127,140 @@ const MIGRATIONS: Array<{ version: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS database_views_idx ON database_views(database_id, position);
     `,
   },
+  {
+    version: "2026-12-01-soft-delete-databases",
+    sql: `
+      ALTER TABLE databases ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+      UPDATE pages SET position = lpad(position, 8, '0')
+      WHERE position ~ '^[0-9]+$' AND length(position) < 8;
+    `,
+  },
+  {
+    version: "2026-12-01-inherit-page-workspace",
+    sql: `
+      WITH RECURSIVE eff AS (
+        SELECT id, workspace_id FROM pages WHERE workspace_id IS NOT NULL
+        UNION
+        SELECT child.id, eff.workspace_id
+        FROM pages child JOIN eff ON child.parent_id = eff.id
+        WHERE child.workspace_id IS NULL
+      )
+      UPDATE pages SET workspace_id = eff.workspace_id
+      FROM eff
+      WHERE pages.id = eff.id AND pages.workspace_id IS NULL;
+    `,
+  },
+  {
+    version: "2026-12-01-schema-parity",
+    sql: `
+      ALTER TABLE page_templates ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+      ALTER TABLE page_templates ADD COLUMN IF NOT EXISTS title text NOT NULL DEFAULT '';
+      ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS remote_hash text;
+      ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS synced_hash text;
+      ALTER TABLE sync_tombstones ADD COLUMN IF NOT EXISTS pushed_at timestamptz;
+      CREATE INDEX IF NOT EXISTS idx_links_target ON page_links(target_id);
+      CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
+    `,
+  },
+  {
+    version: "2026-12-01-comment-author",
+    sql: `
+      ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_id text;
+    `,
+  },
+  {
+    version: "2026-12-02-share-seen",
+    sql: `
+      ALTER TABLE page_permissions ADD COLUMN IF NOT EXISTS seen_at timestamptz;
+    `,
+  },
+  {
+    version: "2026-12-02-file-download-permission",
+    sql: `
+      CREATE TABLE IF NOT EXISTS file_permissions (
+        name text PRIMARY KEY,
+        account_id text,
+        allow_download boolean NOT NULL DEFAULT true,
+        page_id text,
+        updated_at timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    version: "2026-12-03-comment-notifications",
+    sql: `
+      CREATE TABLE IF NOT EXISTS comment_notifications (
+        id text PRIMARY KEY,
+        account_id text NOT NULL,
+        page_id text NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+        comment_id text NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        kind text NOT NULL DEFAULT 'mention',
+        actor_id text,
+        read_at timestamptz,
+        created_at timestamptz NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_comment_notifications_account
+        ON comment_notifications(account_id, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_comment_notifications_unique
+        ON comment_notifications(comment_id, account_id);
+    `,
+  },
+  {
+    version: "2026-12-03-plugin-market",
+    sql: `
+      CREATE TABLE IF NOT EXISTS market_installs (
+        pack_id      text PRIMARY KEY,
+        status       text NOT NULL DEFAULT 'enabled',
+        template_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+        installed_by text,
+        created_at   timestamptz NOT NULL,
+        updated_at   timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    version: "2026-12-03-market-version",
+    sql: `
+      ALTER TABLE market_installs ADD COLUMN IF NOT EXISTS version text NOT NULL DEFAULT '';
+    `,
+  },
+  {
+    version: "2026-12-03-market-packs",
+    sql: `
+      CREATE TABLE IF NOT EXISTS market_packs (
+        id          text PRIMARY KEY,
+        name        text NOT NULL,
+        icon        text NOT NULL DEFAULT '',
+        version     text NOT NULL,
+        description text NOT NULL DEFAULT '',
+        tags        jsonb NOT NULL DEFAULT '[]'::jsonb,
+        pages       jsonb NOT NULL DEFAULT '[]'::jsonb,
+        created_by  text,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    version: "2026-12-03-template-scope",
+    sql: `
+      ALTER TABLE page_templates ADD COLUMN IF NOT EXISTS workspace_id text;
+      ALTER TABLE page_templates ADD COLUMN IF NOT EXISTS created_by text;
+      ALTER TABLE page_templates ADD COLUMN IF NOT EXISTS market_pack_id text;
+      UPDATE page_templates t
+         SET market_pack_id = i.pack_id,
+             created_by = i.installed_by
+        FROM market_installs i,
+             jsonb_array_elements_text(i.template_ids) AS id
+       WHERE t.id = id AND t.market_pack_id IS NULL;
+    `,
+  },
+  {
+    version: "2026-12-03-totp-replay",
+    sql: `
+      ALTER TABLE accounts ADD COLUMN IF NOT EXISTS totp_last_step bigint;
+    `,
+  },
 ];
 
 export type MigrationResult = {
@@ -118,6 +274,7 @@ export async function ensurePostgresMigrationsAsync(
 ): Promise<MigrationResult> {
   const applied: string[] = [];
   const skipped: string[] = [];
+  await ensurePostgresSchemaAsync(pool);
   await pool.query(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
        version text PRIMARY KEY,

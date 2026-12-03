@@ -3,11 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { Pool } from "pg";
-import { createAccount, resetOwnerPassword } from "@/lib/accounts";
-import { newId, nowIso } from "@/lib/db";
+import { createAccount } from "@/lib/accounts";
+import { getDb, newId, nowIso } from "@/lib/db";
 import { readAuth, saveAuth } from "@/lib/auth";
 import { databaseProvider, writeInstallConfig } from "@/lib/database-config";
-import { hasInstallConfig, hasOwnerAccount } from "@/lib/install-status";
+import { hasOwnerAccountAsync } from "@/lib/install-status";
 
 export const dynamic = "force-dynamic";
 
@@ -89,10 +89,10 @@ async function installPostgres(
 }
 
 export async function POST(request: Request) {
-  const ownerExists = hasOwnerAccount();
-  if (ownerExists && hasInstallConfig()) {
+  const ownerExists = await hasOwnerAccountAsync();
+  if (ownerExists) {
     return NextResponse.json(
-      { error: "拾光已经完成初始化" },
+      { error: "拾光已经完成初始化，请直接登录" },
       { status: 409 },
     );
   }
@@ -157,24 +157,23 @@ export async function POST(request: Request) {
     enabled: true,
     secret: currentAuth.secret || crypto.randomBytes(32).toString("hex"),
   });
-  const owner = ownerExists
-    ? resetOwnerPassword(
-        username,
-        password,
-        body.displayName?.trim() || username,
-      )
-    : createAccount({
-        username,
-        password,
-        displayName: body.displayName?.trim() || username,
-        role: "owner",
-      });
+  const owner = createAccount({
+    username,
+    password,
+    displayName: body.displayName?.trim() || username,
+    role: "owner",
+  });
   if (!owner) {
     return NextResponse.json(
       { error: "管理员账号初始化失败" },
       { status: 500 },
     );
   }
+  getDb()
+    .prepare(
+      "UPDATE workspaces SET owner_account_id = ? WHERE owner_account_id IS NULL",
+    )
+    .run(owner.id);
 
   return NextResponse.json({
     ok: true,

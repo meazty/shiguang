@@ -54,6 +54,18 @@ export function writeAppIdentity(patch: Partial<AppIdentity>): AppIdentity {
   return next;
 }
 
+export async function asyncWriteAppIdentity(
+  patch: Partial<AppIdentity>,
+): Promise<AppIdentity> {
+  const current = await asyncReadAppIdentity();
+  const next = { ...current, ...patch };
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [KEY, JSON.stringify(next)],
+  );
+  return next;
+}
+
 export async function asyncReadAppIdentity(
   accountId?: string,
 ): Promise<AppIdentity> {
