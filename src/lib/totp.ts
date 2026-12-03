@@ -70,16 +70,25 @@ function codeAt(secret: string, counter: number): string {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
+/** Returns the matched time step, or null; lets callers reject replayed codes. */
+export function verifyTotpStep(
+  secret: string,
+  code: string,
+  window = 1,
+): number | null {
+  const normalized = code.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(normalized)) return null;
+  const counter = Math.floor(Date.now() / 30_000);
+  for (let offset = -window; offset <= window; offset += 1) {
+    if (codeAt(secret, counter + offset) === normalized) return counter + offset;
+  }
+  return null;
+}
+
 export function verifyTotp(
   secret: string,
   code: string,
   window = 1,
 ): boolean {
-  const normalized = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(normalized)) return false;
-  const counter = Math.floor(Date.now() / 30_000);
-  for (let offset = -window; offset <= window; offset += 1) {
-    if (codeAt(secret, counter + offset) === normalized) return true;
-  }
-  return false;
+  return verifyTotpStep(secret, code, window) !== null;
 }

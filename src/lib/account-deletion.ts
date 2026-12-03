@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { getUploadsDir } from "@/lib/db";
-import { deleteAccountObjects } from "@/lib/s3";
+import { databaseProvider } from "@/lib/database-config";
+import { deleteAccountObjects, readStorageConfigAsync } from "@/lib/s3";
 
 const GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -44,30 +45,45 @@ export async function cancelAccountDeletionAsync(accountId: string) {
 
 async function purgeAccountAsync(accountId: string) {
   const db = getAsyncDbAdapter();
-  const workspaces = await db.all<{ workspace_id: string }>(
-    "SELECT workspace_id FROM workspace_members WHERE account_id = ?",
+  const storage = await readStorageConfigAsync(accountId);
+  // Only workspaces this account owns are theirs to delete. Shared workspaces
+  // owned by others must survive with the membership row removed.
+  const owned = await db.all<{ id: string }>(
+    "SELECT id FROM workspaces WHERE owner_account_id = ?",
     [accountId],
   );
-  for (const workspace of workspaces) {
-    await db.run("DELETE FROM pages WHERE workspace_id = ?", [
-      workspace.workspace_id,
-    ]);
+  for (const workspace of owned) {
+    if (databaseProvider() === "sqlite") {
+      await db.run(
+        "DELETE FROM page_fts WHERE page_id IN (SELECT id FROM pages WHERE workspace_id = ?)",
+        [workspace.id],
+      );
+    }
+    await db.run("DELETE FROM pages WHERE workspace_id = ?", [workspace.id]);
     await db.run("DELETE FROM workspace_members WHERE workspace_id = ?", [
-      workspace.workspace_id,
+      workspace.id,
     ]);
-    await db.run("DELETE FROM workspaces WHERE id = ?", [
-      workspace.workspace_id,
-    ]);
+    await db.run("DELETE FROM workspaces WHERE id = ?", [workspace.id]);
   }
   await db.run("DELETE FROM workspace_members WHERE account_id = ?", [accountId]);
+  await db.run("DELETE FROM page_permissions WHERE account_id = ?", [accountId]);
   await db.run("DELETE FROM account_settings WHERE account_id = ?", [accountId]);
   await db.run("DELETE FROM notifications WHERE account_id = ?", [accountId]);
+  await db.run("DELETE FROM comment_notifications WHERE account_id = ?", [
+    accountId,
+  ]);
+  await db.run("DELETE FROM comments WHERE author_id = ?", [accountId]);
+  await db.run("DELETE FROM inbox_items WHERE account_id = ?", [accountId]);
+  await db.run("DELETE FROM file_permissions WHERE account_id = ?", [accountId]);
+  await db.run("DELETE FROM account_recovery_codes WHERE account_id = ?", [
+    accountId,
+  ]);
   await db.run("DELETE FROM auth_sessions WHERE account_id = ?", [accountId]);
   await db.run("DELETE FROM accounts WHERE id = ?", [accountId]);
 
   await fs.rm(getUploadsDir(accountId), { recursive: true, force: true });
   try {
-    await deleteAccountObjects(accountId);
+    await deleteAccountObjects(accountId, storage);
   } catch {
     /* S3 cleanup is best-effort */
   }

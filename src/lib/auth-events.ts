@@ -30,7 +30,7 @@ export async function recordAuthEventAsync(input: {
       input.accountId ?? null,
       input.username ?? "",
       input.method,
-      input.success ? 1 : 0,
+      input.success,
       input.ip,
       input.userAgent,
       nowIso(),
@@ -65,6 +65,6 @@ export async function listAuthEventsAsync(limit = 40): Promise<AuthEvent[]> {
     success: Boolean(row.success),
     ip: row.ip ?? "",
     userAgent: row.user_agent ?? "",
-    createdAt: row.created_at,
+    createdAt: new Date(String(row.created_at)).toISOString(),
   }));
 }

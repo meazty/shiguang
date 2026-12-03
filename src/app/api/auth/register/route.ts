@@ -1,20 +1,12 @@
 import { NextResponse } from "next/server";
 import { createRegistrationAsync } from "@/lib/registrations";
+import { clientIp } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
 const attempts = new Map<string, number[]>();
 const WINDOW = 60 * 60 * 1000;
 const LIMIT = 5;
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  return (
-    forwarded?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "local"
-  );
-}
 
 export async function POST(request: Request) {
   const ip = clientIp(request);

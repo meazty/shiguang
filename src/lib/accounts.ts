@@ -17,17 +17,19 @@ export type Account = {
 
 type Row = Record<string, unknown>;
 
+function asIso(value: unknown): string | null {
+  return value ? new Date(String(value)).toISOString() : null;
+}
+
 function asAccount(row: Row): Account {
   return {
     id: String(row.id),
     username: String(row.username),
     displayName: String(row.display_name ?? ""),
     role: String(row.role) === "owner" ? "owner" : "member",
-    createdAt: String(row.created_at),
-    deletionRequestedAt: row.deletion_requested_at
-      ? String(row.deletion_requested_at)
-      : null,
-    disabledAt: row.disabled_at ? String(row.disabled_at) : null,
+    createdAt: asIso(row.created_at) ?? nowIso(),
+    deletionRequestedAt: asIso(row.deletion_requested_at),
+    disabledAt: asIso(row.disabled_at),
   };
 }
 
@@ -228,7 +230,7 @@ export async function accountForTokenAsync(
     [id],
   );
   if (row?.account_id) return getAccountAsync(row.account_id);
-  return ensureOwnerAccount();
+  return ensureOwnerAccountAsync();
 }
 
 export async function accountForRequestAsync(
@@ -356,4 +358,37 @@ export async function listAccountsAsync(): Promise<Account[]> {
     "SELECT * FROM accounts ORDER BY created_at ASC",
   );
   return rows.map(asAccount);
+}
+
+export type AccountSuggestion = {
+  accountId: string;
+  username: string;
+  name: string;
+};
+
+export async function searchAccountsAsync(
+  query: string,
+  excludeId: string | null,
+  limit = 8,
+): Promise<AccountSuggestion[]> {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const escape = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const contains = `%${escape(q)}%`;
+  const prefix = `${escape(q)}%`;
+  const exclude = excludeId ? " AND id <> ?" : "";
+  const params: (string | number)[] = [];
+  if (excludeId) params.push(excludeId);
+  params.push(contains, contains, prefix, limit);
+  return getAsyncDbAdapter().all<AccountSuggestion>(
+    `SELECT id AS "accountId", username,
+            COALESCE(NULLIF(display_name, ''), username) AS name
+     FROM accounts
+     WHERE disabled_at IS NULL${exclude}
+       AND (lower(username) LIKE ? ESCAPE '\\' OR lower(display_name) LIKE ? ESCAPE '\\')
+     ORDER BY CASE WHEN lower(username) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END,
+              lower(username)
+     LIMIT ?`,
+    params,
+  );
 }

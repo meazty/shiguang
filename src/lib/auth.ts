@@ -481,3 +481,41 @@ export async function revokeSessionAsync(id: string): Promise<void> {
     [new Date().toISOString(), id],
   );
 }
+
+export async function listSessionsAsync(
+  currentToken?: string,
+): Promise<AuthSession[]> {
+  const db = getAsyncDbAdapter();
+  await db.run("DELETE FROM auth_sessions WHERE expires_at < ?", [
+    new Date().toISOString(),
+  ]);
+  const current = sessionIdFromToken(currentToken);
+  const rows = await db.all<Record<string, unknown>>(
+    "SELECT id, created_at, last_seen_at, expires_at, user_agent, ip, account_id FROM auth_sessions WHERE revoked_at IS NULL ORDER BY last_seen_at DESC",
+  );
+  return rows.map((row) => ({
+    id: String(row.id),
+    createdAt: new Date(String(row.created_at)).toISOString(),
+    lastSeenAt: new Date(String(row.last_seen_at)).toISOString(),
+    expiresAt: new Date(String(row.expires_at)).toISOString(),
+    userAgent: String(row.user_agent ?? ""),
+    ip: String(row.ip ?? ""),
+    current: String(row.id) === current,
+  }));
+}
+
+export async function revokeOtherSessionsAsync(
+  currentToken: string | undefined,
+): Promise<number> {
+  const current = sessionIdFromToken(currentToken);
+  const result = current
+    ? await getAsyncDbAdapter().run(
+        "UPDATE auth_sessions SET revoked_at = ? WHERE id != ? AND revoked_at IS NULL",
+        [new Date().toISOString(), current],
+      )
+    : await getAsyncDbAdapter().run(
+        "UPDATE auth_sessions SET revoked_at = ? WHERE revoked_at IS NULL",
+        [new Date().toISOString()],
+      );
+  return result.changes;
+}
