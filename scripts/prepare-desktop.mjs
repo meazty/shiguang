@@ -60,6 +60,15 @@ if (fs.existsSync(appStore)) {
       }
     }
   }
+  // 顶层仍是符号链接的包（next/pg/react 等）指向 .pnpm；删掉 .pnpm 后会悬空，
+  // 先解引用成真实目录，保证 app 可脱离仓库运行。
+  for (const name of fs.readdirSync(path.join(app, "node_modules"))) {
+    const entry = path.join(app, "node_modules", name);
+    if (!fs.lstatSync(entry).isSymbolicLink()) continue;
+    const real = fs.realpathSync(entry);
+    fs.unlinkSync(entry);
+    copy(real, entry);
+  }
   fs.rmSync(appStore, { recursive: true, force: true });
 }
 

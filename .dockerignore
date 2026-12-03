@@ -1,0 +1,31 @@
+.git
+.gitignore
+.github
+node_modules
+.next
+.next-verify
+out
+dist
+coverage
+desktop
+fnos
+*.log
+*.tsbuildinfo
+
+# 本地数据与产物
+data
+uploads
+backups
+*.db
+*.db-wal
+*.db-shm
+
+# 本机环境配置（.env.example 除外）
+.env
+.env.*
+!.env.example
+
+# 截图 / 临时脚本产物
+shots
+screenshots
+scripts/shots-out

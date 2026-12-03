@@ -1,0 +1,47 @@
+services:
+  shiguang:
+    build: .
+    image: shiguang:latest
+    container_name: shiguang
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3210}:3210"
+    environment:
+      PORT: "3210"
+      # Docker 会把 HOSTNAME 覆盖成容器 ID，必须显式绑回 0.0.0.0
+      HOSTNAME: "0.0.0.0"
+      SHIGUANG_DB: ${SHIGUANG_DB:-/data/shiguang.db}
+      # 可选：固定主密钥；留空则自动生成持久化在 /data/secret.key
+      SHIGUANG_SECRET_KEY: ${SHIGUANG_SECRET_KEY:-}
+      # 可选：反向代理信任与出站严格模式（见 README）
+      SHIGUANG_TRUST_PROXY: ${SHIGUANG_TRUST_PROXY:-}
+      SHIGUANG_OUTBOUND_STRICT: ${SHIGUANG_OUTBOUND_STRICT:-}
+      NEXT_TELEMETRY_DISABLED: "1"
+      # 用 PostgreSQL 时取消注释（并与下方 db 服务一起 --profile postgres 启动）
+      # DATABASE_URL: postgresql://shiguang:${POSTGRES_PASSWORD:-}@db:5432/shiguang
+      # SHIGUANG_DB_PROVIDER: postgres
+      # SHIGUANG_PG_ENABLE: "1"
+    volumes:
+      - shiguang-data:/data
+
+  # 可选：PostgreSQL。启用：docker compose --profile postgres up -d
+  db:
+    image: postgres:17-alpine
+    profiles: ["postgres"]
+    container_name: shiguang-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shiguang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: shiguang
+    volumes:
+      - shiguang-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shiguang -d shiguang"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  shiguang-data:
+  shiguang-pg:
