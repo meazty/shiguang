@@ -19,9 +19,21 @@ export async function POST(request: Request, { params }: Params) {
     type?: string;
   };
   const type =
-    body.type === "board" || body.type === "calendar" ? body.type : "table";
+    body.type === "board" ||
+    body.type === "calendar" ||
+    body.type === "gallery" ||
+    body.type === "list"
+      ? body.type
+      : "table";
+  const defaultNames: Record<typeof type, string> = {
+    table: "表格",
+    board: "看板",
+    calendar: "日历",
+    gallery: "画廊",
+    list: "列表",
+  };
   const view = await createView(databaseId, {
-    name: body.name?.trim() || (type === "board" ? "看板" : type === "calendar" ? "日历" : "表格"),
+    name: body.name?.trim() || defaultNames[type],
     type,
   });
   return NextResponse.json({ view }, { status: 201 });

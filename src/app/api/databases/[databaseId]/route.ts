@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
-  getShareByToken,
+  asyncGetPage,
+  asyncGetShareByToken,
+  asyncShareCookieValue,
   shareCookieName,
-  shareCookieValue,
-} from "@/lib/pages";
-import { asyncGetPage } from "@/lib/pages-async";
+} from "@/lib/pages-async";
 import {
   deleteDatabase,
   getDatabase,
@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: Params) {
   }
   const shareToken = new URL(request.url).searchParams.get("share");
   if (shareToken) {
-    const share = getShareByToken(shareToken);
+    const share = await asyncGetShareByToken(shareToken);
     if (
       !share ||
       share.pageId !== database.pageId ||
@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: Params) {
       const store = await cookies();
       if (
         store.get(shareCookieName(shareToken))?.value !==
-        shareCookieValue(shareToken)
+        (await asyncShareCookieValue(shareToken))
       ) {
         return NextResponse.json({ error: "需要访问密码" }, { status: 401 });
       }
