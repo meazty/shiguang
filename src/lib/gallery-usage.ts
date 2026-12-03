@@ -1,28 +1,28 @@
-import { getDb } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 /**
  * Build one searchable blob of everything that can reference a gallery image:
  * page docs, versions, covers/icons, workspace icons, comments and meta.
  */
-export function galleryReferenceText(): string {
-  const db = getDb();
+export async function galleryReferenceText(): Promise<string> {
+  const db = getAsyncDbAdapter();
   const rows: Array<{ value?: string | null }> = [];
-  rows.push(...(db.prepare("SELECT doc AS value FROM page_docs").all() as typeof rows));
+  rows.push(...(await db.all<{ value?: string | null }>("SELECT doc AS value FROM page_docs")));
   rows.push(
-    ...(db.prepare("SELECT doc AS value FROM page_versions").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT doc AS value FROM page_versions")),
   );
   rows.push(
-    ...(db
-      .prepare("SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages")
-      .all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>(
+      "SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages",
+    )),
   );
   rows.push(
-    ...(db.prepare("SELECT icon AS value FROM workspaces").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT icon AS value FROM workspaces")),
   );
   rows.push(
-    ...(db.prepare("SELECT body AS value FROM comments").all() as typeof rows),
+    ...(await db.all<{ value?: string | null }>("SELECT body AS value FROM comments")),
   );
-  rows.push(...(db.prepare("SELECT value FROM meta").all() as typeof rows));
+  rows.push(...(await db.all<{ value?: string | null }>("SELECT value FROM meta")));
   return rows.map((row) => row.value ?? "").join("\n");
 }
 
@@ -41,7 +41,7 @@ export function countOccurrences(text: string, needle: string): number {
 
 export function galleryUsage(
   items: Array<{ key: string; url: string }>,
-  text = galleryReferenceText(),
+  text: string,
 ): Record<string, number> {
   const usage: Record<string, number> = {};
   for (const item of items) {
@@ -56,28 +56,27 @@ export type GalleryReference = {
   kind: "页面" | "历史版本" | "评论";
 };
 
-export function galleryReferenceDetails(
+export async function galleryReferenceDetails(
   url: string,
   key: string,
-): GalleryReference[] {
-  const db = getDb();
+): Promise<GalleryReference[]> {
+  const db = getAsyncDbAdapter();
   const matches = (value: unknown) =>
     typeof value === "string" &&
-    (value.includes(url) || (key.length > 3 && value.includes(key)));
+    ((url.length > 0 && value.includes(url)) ||
+      (key.length > 3 && value.includes(key)));
 
-  const pages = db
-    .prepare(
-      `SELECT p.id, p.title, p.cover, p.icon, d.doc
-       FROM pages p LEFT JOIN page_docs d ON d.page_id = p.id
-       WHERE p.archived_at IS NULL`,
-    )
-    .all() as Array<{
+  const pages = await db.all<{
     id: string;
     title?: string;
     cover?: string | null;
     icon?: string | null;
     doc?: string | null;
-  }>;
+  }>(
+    `SELECT p.id, p.title, p.cover, p.icon, d.doc
+       FROM pages p LEFT JOIN page_docs d ON d.page_id = p.id
+       WHERE p.archived_at IS NULL`,
+  );
 
   const found = new Map<string, GalleryReference>();
   for (const page of pages) {
@@ -94,12 +93,10 @@ export function galleryReferenceDetails(
     }
   }
 
-  const versions = db
-    .prepare(
-      `SELECT v.page_id, p.title, v.doc FROM page_versions v
+  const versions = await db.all<{ page_id: string; title?: string; doc?: string }>(
+    `SELECT v.page_id, p.title, v.doc FROM page_versions v
        JOIN pages p ON p.id = v.page_id WHERE p.archived_at IS NULL`,
-    )
-    .all() as Array<{ page_id: string; title?: string; doc?: string }>;
+  );
   for (const version of versions) {
     if (matches(version.doc) && !found.has(version.page_id)) {
       found.set(version.page_id, {
@@ -110,12 +107,14 @@ export function galleryReferenceDetails(
     }
   }
 
-  const comments = db
-    .prepare(
-      `SELECT c.page_id, p.title, c.body FROM comments c
+  const comments = await db.all<{
+    page_id: string;
+    title?: string;
+    body?: string;
+  }>(
+    `SELECT c.page_id, p.title, c.body FROM comments c
        JOIN pages p ON p.id = c.page_id WHERE p.archived_at IS NULL`,
-    )
-    .all() as Array<{ page_id: string; title?: string; body?: string }>;
+  );
   for (const comment of comments) {
     if (matches(comment.body) && !found.has(comment.page_id)) {
       found.set(comment.page_id, {
@@ -130,11 +129,11 @@ export function galleryReferenceDetails(
 }
 export type UsageDetail = { label: string; count: number };
 
-export function galleryUsageBreakdown(
+export async function galleryUsageBreakdown(
   url: string,
   key: string,
-): UsageDetail[] {
-  const db = getDb();
+): Promise<UsageDetail[]> {
+  const db = getAsyncDbAdapter();
   const count = (value: unknown) => {
     if (typeof value !== "string") return 0;
     return (
@@ -143,33 +142,27 @@ export function galleryUsageBreakdown(
     );
   };
 
-  const docs = db
-    .prepare("SELECT doc AS value FROM page_versions")
-    .all() as Array<{ value?: string }>;
+  const docs = await db.all<{ value?: string }>(
+    "SELECT doc AS value FROM page_versions",
+  );
   const versions = docs.reduce((sum, row) => sum + count(row.value), 0);
 
   const comments = (
-    db.prepare("SELECT body AS value FROM comments").all() as Array<{
-      value?: string;
-    }>
+    await db.all<{ value?: string }>("SELECT body AS value FROM comments")
   ).reduce((sum, row) => sum + count(row.value), 0);
 
   const covers = (
-    db
-      .prepare(
-        "SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages",
-      )
-      .all() as Array<{ value?: string }>
+    await db.all<{ value?: string }>(
+      "SELECT COALESCE(cover, '') || ' ' || COALESCE(icon, '') AS value FROM pages",
+    )
   ).reduce((sum, row) => sum + count(row.value), 0);
 
   const workspaceIcons = (
-    db.prepare("SELECT icon AS value FROM workspaces").all() as Array<{
-      value?: string;
-    }>
+    await db.all<{ value?: string }>("SELECT icon AS value FROM workspaces")
   ).reduce((sum, row) => sum + count(row.value), 0);
 
   const meta = (
-    db.prepare("SELECT value FROM meta").all() as Array<{ value?: string }>
+    await db.all<{ value?: string }>("SELECT value FROM meta")
   ).reduce((sum, row) => sum + count(row.value), 0);
 
   return [
@@ -186,14 +179,15 @@ export type UsageDetailRef = {
   title: string;
 };
 
-export function galleryUsageDetailRefs(
+export async function galleryUsageDetailRefs(
   url: string,
   key: string,
-): UsageDetailRef[] {
-  const db = getDb();
+): Promise<UsageDetailRef[]> {
+  const db = getAsyncDbAdapter();
   const matches = (value: unknown) =>
     typeof value === "string" &&
-    (value.includes(url) || (key.length > 3 && value.includes(key)));
+    ((url.length > 0 && value.includes(url)) ||
+      (key.length > 3 && value.includes(key)));
 
   const refs: UsageDetailRef[] = [];
   const seen = new Set<string>();
@@ -205,47 +199,47 @@ export function galleryUsageDetailRefs(
     refs.push({ label, pageId, title });
   };
 
-  const pages = db
-    .prepare("SELECT id, title, cover, icon FROM pages WHERE archived_at IS NULL")
-    .all() as Array<{
+  const pages = await db.all<{
     id: string;
     title?: string;
     cover?: string | null;
     icon?: string | null;
-  }>;
+  }>(
+    "SELECT id, title, cover, icon FROM pages WHERE archived_at IS NULL",
+  );
   for (const page of pages) {
     if (matches(page.cover) || matches(page.icon)) {
       push("封面 / 图标", page.id, page.title?.trim() || "未命名");
     }
   }
 
-  const versions = db
-    .prepare(
-      `SELECT v.page_id, p.title, v.doc FROM page_versions v
+  const versions = await db.all<{ page_id: string; title?: string; doc?: string }>(
+    `SELECT v.page_id, p.title, v.doc FROM page_versions v
        JOIN pages p ON p.id = v.page_id WHERE p.archived_at IS NULL`,
-    )
-    .all() as Array<{ page_id: string; title?: string; doc?: string }>;
+  );
   for (const version of versions) {
     if (matches(version.doc)) {
       push("历史版本", version.page_id, version.title?.trim() || "未命名");
     }
   }
 
-  const comments = db
-    .prepare(
-      `SELECT c.page_id, p.title, c.body FROM comments c
+  const comments = await db.all<{
+    page_id: string;
+    title?: string;
+    body?: string;
+  }>(
+    `SELECT c.page_id, p.title, c.body FROM comments c
        JOIN pages p ON p.id = c.page_id WHERE p.archived_at IS NULL`,
-    )
-    .all() as Array<{ page_id: string; title?: string; body?: string }>;
+  );
   for (const comment of comments) {
     if (matches(comment.body)) {
       push("评论", comment.page_id, comment.title?.trim() || "未命名");
     }
   }
 
-  const workspaces = db
-    .prepare("SELECT name, icon FROM workspaces")
-    .all() as Array<{ name?: string; icon?: string | null }>;
+  const workspaces = await db.all<{ name?: string; icon?: string | null }>(
+    "SELECT name, icon FROM workspaces",
+  );
   for (const workspace of workspaces) {
     if (matches(workspace.icon)) {
       push("工作区图标", null, workspace.name?.trim() || "工作区");
