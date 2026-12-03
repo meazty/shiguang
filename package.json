@@ -23,8 +23,7 @@
     "e2e:db-views-ui": "node scripts/e2e/db-views-ui.mjs",
     "e2e:graph-ui": "node scripts/e2e/graph-ui.mjs",
     "e2e:market-ui": "node scripts/e2e/market-ui.mjs",
-    "e2e:all": "vitest run && node scripts/e2e/pg-run.mjs && node scripts/e2e/run.mjs && node scripts/e2e/coverage.mjs && node scripts/e2e/sidebar-settings-ui.mjs && node scripts/e2e/db-views-ui.mjs && node scripts/e2e/graph-ui.mjs && node scripts/e2e/market-ui.mjs",
-    "desktop:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop.ps1"
+    "e2e:all": "vitest run && node scripts/e2e/pg-run.mjs && node scripts/e2e/run.mjs && node scripts/e2e/coverage.mjs && node scripts/e2e/sidebar-settings-ui.mjs && node scripts/e2e/db-views-ui.mjs && node scripts/e2e/graph-ui.mjs && node scripts/e2e/market-ui.mjs"
   },
   "dependencies": {
     "@blocknote/core": "0.57.0",

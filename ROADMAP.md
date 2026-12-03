@@ -3361,6 +3361,7 @@ eadOnly。
 - 新增 `scripts/build-desktop.ps1`、`scripts/prepare-desktop.mjs`、DESKTOP.md。
 - 产物 `dist/installer/Shiguang-Setup-0.1.0.exe`，约 55MB；dist 目录 190MB。
 - 实测 WebView2 窗口登录成功并加载已有页面数据。
+- 2026-12-04：旧 WinForms 源码与 `desktop/installer.iss` 已移除，`scripts/build-desktop.ps1` 同步删除；`prepare-desktop.mjs` 保留，供 Tauri 与 fnOS 打包共用。
 ## 第三百一十四阶段：桌面版高 DPI 清晰度
 
 ### [x] 454. 修复桌面界面模糊
