@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getDatabase } from "@/lib/databases";
-import { getShareByToken, shareCookieName, shareCookieValue } from "@/lib/pages";
-import { asyncGetPage } from "@/lib/pages-async";
+import {
+  asyncGetPage,
+  asyncGetShareByToken,
+  asyncPageIsWithin,
+  asyncShareCookieValue,
+} from "@/lib/pages-async";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +16,7 @@ type Params = {
 
 export async function GET(_request: Request, { params }: Params) {
   const { token, databaseId } = await params;
-  const share = getShareByToken(token);
+  const share = await asyncGetShareByToken(token);
   if (
     !share ||
     (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now())
@@ -22,17 +26,21 @@ export async function GET(_request: Request, { params }: Params) {
   if (share.hasKey) {
     const store = await cookies();
     if (
-      store.get(shareCookieName(token))?.value !== shareCookieValue(token)
+      store.get(`sg_share_${token}`)?.value !==
+      (await asyncShareCookieValue(token))
     ) {
       return NextResponse.json({ error: "需要访问密码" }, { status: 401 });
     }
   }
   const database = await getDatabase(databaseId);
-  if (!database || database.pageId !== share.pageId) {
+  if (!database) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
   const page = await asyncGetPage(database.pageId);
   if (!page || page.locked) {
+    return NextResponse.json({ error: "not found" }, { status: 404 });
+  }
+  if (!(await asyncPageIsWithin(share.pageId, page.id))) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
   return NextResponse.json({ database });
