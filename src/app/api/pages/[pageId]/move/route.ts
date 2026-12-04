@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPage, movePage } from "@/lib/pages";
+import { asyncGetPage, asyncMovePage } from "@/lib/pages-async";
 import { denyPageReadAsync, denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -15,17 +15,17 @@ export async function POST(request: Request, { params }: Params) {
     beforeId?: string | null;
     afterId?: string | null;
   };
-  if (!getPage(pageId)) {
+  if (!(await asyncGetPage(pageId))) {
     return NextResponse.json({ error: "页面不存在" }, { status: 404 });
   }
   const parentId = body.parentId ?? null;
-  if (parentId && !getPage(parentId)) {
+  if (parentId && !(await asyncGetPage(parentId))) {
     return NextResponse.json({ error: "目标页面不存在" }, { status: 404 });
   }
   if (parentId === pageId) {
     return NextResponse.json({ error: "不能移动到自身" }, { status: 400 });
   }
-  const page = movePage(pageId, {
+  const page = await asyncMovePage(pageId, {
     parentId,
     beforeId: body.beforeId ?? null,
     afterId: body.afterId ?? null,

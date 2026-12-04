@@ -45,7 +45,8 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const account = await accountForRequestAsync(request);
   const body = (await request.json().catch(() => ({}))) as Partial<StorageConfig>;
-  const current = await readStorageConfigAsync(account?.id);
+  const scope = account?.role === "owner" ? undefined : account?.id;
+  const current = await readStorageConfigAsync(scope);
   const next: StorageConfig = {
     mode: body.mode === "s3" ? "s3" : "local",
     s3: {
@@ -65,7 +66,7 @@ export async function PUT(request: Request) {
           : current.gallery.secretKey,
     },
   };
-  await saveStorageConfigAsync(next, account?.id);
+  await saveStorageConfigAsync(next, scope);
   invalidateGalleryCache();
   return NextResponse.json({
     ok: true,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { accountForRequestAsync, verifyAccountAsync } from "@/lib/accounts";
 import { getAsyncDbAdapter } from "@/lib/db/client";
-import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
+import { generateTotpSecret, totpUri, verifyTotpStep } from "@/lib/totp";
 import { countRecoveryCodesAsync, createRecoveryCodesAsync } from "@/lib/recovery-codes";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +42,10 @@ export async function POST(request: Request) {
     );
   }
   const secret = generateTotpSecret();
-  await db.run("UPDATE accounts SET totp_secret = ?, totp_enabled_at = NULL WHERE id = ?", [
-    secret,
-    account.id,
-  ]);
+  await db.run(
+    "UPDATE accounts SET totp_secret = ?, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = ?",
+    [secret, account.id],
+  );
   return NextResponse.json({
     secret,
     uri: totpUri("拾光", account.username, secret),
@@ -64,13 +64,14 @@ export async function PUT(request: Request) {
   if (!row?.totp_secret) {
     return NextResponse.json({ error: "请先生成密钥" }, { status: 400 });
   }
-  if (!body.code || !verifyTotp(row.totp_secret, body.code)) {
+  const step = body.code ? verifyTotpStep(row.totp_secret, body.code) : null;
+  if (step === null) {
     return NextResponse.json({ error: "验证码不正确" }, { status: 400 });
   }
-  await db.run("UPDATE accounts SET totp_enabled_at = ? WHERE id = ?", [
-    new Date().toISOString(),
-    account.id,
-  ]);
+  await db.run(
+    "UPDATE accounts SET totp_enabled_at = ?, totp_last_step = ? WHERE id = ?",
+    [new Date().toISOString(), step, account.id],
+  );
   const recoveryCodes = await createRecoveryCodesAsync(account.id);
   return NextResponse.json({ ok: true, recoveryCodes });
 }
@@ -89,7 +90,7 @@ export async function DELETE(request: Request) {
   }
   const db = getAsyncDbAdapter();
   await db.run(
-    "UPDATE accounts SET totp_secret = NULL, totp_enabled_at = NULL WHERE id = ?",
+    "UPDATE accounts SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL WHERE id = ?",
     [account.id],
   );
   await db.run("DELETE FROM account_recovery_codes WHERE account_id = ?", [

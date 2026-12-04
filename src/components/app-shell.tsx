@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/icons";
 import { CommandPalette } from "@/components/command-palette";
 import { QuickCapture } from "@/components/quick-capture";
+import { preloadPageView } from "@/components/page/page-client";
 import { flushOfflineDrafts } from "@/lib/offline-drafts";
 import { flushOfflineAssets } from "@/lib/offline-assets";
 import { flushOfflineOutbox } from "@/lib/offline-outbox";
@@ -52,6 +53,18 @@ export function AppShell({
     sync();
     window.addEventListener("online", sync);
     return () => window.removeEventListener("online", sync);
+  }, []);
+
+  useEffect(() => {
+    // Fetch the editor chunk while the app is idle so opening a page is instant.
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => preloadPageView(), {
+        timeout: 3000,
+      });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(preloadPageView, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

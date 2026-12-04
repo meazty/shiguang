@@ -17,7 +17,7 @@ function asWorkspace(row: Row): Workspace {
     name: String(row.name ?? ""),
     icon: row.icon ? String(row.icon) : null,
     description: String(row.description ?? ""),
-    createdAt: String(row.created_at),
+    createdAt: new Date(String(row.created_at)).toISOString(),
   };
 }
 
@@ -139,13 +139,60 @@ export async function createWorkspaceAsync(input: {
   return asWorkspace(row!);
 }
 
+export async function getWorkspaceAsync(id: string): Promise<Workspace | null> {
+  const row = await getAsyncDbAdapter().get<Row>(
+    "SELECT * FROM workspaces WHERE id = ?",
+    [id],
+  );
+  return row ? asWorkspace(row) : null;
+}
+
+export async function updateWorkspaceAsync(
+  id: string,
+  patch: { name?: string; icon?: string | null; description?: string },
+): Promise<Workspace | null> {
+  const sets: string[] = [];
+  const values: (string | null)[] = [];
+  if (patch.name !== undefined) {
+    sets.push("name = ?");
+    values.push(patch.name.trim() || "未命名空间");
+  }
+  if (patch.icon !== undefined) {
+    sets.push("icon = ?");
+    values.push(patch.icon);
+  }
+  if (patch.description !== undefined) {
+    sets.push("description = ?");
+    values.push(patch.description);
+  }
+  if (sets.length) {
+    await getAsyncDbAdapter().run(
+      `UPDATE workspaces SET ${sets.join(", ")} WHERE id = ?`,
+      [...values, id],
+    );
+  }
+  return getWorkspaceAsync(id);
+}
+
+export async function setActiveWorkspaceAsync(
+  id: string,
+): Promise<Workspace | null> {
+  const workspace = await getWorkspaceAsync(id);
+  if (!workspace) return null;
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [ACTIVE_KEY, id],
+  );
+  return workspace;
+}
+
 export async function getActiveWorkspaceIdAsync(): Promise<string | null> {
   const db = getAsyncDbAdapter();
   const row = await db.get<{ value?: string }>(
     "SELECT value FROM meta WHERE key = ?",
     [ACTIVE_KEY],
   );
-  if (row?.value) return row.value;
+  if (row?.value && (await getWorkspaceAsync(row.value))) return row.value;
   const first = (await listWorkspacesAsync())[0];
   if (!first) return null;
   await db.run(

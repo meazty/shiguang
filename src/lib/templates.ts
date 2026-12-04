@@ -7,7 +7,7 @@ export type PageTemplate = {
   blocks: unknown[];
 };
 
-function paragraph(text = "") {
+export function paragraph(text = "") {
   return {
     type: "paragraph",
     props: {},
@@ -16,7 +16,7 @@ function paragraph(text = "") {
   };
 }
 
-function heading(text: string, level = 2) {
+export function heading(text: string, level = 2) {
   return {
     type: "heading",
     props: { level },
@@ -25,7 +25,7 @@ function heading(text: string, level = 2) {
   };
 }
 
-function bullet(text: string) {
+export function bullet(text: string) {
   return {
     type: "bulletListItem",
     props: {},
@@ -34,7 +34,7 @@ function bullet(text: string) {
   };
 }
 
-function numbered(text: string) {
+export function numbered(text: string) {
   return {
     type: "numberedListItem",
     props: {},
@@ -43,7 +43,7 @@ function numbered(text: string) {
   };
 }
 
-function todo(text: string) {
+export function todo(text: string) {
   return {
     type: "checkListItem",
     props: { checked: false },

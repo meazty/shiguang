@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { getDoc, getPage } from "@/lib/pages";
+import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +51,10 @@ export async function POST(request: Request) {
     pageId?: string;
     text?: string;
   };
-  const page = body.pageId ? getPage(body.pageId) : null;
+  const page = body.pageId ? await asyncGetPage(body.pageId) : null;
   const text =
     body.text?.trim().slice(0, 6000) ||
-    (page ? docText(getDoc(page.id)).slice(0, 6000) : "");
+    (page ? docText(await asyncGetDoc(page.id)).slice(0, 6000) : "");
   if (!text) {
     return NextResponse.json(
       { error: "页面内容为空，无法生成标签" },

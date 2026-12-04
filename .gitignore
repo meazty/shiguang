@@ -31,3 +31,6 @@ fnos/*.fpk
 fnpack.exe
 tauri-run*.log
 fnos/shiguang/app.tgz
+server.pid
+.tmp-cleanup/
+fnos/**/*.fpk

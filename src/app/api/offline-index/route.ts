@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { getDoc, listPages } from "@/lib/pages";
 import { nowIso } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { visiblePagesAsync } from "@/lib/isolation";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +46,29 @@ function docText(doc: string | null): string {
   }
 }
 
-export async function GET() {
-  const pages = listPages()
+export async function GET(request: Request) {
+  const account = await accountForRequestAsync(request);
+  if (!account) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  const pages = (await visiblePagesAsync(account))
     .filter((page) => !page.locked)
-    .slice(0, 500)
-    .map((page) => ({
+    .slice(0, 500);
+  const ids = pages.map((page) => page.id);
+  const docs = new Map<string, string>();
+  if (ids.length > 0) {
+    const rows = await getAsyncDbAdapter().all<{
+      page_id: string;
+      doc: string;
+    }>(
+      `SELECT page_id, doc FROM page_docs WHERE page_id IN (${ids
+        .map(() => "?")
+        .join(", ")})`,
+      ids,
+    );
+    for (const row of rows) docs.set(row.page_id, row.doc);
+  }
+  return NextResponse.json({
+    generatedAt: nowIso(),
+    pages: pages.map((page) => ({
       id: page.id,
       title: page.title,
       icon: page.icon,
@@ -56,7 +76,7 @@ export async function GET() {
       workspaceId: page.workspaceId,
       tags: page.tags,
       updatedAt: page.updatedAt,
-      text: docText(getDoc(page.id)).slice(0, 30_000),
-    }));
-  return NextResponse.json({ generatedAt: nowIso(), pages });
+      text: docText(docs.get(page.id) ?? null).slice(0, 30_000),
+    })),
+  });
 }

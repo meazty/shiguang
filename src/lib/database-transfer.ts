@@ -150,20 +150,42 @@ export function rewriteDatabaseIds(
   }
 }
 
-/** Delete databases that belonged to a page but are no longer present in its doc. */
+/**
+ * Databases still referenced by the doc are kept alive (and revived if they
+ * were soft-deleted); the rest are soft-deleted so a stale tab or an offline
+ * replay can never physically destroy rows. A background job purges them
+ * after the retention window.
+ */
 export async function cleanupDatabasesForPage(
   pageId: string,
   doc: string,
 ): Promise<void> {
   const ids = [...new Set(databaseBlocksInDoc(doc).map((block) => block.databaseId))];
   const db = getAsyncDbAdapter();
+  const now = nowIso();
   if (ids.length === 0) {
-    await db.run("DELETE FROM databases WHERE page_id = ?", [pageId]);
+    await db.run(
+      "UPDATE databases SET deleted_at = ? WHERE page_id = ? AND deleted_at IS NULL",
+      [now, pageId],
+    );
     return;
   }
   const placeholders = ids.map(() => "?").join(", ");
   await db.run(
-    `DELETE FROM databases WHERE page_id = ? AND id NOT IN (${placeholders})`,
+    `UPDATE databases SET deleted_at = NULL WHERE page_id = ? AND id IN (${placeholders}) AND deleted_at IS NOT NULL`,
     [pageId, ...ids],
   );
+  await db.run(
+    `UPDATE databases SET deleted_at = ? WHERE page_id = ? AND deleted_at IS NULL AND id NOT IN (${placeholders})`,
+    [now, pageId, ...ids],
+  );
+}
+
+export async function purgeDeletedDatabases(days = 30): Promise<number> {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const result = await getAsyncDbAdapter().run(
+    "DELETE FROM databases WHERE deleted_at IS NOT NULL AND deleted_at < ?",
+    [cutoff],
+  );
+  return result.changes ?? 0;
 }

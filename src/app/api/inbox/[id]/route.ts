@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
-import { removeInboxItem } from "@/lib/inbox";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { removeInboxItemAsync } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
+  const account = await accountForRequestAsync(request);
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
   const { id } = await params;
-  removeInboxItem(id);
+  await removeInboxItemAsync(id, account.id);
   return NextResponse.json({ ok: true });
 }

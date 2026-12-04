@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { setReviewTodoChecked } from "@/lib/review";
+import { setReviewTodoCheckedAsync } from "@/lib/review";
 import { denyWriteAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,13 @@ export async function POST(request: Request) {
   }
   const denied = await denyWriteAsync(request, body.pageId);
   if (denied) return denied;
-  if (!setReviewTodoChecked(body.pageId, body.blockId, body.checked)) {
+  if (
+    !(await setReviewTodoCheckedAsync(
+      body.pageId,
+      body.blockId,
+      body.checked,
+    ))
+  ) {
     return NextResponse.json({ error: "待办不存在" }, { status: 404 });
   }
   return NextResponse.json({ ok: true });

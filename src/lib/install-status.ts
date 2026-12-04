@@ -1,12 +1,12 @@
 import fs from "node:fs";
-import { getDb } from "@/lib/db";
-import { databaseProvider, installConfigPath } from "@/lib/database-config";
+import { getAsyncDbAdapter } from "@/lib/db/client";
+import { installConfigPath } from "@/lib/database-config";
 
-export function hasOwnerAccount(): boolean {
+export async function hasOwnerAccountAsync(): Promise<boolean> {
   try {
-    const row = getDb()
-      .prepare("SELECT 1 AS ok FROM accounts WHERE role = 'owner' LIMIT 1")
-      .get() as { ok?: number } | undefined;
+    const row = await getAsyncDbAdapter().get<{ ok?: number }>(
+      "SELECT 1 AS ok FROM accounts WHERE role = 'owner' LIMIT 1",
+    );
     return Boolean(row?.ok);
   } catch {
     return false;
@@ -17,8 +17,8 @@ export function hasInstallConfig(): boolean {
   return fs.existsSync(installConfigPath());
 }
 
-export function needsSetup(): boolean {
-  if (!hasInstallConfig()) return true;
-  // PostgreSQL keeps accounts in PG, so the SQLite owner check does not apply.
-  return databaseProvider() === "sqlite" && !hasOwnerAccount();
+export async function needsSetupAsync(): Promise<boolean> {
+  // The owner account is the source of truth: a missing install.json must not
+  // reopen the setup flow for an already initialized database.
+  return !(await hasOwnerAccountAsync());
 }

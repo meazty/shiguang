@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, MagnifyingGlass, Trash, Type } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select } from "@/components/ui/controls";
 import type { TagStat } from "@/lib/tags";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -370,20 +371,19 @@ export function TagsView() {
           <span className="text-[11.5px] text-muted">
             已选 {selected.size} 个标签
           </span>
-          <select
+          <Select
             value={mergeTarget}
-            onChange={(event) => setMergeTarget(event.target.value)}
-            className="lm-field h-7 max-w-[180px] px-2 text-[11.5px] outline-none"
-          >
-            <option value="">合并到…</option>
-            {tags
-              .filter((tag) => !selected.has(tag.tag))
-              .map((tag) => (
-                <option key={tag.tag} value={tag.tag}>
-                  #{tag.tag}
-                </option>
-              ))}
-          </select>
+            size="sm"
+            width={170}
+            ariaLabel="合并到标签"
+            options={[
+              { value: "", label: "合并到…" },
+              ...tags
+                .filter((tag) => !selected.has(tag.tag))
+                .map((tag) => ({ value: tag.tag, label: `#${tag.tag}` })),
+            ]}
+            onChange={setMergeTarget}
+          />
           <button
             type="button"
             onClick={() => void mergeSelected()}

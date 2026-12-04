@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Clock, Trash, X } from "@/components/ui/icons";
+import { Bell, Check, Clock, MessageSquare, Trash, X } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 import { formatDateTime } from "@/lib/format";
 import { loadSettings } from "@/lib/settings";
@@ -21,6 +21,20 @@ type NotificationItem = {
   deliveredAt: string | null;
   readAt: string | null;
   repeat: RepeatRule;
+  createdAt: string;
+};
+
+type CommentNotificationItem = {
+  id: string;
+  pageId: string;
+  pageTitle: string;
+  commentId: string;
+  kind: "mention" | "reply";
+  actorId: string | null;
+  actorName: string | null;
+  actorUsername: string | null;
+  preview: string;
+  readAt: string | null;
   createdAt: string;
 };
 
@@ -214,17 +228,31 @@ export function NotificationCenter() {
   const [top, setTop] = useState(48);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
+  const [messages, setMessages] = useState<CommentNotificationItem[]>([]);
+  const [messageUnread, setMessageUnread] = useState(0);
+  const [tab, setTab] = useState<"reminders" | "messages">("reminders");
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dueSeen = useRef(new Set<string>());
 
   async function load() {
-    const response = await fetch("/api/notifications");
+    const [response, messageResponse] = await Promise.all([
+      fetch("/api/notifications"),
+      fetch("/api/comment-notifications").catch(() => null),
+    ]);
     const data = (await response.json()) as {
       items?: NotificationItem[];
       unread?: number;
     };
     setItems(data.items ?? []);
     setUnread(data.unread ?? 0);
+    if (messageResponse?.ok) {
+      const messageData = (await messageResponse.json()) as {
+        items?: CommentNotificationItem[];
+        unread?: number;
+      };
+      setMessages(messageData.items ?? []);
+      setMessageUnread(messageData.unread ?? 0);
+    }
   }
 
   async function pollDue() {
@@ -333,6 +361,42 @@ export function NotificationCenter() {
     router.push(`/p/${item.pageId}`);
   }
 
+  async function openMessage(item: CommentNotificationItem) {
+    await fetch(`/api/comment-notifications/${item.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ read: true }),
+    }).catch(() => undefined);
+    setMessages((prev) =>
+      prev.map((entry) =>
+        entry.id === item.id
+          ? { ...entry, readAt: new Date().toISOString() }
+          : entry,
+      ),
+    );
+    setMessageUnread((count) => Math.max(0, count - (item.readAt ? 0 : 1)));
+    setOpen(false);
+    router.push(`/p/${item.pageId}?comment=${item.commentId}`);
+  }
+
+  async function readAllMessages() {
+    await fetch("/api/comment-notifications", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "read-all" }),
+    });
+    await load();
+  }
+
+  async function readAllReminders() {
+    await Promise.all(
+      due.filter((item) => !item.readAt).map((item) => act(item, "read")),
+    );
+    await load();
+  }
+
+  const unreadTotal = unread + messageUnread;
+
   const now = Date.now();
   const upcoming = items
     .filter((item) => new Date(item.dueAt).getTime() > now)
@@ -352,9 +416,9 @@ export function NotificationCenter() {
         data-notification-bell="true"
       >
         <Bell size={18} />
-        {unread > 0 && (
+        {unreadTotal > 0 && (
           <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9.5px] font-semibold lm-on-accent">
-            {unread > 9 ? "9+" : unread}
+            {unreadTotal > 9 ? "9+" : unreadTotal}
           </span>
         )}
       </button>
@@ -369,17 +433,14 @@ export function NotificationCenter() {
             <div className="flex items-center justify-between border-b border-line px-3 py-2">
               <p className="text-[12.5px] font-medium">通知</p>
               <div className="flex items-center gap-1">
-                {unread > 0 && (
+                {(tab === "reminders" ? unread : messageUnread) > 0 && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      await Promise.all(
-                        due
-                          .filter((item) => !item.readAt)
-                          .map((item) => act(item, "read")),
-                      );
-                      await load();
-                    }}
+                    onClick={() =>
+                      void (tab === "reminders"
+                        ? readAllReminders()
+                        : readAllMessages())
+                    }
                     className="h-6 rounded-[var(--lm-radius-control)] px-1.5 text-[11px] text-faint transition-colors hover:bg-hover hover:text-ink"
                   >
                     全部已读
@@ -395,41 +456,109 @@ export function NotificationCenter() {
                 </button>
               </div>
             </div>
+            <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
+              {(["reminders", "messages"] as const).map((key) => {
+                const count = key === "reminders" ? unread : messageUnread;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTab(key)}
+                    className={cn(
+                      "flex h-6 items-center gap-1 rounded-[var(--lm-radius-control)] px-2 text-[11.5px] transition-colors",
+                      tab === key
+                        ? "bg-accent-soft text-accent"
+                        : "text-muted hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    {key === "reminders" ? "提醒" : "消息"}
+                    {count > 0 && (
+                      <span className="text-[10px] font-semibold">{count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
             <div className="min-h-0 flex-1 overflow-y-auto py-1">
-              {items.length === 0 && (
-                <p className="px-3 py-8 text-center text-[12px] text-faint">
-                  还没有提醒
-                </p>
+              {tab === "messages" ? (
+                <>
+                  {messages.length === 0 && (
+                    <p className="px-3 py-8 text-center text-[12px] text-faint">
+                      还没有评论通知
+                    </p>
+                  )}
+                  {messages.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => void openMessage(item)}
+                      className={cn(
+                        "group mx-1 flex w-[calc(100%-0.5rem)] items-start gap-2 rounded-[var(--lm-radius-control)] px-2 py-2 text-left transition-colors hover:bg-hover",
+                        !item.readAt && "bg-accent/5",
+                      )}
+                    >
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
+                        <MessageSquare size={13} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12.5px] text-ink">
+                          {item.actorName ?? "访客"}
+                          {item.kind === "mention"
+                            ? " 提到了你"
+                            : " 评论了页面"}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-faint">
+                          {item.pageTitle || "未命名"} ·{" "}
+                          {item.preview || "（空评论）"}
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] text-faint">
+                          {relativeTime(item.createdAt)}
+                        </span>
+                      </span>
+                      {!item.readAt && (
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                      )}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {items.length === 0 && (
+                    <p className="px-3 py-8 text-center text-[12px] text-faint">
+                      还没有提醒
+                    </p>
+                  )}
+                  {upcoming.length > 0 && (
+                    <p className="px-3 pb-1 pt-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-faint">
+                      待提醒
+                    </p>
+                  )}
+                  {upcoming.map((item) => (
+                    <NotificationRow
+                      key={item.id}
+                      item={item}
+                      upcoming
+                      onOpen={() => void openItem(item)}
+                      onSnooze={() => void act(item, "snooze")}
+                      onRemove={() => void remove(item)}
+                    />
+                  ))}
+                  {due.length > 0 && (
+                    <p className="px-3 pb-1 pt-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-faint">
+                      已提醒
+                    </p>
+                  )}
+                  {due.map((item) => (
+                    <NotificationRow
+                      key={item.id}
+                      item={item}
+                      onOpen={() => void openItem(item)}
+                      onSnooze={() => void act(item, "snooze")}
+                      onRemove={() => void remove(item)}
+                    />
+                  ))}
+                </>
               )}
-              {upcoming.length > 0 && (
-                <p className="px-3 pb-1 pt-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-faint">
-                  待提醒
-                </p>
-              )}
-              {upcoming.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  upcoming
-                  onOpen={() => void openItem(item)}
-                  onSnooze={() => void act(item, "snooze")}
-                  onRemove={() => void remove(item)}
-                />
-              ))}
-              {due.length > 0 && (
-                <p className="px-3 pb-1 pt-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-faint">
-                  已提醒
-                </p>
-              )}
-              {due.map((item) => (
-                <NotificationRow
-                  key={item.id}
-                  item={item}
-                  onOpen={() => void openItem(item)}
-                  onSnooze={() => void act(item, "snooze")}
-                  onRemove={() => void remove(item)}
-                />
-              ))}
             </div>
           </div>
         </>,

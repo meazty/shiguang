@@ -1,10 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 export type Option = { value: string; label: string; icon?: ReactNode };
+
+const SELECT_SIZES = {
+  xs: { trigger: "h-6 px-1.5 text-[11px]", chevron: 11 },
+  sm: { trigger: "h-7 px-2 text-[12px]", chevron: 12 },
+  md: { trigger: "h-8 px-2.5 text-[13px]", chevron: 13 },
+} as const;
 
 export function Select({
   value,
@@ -12,26 +19,141 @@ export function Select({
   onChange,
   align = "right",
   width = 160,
+  size = "md",
+  disabled = false,
+  fullWidth = false,
+  className,
+  ariaLabel,
 }: {
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   align?: "left" | "right";
   width?: number;
+  size?: keyof typeof SELECT_SIZES;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  className?: string;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{
+    top?: number;
+    bottom?: number;
+    left?: number;
+    right?: number;
+  } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const current = options.find((option) => option.value === value);
 
+  const optionElements = () =>
+    Array.from(
+      popoverRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[data-select-option]",
+      ) ?? [],
+    );
+
+  useEffect(() => {
+    if (!open) return;
+    const items = optionElements();
+    const active =
+      items.find((item) => item.dataset.value === value) ?? items[0];
+    active?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
+  const openMenu = () => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const estimate = Math.min(280, options.length * 34 + 16);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const vertical =
+      spaceBelow < estimate && spaceAbove > spaceBelow
+        ? { bottom: window.innerHeight - rect.top + gap }
+        : { top: rect.bottom + gap };
+    const horizontal =
+      align === "right"
+        ? { right: Math.max(8, window.innerWidth - rect.right) }
+        : { left: Math.max(8, Math.min(rect.left, window.innerWidth - 8)) };
+    setPosition({ ...vertical, ...horizontal });
+    setOpen(true);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (event.key === "Tab") {
+      setOpen(false);
+      return;
+    }
+    const items = optionElements();
+    if (!items.length) return;
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    let next: number | null = null;
+    if (event.key === "ArrowDown") next = (index + 1) % items.length;
+    else if (event.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    (items[next] ?? items[0]).focus();
+  };
+
   return (
-    <div className="relative">
+    <div
+      className={cn("relative", className)}
+      onKeyDown={(event) => {
+        // The popover lives in a portal but still bubbles through this React
+        // subtree; let its own handler deal with keys to avoid moving twice.
+        if (popoverRef.current?.contains(event.target as Node)) return;
+        handleKeyDown(event);
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) setOpen(false);
+          else openMenu();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!open) openMenu();
+          }
+        }}
         className={cn(
-          "lm-field flex h-8 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] text-ink",
+          "lm-field flex items-center justify-between gap-2 rounded-md text-ink",
+          SELECT_SIZES[size].trigger,
+          fullWidth && "w-full",
+          disabled && "cursor-not-allowed opacity-45",
           open && "is-open",
         )}
-        style={{ minWidth: width }}
+        style={fullWidth ? undefined : { minWidth: width }}
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{current?.label ?? value}</span>
@@ -39,27 +161,42 @@ export function Select({
             <span className="shrink-0 text-accent">{current.icon}</span>
           )}
         </span>
-        <ChevronDown size={13} className="shrink-0 text-faint" />
+        <ChevronDown
+          size={SELECT_SIZES[size].chevron}
+          className="shrink-0 text-faint"
+        />
       </button>
 
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            className={cn(
-              "lm-popover is-compact absolute top-9 z-50 w-max",
-              align === "right" ? "right-0" : "left-0",
-            )}
-          >
+      {open &&
+        position &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-[60]"
+              onClick={() => setOpen(false)}
+            />
+            <div
+              ref={popoverRef}
+              role="listbox"
+              aria-label={ariaLabel}
+              onKeyDown={handleKeyDown}
+              className="lm-popover is-compact max-h-[min(70vh,420px)] w-max overflow-y-auto"
+              style={{ position: "fixed", zIndex: 61, ...position }}
+            >
             {options.map((option) => (
               <button
                 key={option.value}
                 type="button"
+                role="option"
+                aria-selected={option.value === value}
+                data-select-option=""
+                data-value={option.value}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
-                className="lm-popover-item"
+                className="lm-popover-item focus-visible:bg-hover focus-visible:outline-none"
               >
                 <Check
                   size={14}
@@ -74,9 +211,10 @@ export function Select({
                 )}
               </button>
             ))}
-          </div>
-        </>
-      )}
+            </div>
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

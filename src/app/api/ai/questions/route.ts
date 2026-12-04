@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { getDoc, getPage } from "@/lib/pages";
-import { getAICache, setAICache } from "@/lib/ai-cache";
+import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
+import { getAICacheAsync, setAICacheAsync } from "@/lib/ai-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -44,12 +44,15 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     pageId?: string;
   };
-  if (!body.pageId || !getPage(body.pageId)) {
+  if (!body.pageId) {
     return NextResponse.json({ error: "页面不存在" }, { status: 404 });
   }
-  const page = getPage(body.pageId);
-  const cacheKey = `questions:${body.pageId}:${page?.updatedAt ?? ""}`;
-  const cached = getAICache(cacheKey);
+  const page = await asyncGetPage(body.pageId);
+  if (!page) {
+    return NextResponse.json({ error: "页面不存在" }, { status: 404 });
+  }
+  const cacheKey = `questions:${body.pageId}:${page.updatedAt}`;
+  const cached = await getAICacheAsync(cacheKey);
   if (cached) {
     try {
       return NextResponse.json({ questions: JSON.parse(cached) as string[] });
@@ -57,7 +60,7 @@ export async function POST(request: Request) {
       /* fall through */
     }
   }
-  const text = docText(getDoc(body.pageId)).slice(0, 6000);
+  const text = docText(await asyncGetDoc(body.pageId)).slice(0, 6000);
   if (!text.trim()) {
     return NextResponse.json({ questions: [] });
   }
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
           .filter(Boolean)
           .slice(0, 4)
       : [];
-    setAICache(cacheKey, JSON.stringify(questions));
+    await setAICacheAsync(cacheKey, JSON.stringify(questions));
     return NextResponse.json({ questions });
   } catch (error) {
     return NextResponse.json(

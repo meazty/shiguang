@@ -120,7 +120,8 @@
 ### [x] 12. 分享页完善
 
 - 封面（含图片取景 coverY）、页面图标、标题层级与正文一起渲染；宽度跟随阅读设置（窄 800 / 标准 920 / 宽 1080，正文约 720/840/1000）。
-- 代码块补上只读版本的行号与语言标签（不显示复制/换行工具条）：CodeBlockTools 新增 eadOnly。
+- 代码块补上只读版本的行号与语言标签（不显示复制/换行工具条）：CodeBlockTools 新增 
+eadOnly。
 - 修复分享页文字与图标重叠、正文宽度偏窄的问题。
 
 ### [x] 13. 侧边栏页面操作
@@ -1160,38 +1161,49 @@
 - 联网或应用启动时自动上传队列文件，成功后调用 `/api/offline-assets/finalize` 将页面文档、历史版本、模板中的 data URL 原位替换为服务端地址。
 - 当前编辑器监听替换事件，逐块更新图片/文件 URL 并触发保存；界面显示「已离线保存，联网后自动上传」提示。
 - 实测断网插入图片：`pending=1`、图片 src 为 `data:image/png`、状态「待同步」；恢复网络后服务端文档包含 `/api/files/` 地址。
-## 后续计划（未开工）
+## 后续计划（已归档）
 
-> 优先级从高到低。原则：先保证数据安全与可迁移，再补离线闭环，最后做知识整理和导入。
+> 2026-12-02 核对：以下 10 项均已由后续阶段实现，逐条标注实现位置；编号与后续阶段条目号不同属正常。「暂不做」仍然有效。
+> 2026-12-02 补记：WebDAV 云端备份已实现（`/api/backups/webdav` 配置 + `/api/backups/remote` 按 S3/WebDAV 分发），本列表无遗留项。
 
 ### P0 数据安全与多设备
 
-- [ ] 185. 云端备份：复用现有 S3 / 新增 WebDAV，上传最近快照、列出远端备份、校验后恢复；恢复前仍保留本地 before-restore 快照。
-- [ ] 186. 多设备同步 v1：以页面为单位做增量同步，不追求实时协同；冲突时保留双方并生成「冲突副本」，不静默覆盖。
-- [ ] 187. 访问安全加固：访问密钥失败限流、会话设备列表、单设备失效；为后续公网访问做准备。
+- [x] 185. 云端备份：复用现有 S3 / 新增 WebDAV，上传最近快照、列出远端备份、校验后恢复；恢复前仍保留本地 before-restore 快照。
+  - 实现位置：第六十八阶段「云端备份」——`/api/backups/remote`（S3/WebDAV 上传/列表/`PRAGMA integrity_check` 校验后恢复/删除）；WebDAV 云端备份（2026-12-02）——`src/lib/webdav.ts`、`src/lib/backup-remote.ts`、`/api/backups/webdav` 配置接口与备份面板表单（28/28 端到端验证）。
+- [x] 186. 多设备同步 v1：以页面为单位做增量同步，不追求实时协同；冲突时保留双方并生成「冲突副本」，不静默覆盖。
+  - 实现位置：第七十阶段「页面级多设备同步」——`sync_state` / `sync_tombstones` 与 `/api/sync/run`。
+- [x] 187. 访问安全加固：访问密钥失败限流、会话设备列表、单设备失效；为后续公网访问做准备。
+  - 实现位置：第六十九阶段「访问安全加固」——`auth_attempts` 限流（15 分钟 5 次 429）与「登录设备」会话列表、单设备/其他设备退出。
 
 ### P1 离线闭环
 
-- [ ] 188. 大附件离线队列：IndexedDB 保存原文件，联网后分片/重试上传，解除当前 1.5MB 限制。
-- [ ] 189. 离线新建与收集：本地临时 ID 新建页面/收集箱条目，联网后合并且处理冲突。
-- [ ] 190. 离线搜索：缓存最近页面的标题与正文索引，断网时仍可搜索访问过的内容。
+- [x] 188. 大附件离线队列：IndexedDB 保存原文件，联网后分片/重试上传，解除当前 1.5MB 限制。
+  - 实现位置：第七十一阶段「大附件离线队列」——上限 20MB，`offline-asset://` 占位符。
+- [x] 189. 离线新建与收集：本地临时 ID 新建页面/收集箱条目，联网后合并且处理冲突。
+  - 实现位置：第七十二阶段「离线新建与收集」——`local-*` 草稿与 outbox 自动提交。
+- [x] 190. 离线搜索：缓存最近页面的标题与正文索引，断网时仍可搜索访问过的内容。
+  - 实现位置：第七十四阶段「离线搜索缓存」——命令面板回退本地缓存并提示「离线缓存」。
 
 ### P2 知识整理
 
-- [ ] 191. AI 收集箱整理：把收集箱条目归类、生成页面/待办，并保留原文可追溯。
-- [ ] 192. 自动标签与周报：基于最近编辑生成标签建议与每周回顾摘要，均需用户确认后写入。
+- [x] 191. AI 收集箱整理：把收集箱条目归类、生成页面/待办，并保留原文可追溯。
+  - 实现位置：第七十五阶段「AI 知识整理」——`/api/ai/inbox` 预览后创建，保留原始记录。
+- [x] 192. 自动标签与周报：基于最近编辑生成标签建议与每周回顾摘要，均需用户确认后写入。
+  - 实现位置：第七十五阶段「AI 知识整理」（标签建议）与第七十六阶段「每周回顾摘要」。
 
 ### P3 迁移与编辑
 
-- [ ] 193. Notion / HTML 导入：支持常见导出格式，保留标题层级、列表、代码块与图片引用。
-- [ ] 194. 跨层级批量拖拽：多选页面后拖到目标页面，复用现有批量移动与防循环校验。
+- [x] 193. Notion / HTML 导入：支持常见导出格式，保留标题层级、列表、代码块与图片引用。
+  - 实现位置：第七十七阶段「迁移与跨层级整理」——Notion HTML / Markdown 导入（整包 ZIP 暂不支持）。
+- [x] 194. 跨层级批量拖拽：多选页面后拖到目标页面，复用现有批量移动与防循环校验。
+  - 实现位置：第七十七阶段「多选跨层级拖拽」——`/api/pages/bulk`，自动过滤目标自身与后代。
 
 ### 暂不做
 
-- 实时协同与多人权限
-- 插件市场
-- 数据库/多维表格视图
-- 完整知识图谱
+- 实时协同与多人权限（已由 P6-1 / P6-3 实现）
+- ~~模板市场~~（2026-12-03 已实现声明式模板包市场，见第三百二十一阶段 463）
+- 数据库/多维表格视图（~~表格/看板/日历~~ 与 ~~画廊/列表~~ 均已实现，见第三百二十阶段 462）
+- ~~完整知识图谱~~（2026-12-03 已实现，见第三百一十九阶段 461）
 ## 第六十八阶段：云端备份
 
 ### [x] 185. S3 云端备份上传、列表与恢复
@@ -3349,6 +3361,7 @@
 - 新增 `scripts/build-desktop.ps1`、`scripts/prepare-desktop.mjs`、DESKTOP.md。
 - 产物 `dist/installer/Shiguang-Setup-0.1.0.exe`，约 55MB；dist 目录 190MB。
 - 实测 WebView2 窗口登录成功并加载已有页面数据。
+- 2026-12-04：旧 WinForms 源码与 `desktop/installer.iss` 已移除，`scripts/build-desktop.ps1` 同步删除；`prepare-desktop.mjs` 保留，供 Tauri 与 fnOS 打包共用。
 ## 第三百一十四阶段：桌面版高 DPI 清晰度
 
 ### [x] 454. 修复桌面界面模糊
@@ -3391,7 +3404,110 @@
 - 修正 README 中“没有登录鉴权”的过期描述。
 - 重新生成 1.0.0 fpk，manifest、设置关于页、package.json 版本与开发者信息一致。
 
-### [ ] 459. 仍待验证
+### [x] 459. 真实 PostgreSQL 端到端验证
 
-- 用真实 PostgreSQL 实例跑通安装、重启、登录、页面读写。
+- 用本机 PostgreSQL 16.14 的 `initdb` 起独立临时实例（127.0.0.1:55441，trust 认证，独立数据目录，不影响系统服务）跑完全流程。
+- 20/20 通过：SQLite 运行态安装向导选择 PostgreSQL（单事务建表 + owner + meta auth）→ 重启后 `/api/health` 为 `runtime=postgres`，`schema_migrations` 运行时迁移落库（含 `2026-12-02-share-seen`、`page_permissions.seen_at`）→ 登录 → 建页/存文档/读文档/列页 → 数据物理写入 PG → 再次重启旧会话仍有效、文档仍可读 → 重复安装返回 409。
+- 实现位置：安装分支 `src/app/api/setup/install/route.ts`，运行时迁移 `src/lib/db/postgres-migrate.ts`；验证用一次性临时探针（harness `startServer` + 本机 PG 临时实例），验证后已删除。
+
+### [ ] 460. fnOS 真机验证
+
 - 在 fnOS 真机验证 1.0.0 安装、升级、卸载备份。
+- 2026-12-02 本地生命周期模拟 23/23：从 `dist/fnos/shiguang_1.0.0.fpk` 解包后，以 `TRIM_APPDEST`/`TRIM_PKGVAR` 仿真安装（install_callback 依赖 node:sqlite）、`main start/stop/status`、升级停旧启新且页面数据保留、卸载备份；带附件与无附件两种卸载均正确（仅备份 shiguang.db，或在存在 uploads 时一并打包）。真机仍需验证应用中心安装、服务托管、端口访问与卸载后 `share/backups` 保留。
+
+## 第三百一十九阶段：知识图谱
+
+### [x] 461. 页面关系图谱
+
+- 新增 `src/lib/graph.ts`：按账号可见页面过滤，分块聚合 `page_links`，返回节点、边与统计（页面/链接/孤立页）。
+- 新增 `src/lib/graph-layout.ts`：确定性力导向布局，采样斥力控制大图计算量，结束后按画布归一化留白。
+- 新增 `GET /api/graph`：匿名 401；成员仅返回已加入空间的页面。
+- 新增 `/graph` 视图与侧栏「知识图谱」入口：拖拽节点、滚轮缩放/平移、搜索高亮、选中查看入链/出链并直达页面。
+- 验证：单测 69/69；SQLite e2e 186/186（新增链接入库、图谱边、成员隔离、匿名 401）；PGlite 58/58；临时实例 UI 10/10。
+
+
+## 第三百二十阶段：数据表多视图
+
+### [x] 462. 画廊/列表视图与视图级配置
+
+- `DatabaseViewType` 扩展 `gallery`/`list`，`POST /api/databases/:id/views` 接受并可创建（默认名「画廊」「列表」），无需改表结构。
+- 前端新增 `GalleryView`（卡片网格）与 `ListView`（紧凑列表），与表格共用当前视图的搜索/筛选结果与隐藏列设置。
+- 看板可按视图选择分组属性（`groupProp`），日历可选择日期属性（`dateProp`），随搜索、排序、筛选、列宽、列顺序一起写入视图 `config`，刷新后回显。
+- 验证：单测 69/69；SQLite e2e 189/189（新增画廊/列表创建、视图级 groupProp/dateProp 保存 3 项）；PGlite 58/58；`scripts/e2e/db-views-ui.mjs` UI 15/15（四视图渲染、分组/日期配置刷新持久、下拉新增视图、无前端异常）。
+
+## 第三百二十一阶段：模板市场
+
+### [x] 463. 声明式模板包市场
+
+- 明确安全边界：市场只分发声明式页面模板，不执行第三方代码、不加载远程脚本。
+- 新增 `market_installs`（SQLite TEXT / PG jsonb）与 `src/lib/market.ts`：内置项目启动包、阅读沉淀包、复盘包，每个包 3 个页面模板。
+- API：`GET /api/market`（登录可见，返回 `canManage`）、`POST /api/market/install`、`POST /api/market/:packId/status`（启用/停用）、`DELETE /api/market/:packId`（卸载）；写操作仅 owner。
+- 安装创建 `page_templates` 行，模板出现在新建页面的「我的模板」；停用/卸载删除模板入口但保留用户已创建页面；重新启用重建模板。
+- `/market` 页面与侧栏「模板市场」入口，展示安全边界、页面明细、安装状态与操作按钮。
+- PG JSON 备份导出/恢复纳入 `market_installs`，jsonb 模板 id 往返保持。
+- 验证：单测 73/73；SQLite e2e 200/200；PGlite 61/61；`scripts/e2e/market-ui.mjs` UI 18/18（安装→模板选择器→停用→启用→卸载、无前端异常）。
+
+## 第三百二十二阶段：发版收尾与侧边栏设置
+
+### [x] 464. 侧边栏入口显隐设置
+
+- 偏好 → 侧边栏新增待办、收集箱、知识图谱、模板市场四个可见性开关，默认开启，沿用收藏/今日笔记的 localStorage 持久化与 `lumen:settings` 实时同步。
+- 关闭后仅移除侧边栏入口，页面与接口不受影响；重新开启即时恢复，刷新后保持。
+- 新增 `scripts/e2e/sidebar-settings-ui.mjs`：默认显示、设置开关默认开启、关闭隐藏、重新开启恢复、刷新持久、无前端异常。
+
+### [x] 465. 1.0.0 发版收尾与全量回归
+
+- README 更新功能表：知识图谱、数据表画廊/列表、模板市场、评论通知、实时协同与块级合并；修正「不做实时协同 / 后写覆盖」的过期边界描述。
+- `fnos/shiguang/manifest` 的 desc 与 changelog 补充数据表多视图、知识图谱、模板市场、评论通知。
+- 回归：类型检查通过，单测 73/73，SQLite e2e 200/200，PGlite 61/61，db-views UI 29/29，market UI 18/18，graph UI 11/11，sidebar settings UI 9/9。
+- 重打 `dist/fnos/shiguang_1.0.0.fpk`（22 项，checksum `1f03162bbfa61c661dd0dad4d104ca3e`，fpk md5 `9b12c9d5f71813841fd4a0808cd54687`），解包冒烟 `/login` 200；:3210 以 BUILD_ID `MOGTj1qV8qKq57sPQyP44` 重启，`/api/health` 200。
+
+## 第三百二十三阶段：模板市场增强
+
+### [x] 466. 模板权限与工作空间隔离
+
+- `page_templates` 增加 `workspace_id`/`created_by`/`market_pack_id`，SQLite 启动迁移回填存量，PG 新增迁移同列。
+- 模板列表按「全局或当前空间」过滤；保存校验空间编辑权限，删除校验创建者/空间管理员/owner。
+- `GET/POST /api/templates`、`DELETE /api/templates/:id` 强制登录并返回 `canDelete`。
+
+### [x] 467. 模板包版本与修复
+
+- `market_installs.version` 记录安装版本；安装 API 支持 `install/upgrade/repair`。
+- 市场卡片显示已装版本与缺失模板数，提供升级/修复入口。
+- 已安装 409、同版本升级 409、非法 action 400、未安装修复 404。
+
+### [x] 468. 模板包导入导出
+
+- 新增 `market_packs`（SQLite TEXT / PG jsonb），自定义包与内置包合并展示，备份导出/恢复同步纳入。
+- 新增导入（结构校验、400KB 上限、内置 id 409）、删除（内置/已安装 409）、导出下载。
+- 市场页支持导入 JSON、导出、删除自定义包与「自定义」标记。
+
+### [x] 469. 安装前预览、检索与并发一致性
+
+- 预览对话框展示页面标题大纲；市场页支持关键词搜索与标签筛选。
+- 安装/启停/卸载/删除自定义包按包串行锁执行，并发安装仅一次成功且不重复建模板。
+- 验证：单测 76/76；SQLite e2e 229/229；PGlite 65/65；market UI 29/29；sidebar UI 9/9；graph UI 11/11；db-views UI 29/29。
+### [x] 471. 模板市场增强打包
+
+- `prepare-desktop.mjs` 重新生成 `desktop/app`，同步 `fnos/shiguang/app`（保留 `ui`，移除 `sharp`/`@img` 与陈旧 `db/db`），生成 `app.tgz`（md5 `78bd2c8e21eb7b5ec6e138da76d80a15`）。
+- `manifest` checksum 对齐并在 changelog 注明模板市场增强；重打 `dist/fnos/shiguang_1.0.0.fpk`（22 项，md5 `8a5299fbf28539742a33bc5ed123d61f`），旧包备份为 `dist/fnos/shiguang_1.0.0.before-market-enhancements.fpk`。
+- 解包冒烟（3421，临时 DB）：`/api/health` 200、`/` 307、`/setup` 200、静态 chunk 200；:3210 以 BUILD_ID `NrnqrXC5ENH1sXoT9fMTN` 运行且健康 200。
+
+### [x] 472. 模板包详情页、排序分页与覆盖更新
+
+- 新增 `GET /api/market/:packId` 与 `/market/[packId]` 详情页：展示版本、标签、各页面标题大纲，并提供安装、升级、修复、启停、卸载、导出与删除自定义包操作。
+- 市场列表改为「详情」入口，新增默认/名称/已安装优先排序与每页 6 条分页；搜索、标签、排序变化时重置页码。
+- 自定义包支持在详情页上传同 id JSON 覆盖更新；版本号提升后已安装记录可继续升级。
+- 验证：单测 76/76；SQLite e2e 233/233；PGlite 65/65；market UI 覆盖详情导航/大纲、覆盖更新、分页和排序。
+- 打包：`app.tgz` md5 `85bbfc4e6ef85b16c4cd3dcdd01c53ad`；`manifest` checksum 对齐并更新 changelog；重打 `dist/fnos/shiguang_1.0.0.fpk`（22 项，md5 `c3eee0ac8924b21b42d5a32d13723320`），旧包备份 `dist/fnos/shiguang_1.0.0.before-market-detail.fpk`。
+- 解包冒烟（3421，临时 DB）：`/api/health` 200、`/` 307、`/setup` 200、静态 chunk 200；:3210 以 BUILD_ID `MwSIx6YS2AbJ9ZdZqs_7y` 运行，健康与静态 chunk 均 200。
+
+### [x] 473. 更名模板市场与分享导入导出
+
+- 产品内统一更名为「模板市场」，覆盖侧边栏、设置开关、页面标题、详情页返回入口与文档。
+- 导出改为版本化合集格式（`format`/`version`/`exportedAt`/`packs`），支持单包导出与「导出全部」；导入兼容旧裸包、`{ pack }`、`{ packs }` 与合集文件。
+- 市场页支持一次导入多个模板包，覆盖已有自定义包前弹确认；详情页「更新模板包」兼容导出的合集文件。
+- 验证：单测 78/78；SQLite e2e 237/237；PGlite 65/65；market UI 38/38；sidebar UI 9/9。
+- 打包：`app.tgz` md5 `517e6bed2f690ba7b5851b9f9ebba9a1`；`manifest` checksum 对齐并更新 changelog；重打 `dist/fnos/shiguang_1.0.0.fpk`（22 项，md5 `dd983ce6f174487e17989eff737f578a`），旧包备份 `dist/fnos/shiguang_1.0.0.before-market-share.fpk`。
+- 解包冒烟（3421，临时 DB）：`/api/health` 200、`/` 307、`/setup` 200、静态 chunk 200；:3210 以 BUILD_ID `wTzAwys2zI1x4PiNQ_L3i` 运行，健康与静态 chunk 均 200。
+

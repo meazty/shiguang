@@ -9,9 +9,26 @@ pnpm build          # e2e 需要 .next 构建产物
 pnpm e2e            # API + UI
 pnpm e2e:api        # 仅 API
 pnpm e2e:ui         # 仅 UI（需要本机 Chrome）
+pnpm e2e:pg         # PostgreSQL 模式（PGlite 线协议，无需 Docker）
+node scripts/e2e/db-views-ui.mjs  # 数据表多视图 UI 深挖（画廊/列表/看板分组/日历日期）
+node scripts/e2e/market-ui.mjs    # 模板市场 UI 深挖（安装/修复/详情页/导入导出与覆盖更新/合集导入确认/搜索/排序分页/启停/卸载）
+node scripts/e2e/graph-ui.mjs     # 知识图谱 UI 深挖（节点/连线/搜索/详情/孤立过滤）
+node scripts/e2e/sidebar-settings-ui.mjs  # 侧边栏入口开关（待办/收集箱/图谱/市场/持久化）
 ```
 
 默认**自举一个隔离实例**：在系统临时目录建一个一次性 SQLite 库，用 `/api/setup/install` 创建 owner，跑完自动删除，不碰你的真实数据。
+
+## PostgreSQL 模式
+
+`pnpm e2e:pg` 不依赖 Docker：`pg-socket.mjs` 用 `@electric-sql/pglite` + `@electric-sql/pglite-socket` 在本机 PG 线协议端口上暴露一个临时 PGlite 实例，`pg-run.mjs` 再让生产构建以 `SHIGUANG_DB_PROVIDER=postgres` 启动并跑完整链路：安装向导写入 PostgreSQL → 重启 → 页面/搜索/反向链接/标签/版本/评论/分享 → 数据表格（jsonb）→ 外围（标签、任务、复习提醒、收集箱、通知、存储、同步状态）→ 成员与权限 → JSON 导出 → JSON 恢复 → 搜索索引重建。
+
+| 变量 | 默认 | 用途 |
+|---|---|---|
+| `E2E_PG_PORT` | `3412` | 被测 Web 服务端口 |
+| `E2E_PG_SOCKET_PORT` | `55432` | PGlite 线协议端口 |
+
+注意：`pg-socket.mjs` 必须先动态导入并预热一次命名空间导出（该包 chunk 重导出在 Node 下首个读取可能为 `undefined`）；默认 shell 的 Node 16 无法运行，请使用项目要求的 Node ≥22.5。
+
 
 ## 两种模式
 

@@ -1,6 +1,7 @@
-import { getDb } from "@/lib/db";
-import { getAccountSetting, getAccountSettingAsync, setAccountSetting, setAccountSettingAsync } from "@/lib/account-settings";
+import { getAccountSettingAsync, setAccountSettingAsync } from "@/lib/account-settings";
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { safeOutboundUrl } from "@/lib/outbound-url";
+import { decryptSecret, encryptSecret } from "@/lib/secret-box";
 
 export type AIConfig = {
   enabled: boolean;
@@ -11,66 +12,20 @@ export type AIConfig = {
 
 const KEY = "ai_config";
 
+function decodeConfig(config: AIConfig): AIConfig {
+  return { ...config, apiKey: decryptSecret(config.apiKey) };
+}
+
+function encodeConfig(config: AIConfig): AIConfig {
+  return { ...config, apiKey: encryptSecret(config.apiKey) };
+}
+
 const DEFAULT_CONFIG: AIConfig = {
   enabled: false,
   baseUrl: "https://api.openai.com/v1",
   model: "gpt-4o-mini",
   apiKey: "",
 };
-
-export function readAIConfig(accountId?: string): AIConfig {
-  if (accountId) {
-    const scoped = getAccountSetting(accountId, KEY);
-    if (scoped) {
-      try {
-        return { ...DEFAULT_CONFIG, ...(JSON.parse(scoped) as Partial<AIConfig>) };
-      } catch {
-        /* fall through */
-      }
-    }
-  }
-  try {
-    const row = getDb()
-      .prepare("SELECT value FROM meta WHERE key = ?")
-      .get(KEY) as { value?: string } | undefined;
-    if (!row?.value) return { ...DEFAULT_CONFIG };
-    return { ...DEFAULT_CONFIG, ...(JSON.parse(row.value) as Partial<AIConfig>) };
-  } catch {
-    return { ...DEFAULT_CONFIG };
-  }
-}
-
-export function publicAIConfig() {
-  const config = readAIConfig();
-  return {
-    enabled: config.enabled,
-    baseUrl: config.baseUrl,
-    model: config.model,
-    hasKey: Boolean(config.apiKey),
-  };
-}
-
-export function saveAIConfig(patch: Partial<AIConfig>): AIConfig {
-  const current = readAIConfig();
-  const next: AIConfig = {
-    ...current,
-    ...patch,
-    apiKey:
-      patch.apiKey === undefined || patch.apiKey === ""
-        ? current.apiKey
-        : patch.apiKey,
-  };
-  getDb()
-    .prepare(
-      "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    )
-    .run(KEY, JSON.stringify(next));
-  return next;
-}
-
-export function clearAIConfig(): void {
-  getDb().prepare("DELETE FROM meta WHERE key = ?").run(KEY);
-}
 
 export type AIMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -98,7 +53,7 @@ export async function callAI(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
   try {
-    const response = await fetch(`${base}/chat/completions`, {
+    const response = await fetch(safeOutboundUrl(`${base}/chat/completions`), {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -110,6 +65,7 @@ export async function callAI(
         temperature: options.temperature ?? 0.4,
         max_tokens: options.maxTokens ?? 1200,
       }),
+      redirect: "manual",
       signal: controller.signal,
     });
     const data = (await response.json().catch(() => ({}))) as {
@@ -140,15 +96,16 @@ export async function listAIModels(overrides: {
   baseUrl?: string;
   apiKey?: string;
 } = {}): Promise<string[]> {
-  const config = readAIConfig();
+  const config = await readAIConfigAsync();
   const key = overrides.apiKey?.trim() || config.apiKey;
   if (!key) throw new Error("尚未配置 API Key");
   const root = apiRoot(overrides.baseUrl?.trim() || config.baseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30_000);
   try {
-    const response = await fetch(`${root}/models`, {
+    const response = await fetch(safeOutboundUrl(`${root}/models`), {
       headers: { authorization: `Bearer ${key}` },
+      redirect: "manual",
       signal: controller.signal,
     });
     const data = (await response.json().catch(() => ({}))) as {
@@ -178,7 +135,7 @@ export async function streamAI(
   if (!config.enabled) throw new Error("尚未启用 AI");
   if (!config.apiKey) throw new Error("尚未配置 API Key");
   const base = apiRoot(config.baseUrl);
-  const response = await fetch(`${base}/chat/completions`, {
+  const response = await fetch(safeOutboundUrl(`${base}/chat/completions`), {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -191,6 +148,7 @@ export async function streamAI(
       max_tokens: options.maxTokens ?? 2048,
       stream: true,
     }),
+    redirect: "manual",
   });
   if (!response.ok || !response.body) {
     const data = (await response.json().catch(() => ({}))) as {
@@ -209,10 +167,10 @@ export async function readAIConfigAsync(
     const scoped = await getAccountSettingAsync(accountId, KEY);
     if (scoped) {
       try {
-        return {
+        return decodeConfig({
           ...DEFAULT_CONFIG,
           ...(JSON.parse(scoped) as Partial<AIConfig>),
-        };
+        });
       } catch {
         /* fall through */
       }
@@ -225,10 +183,10 @@ export async function readAIConfigAsync(
   );
   if (!row?.value) return { ...DEFAULT_CONFIG };
   try {
-    return {
+    return decodeConfig({
       ...DEFAULT_CONFIG,
       ...(JSON.parse(row.value) as Partial<AIConfig>),
-    };
+    });
   } catch {
     return { ...DEFAULT_CONFIG };
   }
@@ -257,13 +215,14 @@ export async function saveAIConfigAsync(
         ? current.apiKey
         : patch.apiKey,
   };
+  const stored = encodeConfig(next);
   if (accountId) {
-    await setAccountSettingAsync(accountId, KEY, JSON.stringify(next));
+    await setAccountSettingAsync(accountId, KEY, JSON.stringify(stored));
     return next;
   }
   await getAsyncDbAdapter().run(
     "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    [KEY, JSON.stringify(next)],
+    [KEY, JSON.stringify(stored)],
   );
   return next;
 }

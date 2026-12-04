@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Trash } from "@/components/ui/icons";
+import { Select } from "@/components/ui/controls";
 
 type Role = "viewer" | "commenter" | "editor" | "manager";
 type Member = {
@@ -96,19 +97,14 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               <p className="min-w-0 flex-1 truncate text-[12.5px] text-ink">
                 {member.name}
               </p>
-              <select
+              <Select
                 value={member.role}
-                onChange={(event) =>
-                  void patch(member, { role: event.target.value as Role })
-                }
-                className="h-7 rounded-[var(--lm-radius-control)] border border-line bg-surface px-1.5 text-[11px] text-muted"
-              >
-                {ROLES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+                size="sm"
+                width={68}
+                ariaLabel={`${member.name} 的角色`}
+                options={ROLES}
+                onChange={(value) => void patch(member, { role: value as Role })}
+              />
               <button
                 type="button"
                 onClick={() => void remove(member)}
@@ -129,17 +125,13 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           placeholder="账号用户名"
           className="lm-field h-8 min-w-0 flex-1 px-2.5 text-[12px] outline-none placeholder:text-faint"
         />
-        <select
+        <Select
           value={role}
-          onChange={(event) => setRole(event.target.value as Role)}
-          className="h-8 rounded-[var(--lm-radius-control)] border border-line bg-surface px-2 text-[12px] text-muted"
-        >
-          {ROLES.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+          width={92}
+          ariaLabel="新成员角色"
+          options={ROLES}
+          onChange={(value) => setRole(value as Role)}
+        />
         <button
           type="button"
           onClick={() => void add()}

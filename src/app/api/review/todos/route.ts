@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { completeReviewTodo } from "@/lib/review";
+import { denyWriteAsync } from "@/lib/permissions";
+import { completeReviewTodoAsync } from "@/lib/review";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!completeReviewTodo(body.pageId, body.blockId)) {
+  const denied = await denyWriteAsync(request, body.pageId);
+  if (denied) return denied;
+  if (!(await completeReviewTodoAsync(body.pageId, body.blockId))) {
     return NextResponse.json({ error: "待办不存在" }, { status: 404 });
   }
   return NextResponse.json({ ok: true });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@/components/ui/icons";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { cn } from "@/lib/utils";
 
 export function Modal({
@@ -24,14 +25,8 @@ export function Modal({
   bordered?: boolean;
   hideHeader?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, panelRef, onClose);
 
   if (!open) return null;
 
@@ -41,8 +36,10 @@ export function Modal({
       onMouseDown={onClose}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
-          "surface animate-in relative flex max-h-[80vh] w-full flex-col overflow-hidden",
+          "surface animate-in relative flex max-h-[80vh] w-full flex-col overflow-hidden outline-none",
           !bordered && "border-0",
         )}
         style={{ maxWidth: width }}

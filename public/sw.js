@@ -1,5 +1,5 @@
 /* 拾光 service worker: app shell cache + background outbox flush. */
-const CACHE = "shiguang-v4";
+const CACHE = "shiguang-v5";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
@@ -14,10 +14,7 @@ self.addEventListener("install", (event) => {
       .open(CACHE)
       .then((cache) => cache.addAll(PRECACHE))
       .catch(() => undefined)
-      .then(() => {
-        if (!self.registration.active) return self.skipWaiting();
-        return undefined;
-      }),
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -38,12 +35,43 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
-function isStatic(url) {
+// Build output keeps stable file names across deploys, so it must never be
+// served cache-first: a stale chunk under a fresh file name breaks the app.
+function isBuildAsset(url) {
+  return url.pathname.startsWith("/_next/static/");
+}
+
+function isStaticAsset(url) {
   return (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/fonts/") ||
-    url.pathname.startsWith("/icons/")
+    url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/icons/")
   );
+}
+
+function networkFirst(request) {
+  return fetch(request)
+    .then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    })
+    .catch(async () => (await caches.match(request)) ?? Response.error());
+}
+
+function cacheFirst(request) {
+  return caches.match(request).then((hit) => {
+    const network = fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => hit);
+    return hit || network;
+  });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -54,21 +82,13 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  if (isStatic(url)) {
-    event.respondWith(
-      caches.match(request).then((hit) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => hit);
-        return hit || network;
-      }),
-    );
+  if (isBuildAsset(url)) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
+  if (isStaticAsset(url)) {
+    event.respondWith(cacheFirst(request));
     return;
   }
 

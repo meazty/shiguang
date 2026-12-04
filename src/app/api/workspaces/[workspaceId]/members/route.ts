@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addMemberAsync, listMembersAsync } from "@/lib/members";
+import { addMemberAsync, listMembersAsync, MEMBER_ROLE_LABELS } from "@/lib/members";
 import { logAudit } from "@/lib/audit";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { roleForWorkspaceAsync } from "@/lib/permissions";
@@ -10,10 +10,12 @@ type Params = { params: Promise<{ workspaceId: string }> };
 
 async function denied(request: Request, workspaceId: string) {
   const account = await accountForRequestAsync(request);
-  if (!account) return null;
+  if (!account) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const role = await roleForWorkspaceAsync(account, workspaceId);
   if (role === "owner" || role === "manager") return null;
-  return NextResponse.json({ error: "需要空间管理权限" }, { status: 403 });
+  return role
+    ? NextResponse.json({ error: "需要空间管理权限" }, { status: 403 })
+    : NextResponse.json({ error: "工作空间不存在" }, { status: 404 });
 }
 
 export async function GET(request: Request, { params }: Params) {
@@ -57,6 +59,12 @@ export async function POST(request: Request, { params }: Params) {
     role: body.role,
     accountId: account.id,
   });
-  logAudit({ action: "member.add", target: member.id, detail: member.name });
+  const actor = await accountForRequestAsync(request);
+  await logAudit({
+    action: "member.add",
+    target: member.id,
+    detail: `${member.name}（${MEMBER_ROLE_LABELS[member.role]}）`,
+    actor: actor?.username,
+  });
   return NextResponse.json({ member }, { status: 201 });
 }

@@ -6,7 +6,7 @@ $project = Join-Path $root "fnos\shiguang"
 $app = Join-Path $project "app"
 
 if (-not (Test-Path "desktop\app\server.js")) {
-  throw "请先执行 npm run desktop:build 或准备 desktop/app。"
+  throw "请先执行 node scripts/prepare-desktop.mjs 或准备 desktop/app。"
 }
 
 foreach ($name in @("server.js", "package.json", ".next", "node_modules", "public")) {

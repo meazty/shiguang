@@ -30,6 +30,8 @@ export type Comment = {
   body: string;
   resolvedAt: string | null;
   createdAt: string;
+  authorName: string | null;
+  authorUsername: string | null;
 };
 
 export type Share = {

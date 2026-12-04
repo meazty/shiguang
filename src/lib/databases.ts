@@ -29,11 +29,18 @@ export type DatabaseRow = {
   updatedAt: string;
 };
 
+export type DatabaseViewType =
+  | "table"
+  | "board"
+  | "calendar"
+  | "gallery"
+  | "list";
+
 export type DatabaseView = {
   id: string;
   databaseId: string;
   name: string;
-  type: "table" | "board" | "calendar";
+  type: DatabaseViewType;
   config: Record<string, unknown>;
   position: number;
 };
@@ -85,13 +92,17 @@ function asRow(row: Record<string, unknown>): DatabaseRow {
 }
 
 function asView(row: Record<string, unknown>): DatabaseView {
+  const type = String(row.type ?? "table");
   return {
     id: String(row.id),
     databaseId: String(row.database_id),
     name: String(row.name ?? "表格"),
     type:
-      row.type === "board" || row.type === "calendar"
-        ? row.type
+      type === "board" ||
+      type === "calendar" ||
+      type === "gallery" ||
+      type === "list"
+        ? type
         : "table",
     config: parseObject(row.config),
     position: Number(row.position ?? 0),
@@ -193,7 +204,7 @@ export async function createView(
   databaseId: string,
   input: {
     name: string;
-    type: "table" | "board" | "calendar";
+    type: DatabaseViewType;
     config?: Record<string, unknown>;
   },
 ): Promise<DatabaseView> {

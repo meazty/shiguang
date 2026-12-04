@@ -2,34 +2,33 @@ import { NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { accountForRequestAsync } from "@/lib/accounts";
+import { logAudit } from "@/lib/audit";
 import {
   createBackup,
   getBackupsDir,
   listBackups,
-  readBackupRetention,
+  readBackupRetentionAsync,
   restoreBackup,
 } from "@/lib/db";
-import {
-  deleteObject,
-  getObject,
-  listObjects,
-  putObject,
-  readStorageConfig,
-  s3Ready,
-} from "@/lib/s3";
 import { nowIso } from "@/lib/db";
+import { resolveRemoteStoreAsync } from "@/lib/backup-remote";
+import { databaseProvider } from "@/lib/database-config";
+import { denyAdminAsync } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
 const REMOTE_NAME = /^backups\/shiguang-\d{4}-\d{2}-\d{2}\.db$/;
 
-export async function GET() {
-  const config = readStorageConfig();
-  if (!s3Ready(config)) {
+export async function GET(request: Request) {
+  const denied = await denyAdminAsync(request);
+  if (denied) return denied;
+  const store = await resolveRemoteStoreAsync();
+  if (!store) {
     return NextResponse.json({ configured: false, items: [] });
   }
   try {
-    const items = (await listObjects("backups/", 60))
+    const items = (await store.list("backups/", 60))
       .filter((item) => REMOTE_NAME.test(item.key))
       .map((item) => ({
         key: item.key,
@@ -38,24 +37,42 @@ export async function GET() {
         updatedAt: item.updatedAt,
       }))
       .sort((a, b) => (a.name < b.name ? 1 : -1));
-    return NextResponse.json({ configured: true, items });
+    return NextResponse.json({
+      configured: true,
+      provider: store.provider,
+      items,
+    });
   } catch (error) {
     return NextResponse.json(
-      { configured: true, items: [], error: (error as Error).message },
+      {
+        configured: true,
+        provider: store.provider,
+        items: [],
+        error: (error as Error).message,
+      },
       { status: 502 },
     );
   }
 }
 
 export async function POST(request: Request) {
+  const denied = await denyAdminAsync(request);
+  if (denied) return denied;
   const body = (await request.json().catch(() => ({}))) as {
     action?: "upload" | "restore" | "delete";
     key?: string;
   };
-  const config = readStorageConfig();
-  if (!s3Ready(config)) {
+  const store = await resolveRemoteStoreAsync();
+  if (!store) {
     return NextResponse.json(
-      { error: "尚未配置 S3 文件存储" },
+      { error: "尚未配置云端备份（S3 或 WebDAV）" },
+      { status: 400 },
+    );
+  }
+
+  if (body.action !== "delete" && databaseProvider() === "postgres") {
+    return NextResponse.json(
+      { error: "PostgreSQL 模式请使用 JSON 导出备份" },
       { status: 400 },
     );
   }
@@ -73,15 +90,15 @@ export async function POST(request: Request) {
         path.join(getBackupsDir(), latest.name),
       );
       const key = `backups/${latest.name}`;
-      await putObject(key, data, "application/x-sqlite3");
-      const keep = readBackupRetention().remote;
-      const old = (await listObjects("backups/", 100))
+      await store.put(key, data, "application/x-sqlite3");
+      const keep = (await readBackupRetentionAsync()).remote;
+      const old = (await store.list("backups/", 100))
         .filter((item) => REMOTE_NAME.test(item.key))
         .sort((a, b) => (a.key < b.key ? 1 : -1))
         .slice(keep);
       for (const item of old) {
         try {
-          await deleteObject(item.key);
+          await store.remove(item.key);
         } catch {
           /* pruning is best-effort */
         }
@@ -89,6 +106,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         key,
+        provider: store.provider,
         size: data.length,
         pruned: old.length,
         uploadedAt: nowIso(),
@@ -108,7 +126,7 @@ export async function POST(request: Request) {
     }
     const name = key.split("/").pop()!;
     try {
-      const object = await getObject(key);
+      const object = await store.get(key);
       if (!object) {
         return NextResponse.json({ error: "远端备份不存在" }, { status: 404 });
       }
@@ -129,6 +147,11 @@ export async function POST(request: Request) {
       if (!restoreBackup(name)) {
         return NextResponse.json({ error: "恢复失败" }, { status: 500 });
       }
+      await logAudit({
+        action: "backup.restore",
+        detail: `${key}（${store.provider}，审计已回滚至备份时刻）`,
+        actor: (await accountForRequestAsync(request))?.username,
+      });
       return NextResponse.json({ ok: true, name });
     } catch (error) {
       return NextResponse.json(
@@ -144,7 +167,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "备份名称不合法" }, { status: 400 });
     }
     try {
-      await deleteObject(key);
+      await store.remove(key);
       return NextResponse.json({ ok: true });
     } catch (error) {
       return NextResponse.json(

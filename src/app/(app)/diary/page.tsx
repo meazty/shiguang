@@ -4,7 +4,7 @@ import {
   ArrowRight,
   CalendarDays,
 } from "@/components/ui/icons";
-import { listPages } from "@/lib/pages";
+import { asyncListPages } from "@/lib/pages-async";
 import { todayKey } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function DiaryPage({
     }
   }
 
-  const pages = listPages();
+  const pages = await asyncListPages();
   const diaryParent = pages.find((page) => page.title.trim() === "日记");
   const daily = new Map(
     pages

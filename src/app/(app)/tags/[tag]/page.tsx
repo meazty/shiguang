@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileText, MagnifyingGlass } from "@/components/ui/icons";
 import { TagDetailList } from "@/components/tag-detail-list";
-import { listPages } from "@/lib/pages";
+import { asyncListPages } from "@/lib/pages-async";
 import { tagColorClass } from "@/lib/tag-color";
 
 
@@ -35,7 +35,7 @@ export default async function TagDetailPage({
   const sort = sortParam === "title" ? "title" : "updated";
   const query = (qParam ?? "").trim();
   const tag = tagName(raw);
-  const tagged = listPages().filter((page) =>
+  const tagged = (await asyncListPages()).filter((page) =>
     (page.tags ?? []).includes(tag),
   );
   const pages = (query

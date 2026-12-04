@@ -19,6 +19,9 @@
   --lm-shadow:
     0 0 0 1px rgba(15, 15, 15, 0.05), 0 3px 6px rgba(15, 15, 15, 0.08),
     0 9px 24px rgba(15, 15, 15, 0.12);
+  --lm-shadow-soft:
+    0 0 0 1px rgba(15, 15, 15, 0.04), 0 1px 2px rgba(15, 15, 15, 0.05),
+    0 2px 8px rgba(15, 15, 15, 0.05);
   --lm-radius-control: 6px;
   --lm-radius-card: 8px;
   --lm-radius-popover: 8px;
@@ -58,6 +61,9 @@
   --lm-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.5),
     0 12px 32px rgba(0, 0, 0, 0.55);
+  --lm-shadow-soft:
+    0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 /* --------------------------- user preferences --------------------------- */
@@ -207,6 +213,20 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--lm-accent) 22%, transparent);
+}
+
+/* Focused comment quote in a shared read-only page (CSS Custom Highlight). */
+::highlight(lumen-comment-focus) {
+  background-color: color-mix(in srgb, var(--lm-accent) 28%, transparent);
+  color: inherit;
+}
+
+/* Text carrying a comment in a shared read-only page. */
+::highlight(lumen-comment-marks) {
+  background-color: color-mix(in srgb, var(--lm-accent) 12%, transparent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--lm-accent) 50%, transparent);
+  text-underline-offset: 2px;
 }
 
 /* Icon-sized buttons follow the control-radius token, not hard-coded 4–6px. */
@@ -1425,7 +1445,8 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   position: absolute;
   z-index: 30;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--lm-border);
@@ -1434,6 +1455,12 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   background: var(--lm-bg);
   box-shadow: 0 2px 8px rgba(15, 15, 15, 0.08);
   animation: lumen-fade 100ms ease-out both;
+}
+
+.lm-table-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .lm-table-tool {
@@ -1765,18 +1792,6 @@ html[data-database-editing="1"] .bn-formatting-toolbar {
   background: var(--lm-bg);
   box-shadow: var(--lm-shadow);
 }
-.lumen-editor .bn-add-file-button {
-  border-radius: var(--lm-radius-card);
-}
-
-.lumen-editor .bn-file-block-content-wrapper {
-  border-radius: var(--lm-radius-card);
-}
-.lumen-editor video,
-.lumen-editor audio {
-  border-radius: var(--lm-radius-card);
-  overflow: hidden;
-}
 html[data-show-brand="0"] .home-brand {
   display: none;
 }
@@ -1816,10 +1831,45 @@ html[data-show-brand="0"] .home-brand {
   font-weight: 600;
 }
 
+/* 视频/音频/文件块：去外框后不留外边距，用公用柔光阴影区分层次 */
 .lumen-editor .bn-file-block-content-wrapper {
-  padding: 5px 9px;
-  border: 1px solid var(--lm-border);
-  background: var(--lm-bg);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lm-radius-card);
+  background: transparent;
+}
+
+.lumen-editor .bn-add-file-button,
+.lumen-editor .bn-file-name-with-icon {
+  border-radius: var(--lm-radius-card);
+  background: var(--lm-bg-subtle);
+  box-shadow: var(--lm-shadow-soft);
+  transition: background 120ms ease;
+}
+
+.lumen-editor .bn-add-file-button {
+  padding: 12px;
+  color: var(--lm-fg-muted);
+}
+
+.lumen-editor .bn-file-name-with-icon {
+  padding: 10px 12px;
+}
+
+.lumen-editor .bn-add-file-button:hover,
+.lumen-editor .bn-file-name-with-icon:hover {
+  background: var(--lm-bg-hover);
+}
+
+.lumen-editor video,
+.lumen-editor audio {
+  border-radius: var(--lm-radius-card);
+  overflow: hidden;
+  box-shadow: var(--lm-shadow-soft);
+}
+
+.lumen-editor audio {
+  height: 40px;
 }
 .lumen-editor .bn-block-content[data-content-type="divider"] hr {
   height: 0;
@@ -2365,6 +2415,80 @@ html[data-sidebar-resizing] .sidebar-edge-tab {
   background: var(--lm-bg);
   box-shadow: var(--lm-shadow);
   width: 260px;
+}
+/* ------------------------------- file tools ------------------------------ */
+
+.lm-file-tools {
+  position: absolute;
+  z-index: 35;
+}
+
+.lm-file-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-popover);
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow);
+  animation: lumen-fade 120ms ease-out both;
+}
+
+.lm-file-tool {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: var(--lm-radius-control);
+  color: var(--lm-fg-muted);
+  font-size: 11.5px;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.lm-file-tool:hover {
+  background: var(--lm-bg-hover);
+  color: var(--lm-fg);
+}
+
+.lm-file-tool.is-locked {
+  background: var(--lm-accent-soft);
+  color: var(--lm-accent);
+}
+
+.lm-file-tool-error {
+  padding-right: 4px;
+  font-size: 10.5px;
+  color: #d14343;
+}
+
+/* 允许下载的文件块：末尾的下载按钮；禁止下载时按钮不渲染 */
+.lm-file-download {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 3px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+  background: var(--lm-accent-soft);
+  color: var(--lm-accent);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.lm-file-download:hover {
+  background: var(--lm-accent);
+  color: #fff;
 }
 /* ------------------------------- page find ------------------------------- */
 
@@ -2930,38 +3054,13 @@ html[data-custom-bg="1"] .page-topbar {
   backdrop-filter: blur(var(--lm-header-blur, 12px)) saturate(1.1);
 }
 
-html[data-custom-bg="1"] .lumen-editor .bn-file-block-content-wrapper {
-  background: color-mix(
-    in srgb,
-    var(--lm-bg) var(--lm-header-veil, 70%),
-    transparent
-  );
-  backdrop-filter: blur(var(--lm-header-blur, 12px));
-}
-
-/* Image blocks should not carry the default file-block frame: no padding,
-   border or opaque paper, so the image sits flush and follows the backdrop. */
-html[data-custom-bg="1"]
-  .lumen-editor
-  [data-content-type="image"]
-  .bn-file-block-content-wrapper {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  backdrop-filter: none;
-}
-
+/* Image blocks sit flush: no padding, so the image fills the block. */
 .lumen-editor [data-content-type="image"] .bn-file-block-content-wrapper {
   padding: 0;
-  border: 0;
-  background: transparent;
-  backdrop-filter: none;
 }
 
 .lumen-editor [data-content-type="image"] .bn-file-caption {
   padding-inline: 0;
-  border: 0;
-  background: transparent;
 }
 
 /* A soft, fixed atmosphere for the four signature papers. Other presets
@@ -3128,9 +3227,12 @@ html[data-focus-mode="1"] .page-shell {
 
 @media (max-width: 767px) {
   .lm-table-tools {
-    flex-wrap: wrap;
     max-width: calc(100vw - 20px);
     padding: 5px;
+  }
+
+  .lm-table-tools-row {
+    flex-wrap: wrap;
   }
 
   .lm-table-tool {
@@ -3651,6 +3753,25 @@ html[data-whiteboard-max] body {
   color: inherit;
 }
 /* Database block: clean Notion-like grid while keeping the shared field tokens. */
+/* Database controls keep the compact 28px rhythm, same as ghost actions.
+   lm-btn-* bases set their own height/padding/font-size, so scope them here. */
+.lm-database button.lm-btn-accent,
+.lm-database button.lm-btn-secondary {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.lm-database select.lm-field {
+  height: 28px;
+  font-size: 12px;
+}
+/* List rows share the toolbar's 28px height so cells and buttons line up. */
+.lm-database tbody td {
+  height: 28px;
+}
+.lm-database tbody .lm-field {
+  height: 28px;
+}
 .lm-database table {
   border-collapse: separate;
   border-spacing: 0;
@@ -3696,4 +3817,93 @@ html[data-whiteboard-max] body {
 .lm-database tbody tr:hover button[title="删除行"],
 .lm-database tbody button[title="删除行"]:focus {
   opacity: 1;
+}
+/* ------------------------------ knowledge graph ------------------------------ */
+
+.graph-wrap {
+  background-image: radial-gradient(var(--lm-border) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.graph-canvas {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.graph-canvas:active {
+  cursor: grabbing;
+}
+
+.graph-edge {
+  stroke: var(--lm-fg-faint);
+  stroke-width: 1.25;
+  opacity: 0.55;
+  transition:
+    opacity 140ms ease,
+    stroke 140ms ease;
+}
+
+.graph-edge[data-active="true"] {
+  stroke: var(--lm-accent);
+  stroke-width: 1.6;
+  opacity: 1;
+}
+
+.graph-edge[data-dim="true"] {
+  opacity: 0.12;
+}
+
+.graph-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-node circle {
+  fill: var(--lm-bg);
+  stroke: var(--lm-border-strong);
+  stroke-width: 1.4;
+  transition:
+    fill 140ms ease,
+    stroke 140ms ease;
+}
+
+.graph-node:hover circle,
+.graph-node:focus-visible circle {
+  stroke: var(--lm-accent);
+}
+
+.graph-node[data-active="true"] circle:first-child {
+  fill: var(--lm-accent-soft);
+  stroke: var(--lm-accent);
+}
+
+.graph-node-dot {
+  fill: var(--lm-fg-faint);
+  stroke: none;
+  pointer-events: none;
+}
+
+.graph-node[data-active="true"] .graph-node-dot {
+  fill: var(--lm-accent);
+}
+
+.graph-node[data-dim="true"] {
+  opacity: 0.22;
+}
+
+.graph-node-label {
+  fill: var(--lm-fg-muted);
+  font-family: var(--lm-font-ui);
+  font-size: 11.5px;
+  paint-order: stroke;
+  stroke: var(--lm-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.graph-node[data-active="true"] .graph-node-label {
+  fill: var(--lm-fg);
+  font-weight: 600;
 }

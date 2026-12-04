@@ -56,6 +56,8 @@ Tauri CLI
 示例：
 
 ```powershell
+pnpm build
+node scripts/prepare-desktop.mjs   # .next/standalone → desktop/app 与 desktop/runtime
 $env:PATH = "<mingw64>\bin;C:\Users\<user>\.cargo\bin;" + $env:PATH
 pnpm dlx @tauri-apps/cli@latest build --no-bundle --target x86_64-pc-windows-gnu
 ```
@@ -64,6 +66,7 @@ pnpm dlx @tauri-apps/cli@latest build --no-bundle --target x86_64-pc-windows-gnu
 
 ## 当前状态
 
+- 旧 WinForms 外壳（`desktop/`）已移除，桌面版以本目录的 Tauri 实现为准；
 - Tauri 源码已编译出 `Shiguang.exe`；
 - 在当前 DSH 沙箱会话中启动时，WebView2 创建失败：
 

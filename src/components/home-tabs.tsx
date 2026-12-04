@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageIcon } from "@/components/page-icon";
+import { preloadPageView } from "@/components/page/page-client";
 import { CalendarDays, Clock, FileText, Star } from "@/components/ui/icons";
+import { coverStyle, isImageCover } from "@/lib/covers";
 import { cn, relativeTime } from "@/lib/utils";
 
 export type HomePageItem = {
@@ -35,6 +37,17 @@ export function HomeTabs({
 }) {
   const [tab, setTab] = useState<Tab>("recent");
   const [tagFilter, setTagFilter] = useState<string | null>(initialTag);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Cover files can disappear after SSR; errors raised before hydration
+    // never reach the React handler, so sweep for already-failed images.
+    listRef.current
+      ?.querySelectorAll<HTMLImageElement>("img[data-cover]")
+      .forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) img.style.display = "none";
+      });
+  });
 
   const groups = useMemo(() => {
     const sorted = [...pages].sort(
@@ -185,11 +198,13 @@ export function HomeTabs({
           </p>
         </div>
       ) : (
-        <div className="mt-2">
+        <div ref={listRef} className="mt-2">
           {items.map((page) => (
             <Link
               key={page.id}
               href={`/p/${page.id}`}
+              onPointerEnter={preloadPageView}
+              onFocus={preloadPageView}
               className="group flex h-[34px] items-center gap-2.5 rounded-md px-2 transition-colors hover:bg-hover"
             >
               <span className="flex w-[20px] shrink-0 items-center justify-center">
@@ -205,13 +220,24 @@ export function HomeTabs({
               <span className="min-w-0 flex-1 truncate text-[14px]">
                 {page.title.trim() || "未命名"}
               </span>
-              {page.cover && (
-                <img
-                  src={page.cover}
-                  alt=""
-                  className="h-7 w-10 shrink-0 rounded-[var(--lm-radius-control)] border border-line object-cover"
-                />
-              )}
+              {page.cover &&
+                (isImageCover(page.cover) ? (
+                  <img
+                    src={page.cover}
+                    alt=""
+                    data-cover
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                    className="h-7 w-10 shrink-0 rounded-[var(--lm-radius-control)] border border-line object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    style={coverStyle(page.cover)}
+                    className="h-7 w-10 shrink-0 rounded-[var(--lm-radius-control)] border border-line"
+                  />
+                ))}
               <span className="shrink-0 text-[11.5px] text-faint">
                 {relativeTime(page.updatedAt)}
               </span>

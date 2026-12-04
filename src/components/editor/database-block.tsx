@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm";
 import { createReactBlockSpec } from "@blocknote/react";
 import { csvValuesForRow, downloadCsv, parseCsv } from "@/lib/database-csv";
-import { Plus, Trash, X } from "@/components/ui/icons";
+import { Plus, Trash } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 
 type PropertyType =
@@ -36,10 +36,12 @@ type Row = {
   updatedAt: string;
 };
 
+type ViewType = "table" | "board" | "calendar" | "gallery" | "list";
+
 type View = {
   id: string;
   name: string;
-  type: "table" | "board" | "calendar";
+  type: ViewType;
   config: Record<string, unknown>;
 };
 
@@ -136,7 +138,7 @@ function MultiSelectInput({
       <button
         type="button"
         onClick={toggle}
-        className="lm-field flex h-9 w-full min-w-0 items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-left text-[13px]"
+        className="lm-field flex h-9 w-full min-w-0 items-center truncate rounded-[var(--lm-radius-control)] px-1.5 text-left text-[12px]"
       >
         {selected.length > 0 ? (
           <span className="truncate">{selected.join(", ")}</span>
@@ -256,7 +258,7 @@ function DateInput({
           setOpen((current) => !current);
         }}
         style={{ textAlign: align }}
-        className="lm-field flex h-9 w-full min-w-0 items-center rounded-[var(--lm-radius-control)] px-1.5 text-[13px]"
+        className="lm-field flex h-9 w-full min-w-0 items-center rounded-[var(--lm-radius-control)] px-1.5 text-[12px]"
       >
         {raw ? (
           raw.slice(0, 10).replace(/-/g, "/")
@@ -382,11 +384,11 @@ function CellInput({
 
   if (readOnly) {
     if (type === "checkbox") {
-      return <span className="text-[13px]">{value ? "✓" : ""}</span>;
+      return <span className="text-[12px]">{value ? "✓" : ""}</span>;
     }
     if (type === "multi_select") {
       return (
-        <span className="block truncate text-[13px]">
+        <span className="block truncate text-[12px]">
           {selected.join(", ")}
         </span>
       );
@@ -394,7 +396,7 @@ function CellInput({
     return (
       <span
         style={{ textAlign: align }}
-        className="block truncate text-[13px]"
+        className="block truncate text-[12px]"
       >
         {draft}
       </span>
@@ -409,7 +411,7 @@ function CellInput({
           setDraft(event.target.value);
           onCommit(event.target.value);
         }}
-        className="lm-field h-9 w-full rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
+        className="lm-field h-9 w-full rounded-[var(--lm-radius-control)] px-1.5 text-[12px] outline-none"
       >
         <option value="">—</option>
         {choices.map((choice) => (
@@ -437,11 +439,10 @@ function CellInput({
 
   if (type === "checkbox") {
     return (
-      <input
-        type="checkbox"
+      <Checkbox
         checked={Boolean(value)}
-        onChange={(event) => onCommit(event.target.checked)}
-        className="h-4 w-4 accent-[var(--lm-accent)]"
+        onChange={() => onCommit(!Boolean(value))}
+        label="切换复选框"
       />
     );
   }
@@ -460,24 +461,45 @@ function CellInput({
           event.currentTarget.blur();
         }
       }}
-      className="lm-field h-9 w-full min-w-0 rounded-[var(--lm-radius-control)] px-1.5 text-[13px] outline-none"
+      className="lm-field h-9 w-full min-w-0 rounded-[var(--lm-radius-control)] px-1.5 text-[12px] outline-none"
       placeholder={type === "multi_select" ? "用逗号分隔" : ""}
     />
   );
 }
 
+function displayValue(property: Property, value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (property.type === "checkbox") return value ? "是" : "否";
+  if (Array.isArray(value)) {
+    return value.map(String).filter(Boolean).join(", ");
+  }
+  return String(value).trim();
+}
+
 function BoardView({
   data,
+  rows,
+  groupPropertyId,
   onOpen,
 }: {
   data: DatabaseData;
+  rows: Row[];
+  groupPropertyId?: string;
   onOpen: (id: string) => void;
 }) {
   const group =
+    (!groupPropertyId
+      ? null
+      : data.properties.find(
+          (property) =>
+            property.id === groupPropertyId &&
+            (property.type === "select" || property.type === "multi_select"),
+        ) ?? null) ??
     data.properties.find(
       (property) =>
         property.type === "select" || property.type === "multi_select",
-    ) ?? null;
+    ) ??
+    null;
   const title =
     data.properties.find((property) => property.type === "title") ??
     data.properties[0];
@@ -490,7 +512,7 @@ function BoardView({
   }
   const choices = choicesOf(group.options);
   const columns = [...choices];
-  for (const row of data.rows) {
+  for (const row of rows) {
     const value = row.values[group.id];
     const values = Array.isArray(value) ? value : value ? [String(value)] : [];
     for (const item of values) {
@@ -501,7 +523,7 @@ function BoardView({
   return (
     <div className="flex gap-3 overflow-x-auto px-3 py-3">
       {columns.map((choice) => {
-        const rows = data.rows.filter((row) => {
+        const columnRows = rows.filter((row) => {
           const value = row.values[group.id];
           const values = Array.isArray(value)
             ? value.map(String)
@@ -514,10 +536,10 @@ function BoardView({
           <div key={choice} className="w-56 shrink-0">
             <div className="mb-2 flex items-center justify-between px-1 text-[12px] text-faint">
               <span>{choice}</span>
-              <span className="tabular-nums">{rows.length}</span>
+              <span className="tabular-nums">{columnRows.length}</span>
             </div>
             <div className="space-y-2">
-              {rows.map((row) => (
+              {columnRows.map((row) => (
                 <button
                   key={row.id}
                   type="button"
@@ -535,7 +557,7 @@ function BoardView({
                   </span>
                 </button>
               ))}
-              {rows.length === 0 && (
+              {columnRows.length === 0 && (
                 <div className="rounded-[var(--lm-radius-control)] border border-dashed border-line px-2 py-4 text-center text-[11px] text-faint">
                   空
                 </div>
@@ -550,13 +572,24 @@ function BoardView({
 
 function CalendarView({
   data,
+  rows,
+  datePropertyId,
   onOpen,
 }: {
   data: DatabaseData;
+  rows: Row[];
+  datePropertyId?: string;
   onOpen: (id: string) => void;
 }) {
   const dateProperty =
-    data.properties.find((property) => property.type === "date") ?? null;
+    (!datePropertyId
+      ? null
+      : data.properties.find(
+          (property) =>
+            property.id === datePropertyId && property.type === "date",
+        ) ?? null) ??
+    data.properties.find((property) => property.type === "date") ??
+    null;
   const title =
     data.properties.find((property) => property.type === "title") ??
     data.properties[0];
@@ -618,7 +651,7 @@ function CalendarView({
               <>
                 <span className="text-[10.5px] text-faint">{day}</span>
                 <div className="mt-0.5 space-y-0.5">
-                  {data.rows
+                  {rows
                     .filter((row) =>
                       String(row.values[dateProperty.id] ?? "").startsWith(
                         keyOf(day),
@@ -646,17 +679,142 @@ function CalendarView({
   );
 }
 
+function GalleryView({
+  data,
+  rows,
+  properties,
+  onOpen,
+}: {
+  data: DatabaseData;
+  rows: Row[];
+  properties: Property[];
+  onOpen: (id: string) => void;
+}) {
+  const title =
+    data.properties.find((property) => property.type === "title") ??
+    data.properties[0];
+  const cardProperties = properties
+    .filter((property) => property.id !== title?.id)
+    .slice(0, 4);
+  if (rows.length === 0) {
+    return (
+      <div className="px-4 py-10 text-center text-[12px] text-faint">
+        还没有记录，点「新行」开始。
+      </div>
+    );
+  }
+  return (
+    <div className="px-3 py-3">
+      <div
+        className="grid gap-2"
+        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))" }}
+      >
+        {rows.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            onClick={() => onOpen(row.id)}
+            className="block min-w-0 rounded-[var(--lm-radius-control)] border border-line bg-bg px-3 py-2.5 text-left shadow-sm transition-colors hover:bg-hover"
+          >
+            <span className="block truncate text-[13px] font-medium text-ink">
+              {title ? displayValue(title, row.values[title.id]) || "未命名" : "未命名"}
+            </span>
+            <span className="mt-1.5 block space-y-1">
+              {cardProperties.map((property) => {
+                const value = displayValue(property, row.values[property.id]);
+                return (
+                  <span
+                    key={property.id}
+                    className="block truncate text-[11px] text-faint"
+                  >
+                    {property.name}：
+                    <span className="text-muted">{value || "—"}</span>
+                  </span>
+                );
+              })}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 text-[11px] text-faint">{rows.length} 条记录</div>
+    </div>
+  );
+}
+
+function ListView({
+  data,
+  rows,
+  properties,
+  onOpen,
+}: {
+  data: DatabaseData;
+  rows: Row[];
+  properties: Property[];
+  onOpen: (id: string) => void;
+}) {
+  const title =
+    data.properties.find((property) => property.type === "title") ??
+    data.properties[0];
+  const summaryProperties = properties
+    .filter((property) => property.id !== title?.id)
+    .slice(0, 3);
+  if (rows.length === 0) {
+    return (
+      <div className="px-4 py-10 text-center text-[12px] text-faint">
+        还没有记录，点「新行」开始。
+      </div>
+    );
+  }
+  return (
+    <div>
+      {rows.map((row) => (
+        <button
+          key={row.id}
+          type="button"
+          onClick={() => onOpen(row.id)}
+          className="flex w-full items-center gap-3 border-b border-line/70 px-3 py-2 text-left transition-colors last:border-0 hover:bg-hover/40"
+        >
+          <span className="min-w-0 flex-1 truncate text-[13px] text-ink">
+            {title ? displayValue(title, row.values[title.id]) || "未命名" : "未命名"}
+          </span>
+          <span className="flex min-w-0 shrink-0 items-center gap-3 text-[11px] text-faint">
+            {summaryProperties.map((property) => {
+              const value = displayValue(property, row.values[property.id]);
+              if (!value) return null;
+              return (
+                <span
+                  key={property.id}
+                  className="hidden max-w-[160px] truncate sm:inline"
+                >
+                  {value}
+                </span>
+              );
+            })}
+          </span>
+        </button>
+      ))}
+      <div className="px-3 py-1.5 text-[11px] text-faint">
+        {rows.length} 条记录
+      </div>
+    </div>
+  );
+}
+
 export function DatabaseView({
   databaseId,
   editable,
+  onReplace,
 }: {
   databaseId: string;
   editable: boolean;
+  onReplace?: (databaseId: string) => void;
 }) {
   const confirm = useConfirm();
   const [data, setData] = useState<DatabaseData | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [recreating, setRecreating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -676,9 +834,9 @@ export function DatabaseView({
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [detailRowId, setDetailRowId] = useState<string | null>(null);
   const [viewId, setViewId] = useState("");
-  const [viewType, setViewType] = useState<"table" | "board" | "calendar">(
-    "table",
-  );
+  const [viewType, setViewType] = useState<ViewType>("table");
+  const [groupProp, setGroupProp] = useState("");
+  const [dateProp, setDateProp] = useState("");
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggingColumn, setDraggingColumn] = useState<string | null>(null);
@@ -714,10 +872,13 @@ export function DatabaseView({
       : `/api/databases/${databaseId}`;
     const response = await fetch(url);
     if (!response.ok) {
+      setMissing(response.status === 404);
       setError("数据表格加载失败");
       setLoading(false);
       return;
     }
+    setMissing(false);
+    setError(null);
     const payload = (await response.json()) as { database?: DatabaseData };
     const database = payload.database ?? null;
     setData(database);
@@ -759,6 +920,8 @@ export function DatabaseView({
             )
           : [],
       );
+      setGroupProp(String(config.groupProp ?? ""));
+      setDateProp(String(config.dateProp ?? ""));
     }
     setLoading(false);
   }, [databaseId]);
@@ -766,6 +929,37 @@ export function DatabaseView({
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function recreate() {
+    if (recreating) return;
+    const pageId =
+      typeof window !== "undefined"
+        ? window.location.pathname.match(/^\/p\/([^/]+)/)?.[1]
+        : undefined;
+    if (!pageId || !onReplace) return;
+    setRecreating(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/databases", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pageId }),
+      });
+      if (!response.ok) {
+        setError("重建失败，请重试");
+        return;
+      }
+      const payload = (await response.json()) as {
+        database?: { id?: string };
+      };
+      const id = payload.database?.id;
+      if (id) onReplace(id);
+    } catch {
+      setError("重建失败，请重试");
+    } finally {
+      setRecreating(false);
+    }
+  }
 
   function applyView(view: View) {
     const config = view.config ?? {};
@@ -789,9 +983,11 @@ export function DatabaseView({
           )
         : [],
     );
+    setGroupProp(String(config.groupProp ?? ""));
+    setDateProp(String(config.dateProp ?? ""));
   }
 
-  async function addView(type: "board" | "calendar" | "table") {
+  async function addView(type: ViewType) {
     const response = await fetch(`/api/databases/${databaseId}/views`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -839,6 +1035,8 @@ export function DatabaseView({
             filters,
             columnWidths,
             columnOrder,
+            groupProp,
+            dateProp,
           },
         }),
       });
@@ -854,6 +1052,8 @@ export function DatabaseView({
     filters,
     columnWidths,
     columnOrder,
+    groupProp,
+    dateProp,
     viewId,
     editable,
     databaseId,
@@ -994,6 +1194,30 @@ export function DatabaseView({
     );
   }
 
+  if (missing) {
+    const canRecreate =
+      editable &&
+      Boolean(onReplace) &&
+      typeof window !== "undefined" &&
+      /^\/p\//.test(window.location.pathname);
+    return (
+      <div className="my-2 rounded-[var(--lm-radius-card)] border border-line bg-surface/40 px-3 py-4 text-[12px] text-faint">
+        <p>{error ?? "数据表格不存在"}</p>
+        <p className="mt-1">它可能已被删除，或来自其他工作区。</p>
+        {canRecreate && (
+          <button
+            type="button"
+            onClick={() => void recreate()}
+            disabled={recreating}
+            className="lm-btn-secondary mt-2 h-8 px-3 text-[12.5px] disabled:opacity-50"
+          >
+            {recreating ? "重建中…" : "重建空白表格"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   if (error || !data) {
     return (
       <div className="my-2 rounded-[var(--lm-radius-card)] border border-line bg-surface/40 px-3 py-4 text-[12px] text-faint">
@@ -1039,6 +1263,23 @@ export function DatabaseView({
       const result = left.localeCompare(right, "zh-CN", { numeric: true });
       return sortDir === "asc" ? result : -result;
     });
+  const groupCandidates = data.properties.filter(
+    (property) =>
+      property.type === "select" || property.type === "multi_select",
+  );
+  const activeGroupId = groupCandidates.some(
+    (property) => property.id === groupProp,
+  )
+    ? groupProp
+    : (groupCandidates[0]?.id ?? "");
+  const dateCandidates = data.properties.filter(
+    (property) => property.type === "date",
+  );
+  const activeDateId = dateCandidates.some(
+    (property) => property.id === dateProp,
+  )
+    ? dateProp
+    : (dateCandidates[0]?.id ?? "");
 
   function exportCsv() {
     if (!data) return;
@@ -1124,29 +1365,35 @@ export function DatabaseView({
                   setAdding((value) => !value);
                   setNewName("");
                 }}
-                className="lm-btn-secondary h-8 gap-1.5 px-3 text-[13px]"
+                className="lm-btn-secondary h-7 gap-1.5 px-2 text-[12px]"
               >
-                <Plus size={14} />
+                <Plus size={13} />
                 属性
               </button>
               <button
                 type="button"
                 onClick={() => void addRow()}
-                className="lm-btn-accent h-8 gap-1.5 px-3 text-[13px]"
+                className="lm-btn-accent h-7 gap-1.5 px-2 text-[12px]"
               >
-                <Plus size={14} />
+                <Plus size={13} />
                 新行
               </button>
             </div>
           )}
         </div>
 
-        <div className={viewType === "table" ? "flex flex-wrap items-center gap-2 border-t border-line/60 px-3 py-1.5" : "hidden"}>
+        <div
+          className={
+            viewType === "board" || viewType === "calendar"
+              ? "hidden"
+              : "flex flex-wrap items-center gap-2 border-t border-line/60 px-3 py-1.5"
+          }
+        >
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="搜索记录…"
-            className="lm-field h-7 w-36 rounded-[var(--lm-radius-control)] px-2 text-[11.5px]"
+            className="lm-field h-7 w-36 rounded-[var(--lm-radius-control)] px-2 text-[12px]"
           />
           <select
             value={sortProp}
@@ -1180,7 +1427,7 @@ export function DatabaseView({
               筛选{filters.length > 0 ? ` (${filters.length})` : ""}
             </button>
           )}
-          {editable && (
+          {editable && viewType === "table" && (
             <button
               type="button"
               onClick={() => setColumnsOpen((value) => !value)}
@@ -1189,7 +1436,7 @@ export function DatabaseView({
               列
             </button>
           )}
-          {editable && (
+          {editable && viewType === "table" && (
             <button
               type="button"
               onClick={exportCsv}
@@ -1198,7 +1445,7 @@ export function DatabaseView({
               导出 CSV
             </button>
           )}
-          {editable && (
+          {editable && viewType === "table" && (
             <>
               <button
                 type="button"
@@ -1225,54 +1472,49 @@ export function DatabaseView({
 
       <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
         {data.views.map((view) => (
-          <div
+          <button
             key={view.id}
+            type="button"
+            onClick={() => applyView(view)}
+            aria-current={view.id === viewId ? "true" : undefined}
             className={
               view.id === viewId
-                ? "inline-flex h-7 items-stretch overflow-hidden rounded-[var(--lm-radius-control)] border border-accent bg-accent text-white shadow-sm"
-                : "inline-flex h-7 items-stretch overflow-hidden rounded-[var(--lm-radius-control)] border border-line bg-transparent text-muted transition-colors hover:bg-hover"
+                ? "lm-btn-accent h-7 px-2 text-[12px]"
+                : "lm-btn-secondary h-7 px-2 text-[12px]"
             }
           >
-            <button
-              type="button"
-              onClick={() => applyView(view)}
-              className="h-full pl-2.5 pr-1.5 text-[12px] font-medium"
-            >
-              {view.name}
-            </button>
-            {editable && data.views.length > 1 && (
-              <button
-                type="button"
-                aria-label={`删除视图 ${view.name}`}
-                onClick={() => void removeView(view)}
-                className={
-                  view.id === viewId
-                    ? "mr-1 flex h-5 w-5 items-center justify-center self-center rounded-full text-white/65 transition-colors hover:bg-white/20 hover:text-white"
-                    : "mr-1 flex h-5 w-5 items-center justify-center self-center rounded-full text-faint transition-colors hover:bg-danger/10 hover:text-danger"
-                }
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
+            {view.name}
+          </button>
         ))}
+        {editable && data.views.length > 1 && (
+          <button
+            type="button"
+            title="删除当前视图"
+            aria-label="删除当前视图"
+            onClick={() => {
+              const active = data.views.find((view) => view.id === viewId);
+              if (active) void removeView(active);
+            }}
+            className="ghost-btn h-7 w-7 justify-center p-0 text-faint hover:text-danger"
+          >
+            <Trash size={13} />
+          </button>
+        )}
         {editable && (
           <select
             value=""
             onChange={(event) => {
-              const type = event.target.value as
-                | "board"
-                | "calendar"
-                | "table"
-                | "";
+              const type = event.target.value as ViewType | "";
               if (type) void addView(type);
             }}
-            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-muted"
+            className="lm-field h-7 rounded-[var(--lm-radius-control)] px-2 text-[12px] text-muted"
           >
             <option value="">视图</option>
             <option value="table">表格</option>
             <option value="board">看板</option>
             <option value="calendar">日历</option>
+            <option value="gallery">画廊</option>
+            <option value="list">列表</option>
           </select>
         )}
       </div>
@@ -1339,26 +1581,27 @@ export function DatabaseView({
       {columnsOpen && editable && (
         <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/40 px-3 py-2 text-[12px] text-muted">
           <span className="text-faint">显示列</span>
-          {data.properties.map((property) => (
-            <label key={property.id} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={
-                  property.type === "title" || !hidden.includes(property.id)
-                }
-                disabled={property.type === "title"}
-                onChange={(event) => {
-                  setHidden((current) =>
-                    event.target.checked
-                      ? current.filter((id) => id !== property.id)
-                      : [...current, property.id],
-                  );
-                }}
-                className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
-              />
-              {property.name}
-            </label>
-          ))}
+          {data.properties.map((property) => {
+            const visible =
+              property.type === "title" || !hidden.includes(property.id);
+            return (
+              <div key={property.id} className="flex items-center gap-1.5">
+                <Checkbox
+                  checked={visible}
+                  disabled={property.type === "title"}
+                  label={`显示 ${property.name}`}
+                  onChange={() =>
+                    setHidden((current) =>
+                      visible
+                        ? [...current, property.id]
+                        : current.filter((id) => id !== property.id),
+                    )
+                  }
+                />
+                {property.name}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -1508,7 +1751,7 @@ export function DatabaseView({
                     minWidth: 88,
                     position: "relative",
                   }}
-                  className="min-w-[88px] px-2 py-1.5 text-[11.5px] font-medium text-faint"
+                  className="min-w-[88px] px-2 py-1.5 text-[12px] font-medium text-faint"
                 >
                   <button
                     type="button"
@@ -1576,7 +1819,7 @@ export function DatabaseView({
                   <td
                     key={property.id}
                     style={{ verticalAlign: "middle" }}
-                    className={editable ? "p-0" : "h-8 px-2"}
+                    className={editable ? "p-0" : "h-7 px-2"}
                   >
                     <CellInput
                       type={property.type}
@@ -1613,7 +1856,7 @@ export function DatabaseView({
       <div
         className={
           viewType === "table"
-            ? "border-t border-line px-3 py-1.5 text-[10.5px] text-faint"
+            ? "border-t border-line px-3 py-1.5 text-[11px] text-faint"
             : "hidden"
         }
       >
@@ -1623,10 +1866,72 @@ export function DatabaseView({
       </div>
 
       {viewType === "board" && (
-        <BoardView data={data} onOpen={setDetailRowId} />
+        <>
+          {editable && groupCandidates.length > 0 && (
+            <div className="flex items-center gap-2 px-3 py-1.5 text-[11.5px] text-faint">
+              <span>分组</span>
+              <select
+                value={activeGroupId}
+                onChange={(event) => setGroupProp(event.target.value)}
+                className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px]"
+              >
+                {groupCandidates.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <BoardView
+            data={data}
+            rows={visibleRows}
+            groupPropertyId={activeGroupId}
+            onOpen={setDetailRowId}
+          />
+        </>
       )}
       {viewType === "calendar" && (
-        <CalendarView data={data} onOpen={setDetailRowId} />
+        <>
+          {editable && dateCandidates.length > 0 && (
+            <div className="flex items-center gap-2 px-3 py-1.5 text-[11.5px] text-faint">
+              <span>日期</span>
+              <select
+                value={activeDateId}
+                onChange={(event) => setDateProp(event.target.value)}
+                className="lm-field h-7 rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px]"
+              >
+                {dateCandidates.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <CalendarView
+            data={data}
+            rows={visibleRows}
+            datePropertyId={activeDateId}
+            onOpen={setDetailRowId}
+          />
+        </>
+      )}
+      {viewType === "gallery" && (
+        <GalleryView
+          data={data}
+          rows={visibleRows}
+          properties={visibleProperties}
+          onOpen={setDetailRowId}
+        />
+      )}
+      {viewType === "list" && (
+        <ListView
+          data={data}
+          rows={visibleRows}
+          properties={visibleProperties}
+          onOpen={setDetailRowId}
+        />
       )}
 
       {detailRow && (
@@ -1635,7 +1940,7 @@ export function DatabaseView({
           onClick={() => setDetailRowId(null)}
         >
           <div
-            className="h-full w-full max-w-[420px] overflow-y-auto bg-bg p-5 shadow-xl"
+            className="h-full w-full max-w-[420px] overflow-y-auto bg-surface p-5 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -1689,6 +1994,9 @@ export const Database = createReactBlockSpec(
       <DatabaseView
         databaseId={block.props.databaseId}
         editable={editor.isEditable !== false}
+        onReplace={(nextId) =>
+          editor.updateBlock(block, { props: { databaseId: nextId } })
+        }
       />
     ),
   },

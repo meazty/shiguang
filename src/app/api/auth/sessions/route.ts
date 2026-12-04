@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import {
-  listSessions,
-  revokeOtherSessions,
-  revokeSession,
+  listSessionsAsync,
+  revokeOtherSessionsAsync,
+  revokeSessionAsync,
   sessionIdFromToken,
-  verifySession,
+  verifySessionAsync,
 } from "@/lib/auth";
-import { accountForRequestAsync } from "@/lib/accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -16,21 +15,21 @@ function cookieToken(request: Request): string | undefined {
     ?.match(/(?:^|;\s*)sg_session=([^;]+)/)?.[1];
 }
 
-function authorized(request: Request): boolean {
-  return verifySession(cookieToken(request));
+async function authorized(request: Request): Promise<boolean> {
+  return verifySessionAsync(cookieToken(request));
 }
 
 export async function GET(request: Request) {
-  if (!authorized(request)) {
+  if (!(await authorized(request))) {
     return NextResponse.json({ error: "需要登录" }, { status: 401 });
   }
   return NextResponse.json({
-    sessions: listSessions(cookieToken(request)),
+    sessions: await listSessionsAsync(cookieToken(request)),
   });
 }
 
 export async function DELETE(request: Request) {
-  if (!authorized(request)) {
+  if (!(await authorized(request))) {
     return NextResponse.json({ error: "需要登录" }, { status: 401 });
   }
   const body = (await request.json().catch(() => ({}))) as {
@@ -38,13 +37,13 @@ export async function DELETE(request: Request) {
     others?: boolean;
   };
   if (body.others) {
-    const count = revokeOtherSessions(cookieToken(request));
+    const count = await revokeOtherSessionsAsync(cookieToken(request));
     return NextResponse.json({ ok: true, count });
   }
   const id = body.id ?? sessionIdFromToken(cookieToken(request));
   if (!id) {
     return NextResponse.json({ error: "缺少会话" }, { status: 400 });
   }
-  revokeSession(id);
+  await revokeSessionAsync(id);
   return NextResponse.json({ ok: true });
 }

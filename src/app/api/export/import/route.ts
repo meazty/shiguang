@@ -5,7 +5,12 @@ import { NextResponse } from "next/server";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { getUploadsDir } from "@/lib/db";
 import { defaultWorkspaceForAsync } from "@/lib/isolation";
-import { createPage, saveDoc, updatePage } from "@/lib/pages";
+import { canEdit, roleForWorkspaceAsync } from "@/lib/permissions";
+import {
+  asyncCreatePage,
+  asyncUpdatePage,
+} from "@/lib/pages-async";
+import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { readZip } from "@/lib/zip-read";
 import { notionMarkdownToBlocks, titleFromMarkdown } from "@/lib/notion-import";
 import {
@@ -47,7 +52,13 @@ export async function POST(request: Request) {
   }
 
   const account = await accountForRequestAsync(request);
-  const workspace = account ? await defaultWorkspaceForAsync(account) : null;
+  if (!account) {
+    return NextResponse.json({ error: "需要登录" }, { status: 401 });
+  }
+  const workspace = await defaultWorkspaceForAsync(account);
+  if (!canEdit(await roleForWorkspaceAsync(account, workspace?.id ?? null))) {
+    return NextResponse.json({ error: "当前账号没有写入权限" }, { status: 403 });
+  }
   const workspaceId = workspace?.id ?? null;
   const uploads = getUploadsDir(account?.id);
   await fs.mkdir(uploads, { recursive: true });
@@ -103,7 +114,8 @@ export async function POST(request: Request) {
         folderPath = folderPath ? `${folderPath}/${folder}` : folder;
         let id = folders.get(folderPath);
         if (!id) {
-          id = createPage({ title: folder || "未命名", workspaceId }).id;
+          id = (await asyncCreatePage({ title: folder || "未命名", workspaceId }))
+            .id;
           folders.set(folderPath, id);
         }
         parentId = id;
@@ -113,8 +125,12 @@ export async function POST(request: Request) {
         markdown = markdown.split(original).join(url);
       }
       const title = titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
-      const page = createPage({ title, parentId, workspaceId });
-      saveDoc(page.id, JSON.stringify(notionMarkdownToBlocks(markdown)));
+      const page = await asyncCreatePage({ title, parentId, workspaceId });
+      await asyncSaveDoc(
+        page.id,
+        JSON.stringify(notionMarkdownToBlocks(markdown)),
+        { force: true },
+      );
       imported += 1;
     }
     return NextResponse.json({ ok: true, imported, attachments: attachmentCount });
@@ -191,20 +207,24 @@ export async function POST(request: Request) {
           : null;
       if (page.parentId && known.has(page.parentId) && !parentId) continue;
 
-      const nextPage = createPage({
+      const nextPage = await asyncCreatePage({
         title: page.title ?? "未命名",
         parentId,
         icon: remap(page.icon),
         workspaceId,
       });
       const cover = remap(page.cover);
-      if (cover) updatePage(nextPage.id, { cover });
+      if (cover) await asyncUpdatePage(nextPage.id, { cover });
 
       const documentEntry = page.document
         ? archive.get(page.document)
         : undefined;
       if (documentEntry) {
-        saveDoc(nextPage.id, remap(documentEntry.toString("utf8")) ?? "[]");
+        await asyncSaveDoc(
+          nextPage.id,
+          remap(documentEntry.toString("utf8")) ?? "[]",
+          { force: true },
+        );
       }
 
       created.set(page.id, nextPage.id);
@@ -216,7 +236,7 @@ export async function POST(request: Request) {
 
     if (!progressed) {
       for (const page of pending) {
-        const nextPage = createPage({
+        const nextPage = await asyncCreatePage({
           title: page.title ?? "未命名",
           workspaceId,
         });
@@ -225,7 +245,11 @@ export async function POST(request: Request) {
           ? archive.get(page.document)
           : undefined;
         if (documentEntry) {
-          saveDoc(nextPage.id, remap(documentEntry.toString("utf8")) ?? "[]");
+          await asyncSaveDoc(
+            nextPage.id,
+            remap(documentEntry.toString("utf8")) ?? "[]",
+            { force: true },
+          );
         }
         imported += 1;
       }
@@ -261,7 +285,7 @@ export async function POST(request: Request) {
         remap(documentEntry.toString("utf8")) ?? "[]",
         databaseMap,
       );
-      saveDoc(nextPageId, doc);
+      await asyncSaveDoc(nextPageId, doc, { force: true });
     }
   }
 

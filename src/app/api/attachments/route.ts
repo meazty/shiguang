@@ -5,9 +5,10 @@ import { getUploadsDir } from "@/lib/db";
 import { accountForRequestAsync } from "@/lib/accounts";
 import {
   deleteObject,
-  listStoredObjects,
-  readStorageConfig,
+  listObjects,
+  readStorageConfigAsync,
   s3Ready,
+  storageConfigForKeyAsync,
 } from "@/lib/s3";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +26,15 @@ function kind(name: string): string {
 
 export async function GET(request: Request) {
   const account = await accountForRequestAsync(request);
-  const config = readStorageConfig(account?.id);
+  const scope = account && account.role !== "owner" ? account.id : undefined;
+  const config = await readStorageConfigAsync(scope);
   if (s3Ready(config)) {
     try {
-      const objects = await listStoredObjects();
+      const objects = await listObjects(
+        scope ? `accounts/${scope}/` : "accounts/",
+        500,
+        config,
+      );
       return NextResponse.json({
         items: objects
           .map((object) => ({
@@ -78,19 +84,27 @@ export async function GET(request: Request) {
 }
 export async function DELETE(request: Request) {
   const account = await accountForRequestAsync(request);
+  const scope = account && account.role !== "owner" ? account.id : undefined;
   const url = new URL(request.url);
   const key = url.searchParams.get("key");
   const name = url.searchParams.get("name");
   if (!key && !name) {
     return NextResponse.json({ error: "缺少文件标识" }, { status: 400 });
   }
-  const config = readStorageConfig();
+  const config = await readStorageConfigAsync(scope);
   try {
     if (s3Ready(config)) {
       if (!key) {
         return NextResponse.json({ error: "缺少对象 key" }, { status: 400 });
       }
-      await deleteObject(key);
+      if (scope && !key.startsWith(`accounts/${scope}/`)) {
+        return NextResponse.json({ error: "文件不存在" }, { status: 404 });
+      }
+      const target = await storageConfigForKeyAsync(key);
+      if (!s3Ready(target)) {
+        return NextResponse.json({ error: "文件不存在" }, { status: 404 });
+      }
+      await deleteObject(key, target);
     } else {
       if (!name || name.includes("/") || name.includes("..")) {
         return NextResponse.json({ error: "非法文件名" }, { status: 400 });

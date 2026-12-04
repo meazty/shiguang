@@ -1,4 +1,5 @@
-import { getDb, newId, nowIso } from "@/lib/db";
+import { newId, nowIso } from "@/lib/db";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export type InboxItem = {
   id: string;
@@ -6,28 +7,43 @@ export type InboxItem = {
   createdAt: string;
 };
 
-export function listInbox(): InboxItem[] {
-  const rows = getDb()
-    .prepare("SELECT id, content, created_at FROM inbox_items ORDER BY created_at DESC")
-    .all() as Array<{ id: string; content: string; created_at: string }>;
+export async function listInboxAsync(accountId: string): Promise<InboxItem[]> {
+  const rows = await getAsyncDbAdapter().all<{
+    id: string;
+    content: string;
+    created_at: string;
+  }>(
+    "SELECT id, content, created_at FROM inbox_items WHERE account_id = ? ORDER BY created_at DESC",
+    [accountId],
+  );
   return rows.map((row) => ({
     id: row.id,
     content: row.content,
-    createdAt: row.created_at,
+    createdAt: new Date(String(row.created_at)).toISOString(),
   }));
 }
 
-export function addInboxItem(content: string): InboxItem {
+export async function addInboxItemAsync(
+  content: string,
+  accountId: string,
+): Promise<InboxItem> {
   const text = content.trim().slice(0, 20000);
   if (!text) throw new Error("内容为空");
   const id = newId();
   const createdAt = nowIso();
-  getDb()
-    .prepare("INSERT INTO inbox_items (id, content, created_at) VALUES (?, ?, ?)")
-    .run(id, text, createdAt);
+  await getAsyncDbAdapter().run(
+    "INSERT INTO inbox_items (id, account_id, content, created_at) VALUES (?, ?, ?, ?)",
+    [id, accountId, text, createdAt],
+  );
   return { id, content: text, createdAt };
 }
 
-export function removeInboxItem(id: string): void {
-  getDb().prepare("DELETE FROM inbox_items WHERE id = ?").run(id);
+export async function removeInboxItemAsync(
+  id: string,
+  accountId: string,
+): Promise<void> {
+  await getAsyncDbAdapter().run(
+    "DELETE FROM inbox_items WHERE id = ? AND account_id = ?",
+    [id, accountId],
+  );
 }

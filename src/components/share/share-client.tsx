@@ -21,6 +21,12 @@ export function ShareClient(props: {
   coverY: number;
   doc: string | null;
   updatedAt: string;
+  label?: string;
+  commentable?: boolean;
+  shareToken?: string;
+  memberShare?: boolean;
+  crumbs?: Array<{ pageId: string; title: string }>;
+  childPages?: Array<{ pageId: string; title: string; icon: string | null }>;
 }) {
   return <ShareView {...props} />;
 }

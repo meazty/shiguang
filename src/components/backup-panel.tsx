@@ -5,10 +5,13 @@ import {
   Archive,
   ArrowCounterClockwise,
   History,
+  Link,
   Trash,
   Upload,
 } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
+import { Select } from "@/components/ui/controls";
+import { Modal } from "@/components/page/modal";
 import { cn, relativeTime } from "@/lib/utils";
 
 type Backup = { name: string; size: number; createdAt: string };
@@ -19,6 +22,15 @@ type RemoteBackup = {
   updatedAt: string;
 };
 type Retention = { local: number; remote: number };
+type DavInfo = {
+  configured: boolean;
+  url: string;
+  username: string;
+  hasPassword: boolean;
+};
+const fieldClass =
+  "lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint";
+const RETENTION_OPTIONS = [3, 5, 7, 10, 14, 30, 60];
 type Health = {
   ok: boolean;
   integrity: string;
@@ -40,13 +52,28 @@ export function BackupPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [remote, setRemote] = useState<RemoteBackup[] | null>(null);
+  const [remoteProvider, setRemoteProvider] = useState<string | null>(null);
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
+  const [dav, setDav] = useState<DavInfo | null>(null);
+  const [davOpen, setDavOpen] = useState(false);
+  const [davForm, setDavForm] = useState({
+    url: "",
+    username: "",
+    password: "",
+  });
+  const [davBusy, setDavBusy] = useState(false);
+  const [davMessage, setDavMessage] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
   const pgFileRef = useRef<HTMLInputElement>(null);
   const [retention, setRetention] = useState<Retention>({ local: 7, remote: 10 });
   const fileRef = useRef<HTMLInputElement>(null);
+  const [passwordPrompt, setPasswordPrompt] = useState<
+    null | "export" | "restore"
+  >(null);
+  const [passwordValue, setPasswordValue] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -106,34 +133,116 @@ export function BackupPanel() {
       const response = await fetch("/api/backups/remote");
       const data = (await response.json()) as {
         configured?: boolean;
+        provider?: string;
         items?: RemoteBackup[];
         error?: string;
       };
       if (!data.configured) {
         setRemote(null);
+        setRemoteProvider(null);
         setRemoteError(null);
         return;
       }
       setRemote(data.items ?? []);
+      setRemoteProvider(data.provider ?? null);
       setRemoteError(data.error ?? null);
     } catch {
       setRemote(null);
+      setRemoteProvider(null);
       setRemoteError("云端备份不可用");
     }
   }, []);
+
+  const loadDav = useCallback(async () => {
+    try {
+      const response = await fetch("/api/backups/webdav");
+      if (!response.ok) {
+        setDav(null);
+        return;
+      }
+      const data = (await response.json()) as DavInfo;
+      setDav(data);
+      setDavForm({ url: data.url, username: data.username, password: "" });
+    } catch {
+      setDav(null);
+    }
+  }, []);
+
+  async function testDav() {
+    setDavBusy(true);
+    setDavMessage(null);
+    try {
+      const response = await fetch("/api/backups/webdav", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "test", ...davForm }),
+      });
+      const data = (await response.json()) as { error?: string };
+      setDavMessage(response.ok ? "连接成功" : (data.error ?? "连接失败"));
+    } catch {
+      setDavMessage("连接失败");
+    } finally {
+      setDavBusy(false);
+    }
+  }
+
+  async function saveDav() {
+    setDavBusy(true);
+    setDavMessage(null);
+    try {
+      const response = await fetch("/api/backups/webdav", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "save", ...davForm }),
+      });
+      const data = (await response.json()) as DavInfo & { error?: string };
+      if (!response.ok) {
+        setDavMessage(data.error ?? "保存失败");
+        return;
+      }
+      setDavMessage(null);
+      setDavOpen(false);
+      setMessage("WebDAV 云端备份已启用");
+      await Promise.all([loadDav(), loadRemote()]);
+    } catch {
+      setDavMessage("保存失败");
+    } finally {
+      setDavBusy(false);
+    }
+  }
+
+  async function clearDav() {
+    const ok = await confirm({
+      title: "停用 WebDAV 备份",
+      description: "将清除服务器地址与账号配置，已上传的云端快照不会删除。",
+      confirmLabel: "停用",
+      danger: true,
+    });
+    if (!ok) return;
+    setDavBusy(true);
+    try {
+      await fetch("/api/backups/webdav", { method: "DELETE" });
+      setDavOpen(false);
+      setDavMessage(null);
+      await Promise.all([loadDav(), loadRemote()]);
+    } finally {
+      setDavBusy(false);
+    }
+  }
 
   useEffect(() => {
     void load();
     void loadRetention();
     void checkHealth();
     void loadRemote();
+    void loadDav();
     void fetch("/api/database/status")
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { provider?: string } | null) => {
         if (data?.provider) setProvider(data.provider);
       })
       .catch(() => {});
-  }, [load, loadRetention, checkHealth, loadRemote]);
+  }, [load, loadRetention, checkHealth, loadRemote, loadDav]);
 
   async function restorePostgres(file: File, password?: string) {
     setBusy(true);
@@ -159,9 +268,7 @@ export function BackupPanel() {
     }
   }
 
-  async function exportPgEncrypted() {
-    const password = window.prompt("设置加密备份密码（至少 6 位）");
-    if (!password) return;
+  async function exportPgEncrypted(password: string) {
     const response = await fetch(
       `/api/backups/export?password=${encodeURIComponent(password)}`,
     );
@@ -180,9 +287,7 @@ export function BackupPanel() {
     setMessage("加密 JSON 已下载");
   }
 
-  async function restorePgEncrypted() {
-    const password = window.prompt("输入加密备份密码");
-    if (!password) return;
+  function pickEncryptedBackup(password: string) {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".sgb";
@@ -191,6 +296,30 @@ export function BackupPanel() {
       if (file) void restorePostgres(file, password);
     };
     input.click();
+  }
+
+  function startPasswordPrompt(kind: "export" | "restore") {
+    setPasswordPrompt(kind);
+    setPasswordValue("");
+    setPasswordError(null);
+  }
+
+  function submitPassword() {
+    const value = passwordValue;
+    if (passwordPrompt === "export" && value.length < 6) {
+      setPasswordError("密码至少 6 位");
+      return;
+    }
+    if (!value) {
+      setPasswordError("请输入密码");
+      return;
+    }
+    const kind = passwordPrompt;
+    setPasswordPrompt(null);
+    setPasswordValue("");
+    setPasswordError(null);
+    if (kind === "export") void exportPgEncrypted(value);
+    else pickEncryptedBackup(value);
   }
 
   async function uploadRemote() {
@@ -365,6 +494,62 @@ export function BackupPanel() {
     input.click();
   }
 
+  const passwordModal = (
+    <Modal
+      open={passwordPrompt !== null}
+      onClose={() => setPasswordPrompt(null)}
+      title={passwordPrompt === "export" ? "加密导出" : "加密恢复"}
+      width={420}
+      footer={
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setPasswordPrompt(null)}
+            className="h-8 rounded-[var(--lm-radius-control)] border border-line px-3 text-[12px] text-muted transition-colors hover:bg-hover"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            form="backup-password-form"
+            className="h-8 rounded-[var(--lm-radius-control)] lm-btn-accent px-3 text-[12px] font-medium transition-opacity hover:opacity-90"
+          >
+            {passwordPrompt === "export" ? "导出" : "选择文件"}
+          </button>
+        </div>
+      }
+    >
+      <form
+        id="backup-password-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitPassword();
+        }}
+      >
+        <p className="text-[12px] leading-relaxed text-faint">
+          {passwordPrompt === "export"
+            ? "为备份设置加密密码（至少 6 位），恢复时需要输入同一密码。"
+            : "输入该备份的加密密码，然后选择 .sgb 文件。"}
+        </p>
+        <input
+          data-dialog-autofocus
+          type="password"
+          value={passwordValue}
+          onChange={(event) => {
+            setPasswordValue(event.target.value);
+            setPasswordError(null);
+          }}
+          placeholder={passwordPrompt === "export" ? "至少 6 位" : "加密密码"}
+          autoComplete="off"
+          className={cn(fieldClass, "mt-3")}
+        />
+        {passwordError && (
+          <p className="mt-1.5 text-[11.5px] text-danger">{passwordError}</p>
+        )}
+      </form>
+    </Modal>
+  );
+
   if (provider === "postgres") {
     return (
       <div className="mt-3 rounded-[var(--lm-radius-card)] border border-line bg-bg p-4">
@@ -384,14 +569,14 @@ export function BackupPanel() {
           </a>
           <button
             type="button"
-            onClick={() => void exportPgEncrypted()}
+            onClick={() => startPasswordPrompt("export")}
             className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink"
           >
             加密导出
           </button>
           <button
             type="button"
-            onClick={() => void restorePgEncrypted()}
+            onClick={() => startPasswordPrompt("restore")}
             className="rounded-lg border border-line px-3 py-1.5 text-[12px] text-ink"
           >
             加密恢复
@@ -419,6 +604,7 @@ export function BackupPanel() {
         {message ? (
           <p className="mt-3 text-[11.5px] text-faint">{message}</p>
         ) : null}
+        {passwordModal}
       </div>
     );
   }
@@ -547,26 +733,62 @@ export function BackupPanel() {
         )}
       </div>
 
-      {remote !== null && (
-        <div className="border-t border-line px-4 py-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-[12px] font-medium text-ink">云端备份</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
-                上传到 S3，可跨设备恢复
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={remoteBusy}
-              onClick={() => void uploadRemote()}
-              className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
-            >
-              <Upload size={12} />
-              {remoteBusy ? "处理中…" : "上传今日快照"}
-            </button>
+      <div className="border-t border-line px-4 py-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-medium text-ink">云端备份</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
+              {remote === null
+                ? "尚未配置。可用 WebDAV 把每日快照同步到自己的服务器。"
+                : remoteProvider === "s3"
+                  ? "上传到 S3，可跨设备恢复"
+                  : "上传到 WebDAV，可跨设备恢复"}
+            </p>
           </div>
-          {remote.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {remote === null ? (
+              dav !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDavOpen((open) => !open);
+                    setDavMessage(null);
+                  }}
+                  className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+                >
+                  <Link size={12} />
+                  {davOpen ? "收起配置" : "配置 WebDAV"}
+                </button>
+              )
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={remoteBusy}
+                  onClick={() => void uploadRemote()}
+                  className="flex h-7 items-center gap-1 rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                >
+                  <Upload size={12} />
+                  {remoteBusy ? "处理中…" : "上传今日快照"}
+                </button>
+                {remoteProvider === "webdav" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDavOpen((open) => !open);
+                      setDavMessage(null);
+                    }}
+                    className="flex h-7 items-center rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-faint transition-colors hover:bg-hover hover:text-ink"
+                  >
+                    设置
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        {remote !== null &&
+          (remote.length === 0 ? (
             <div className="mt-2 rounded-[var(--lm-radius-control)] border border-dashed border-line px-3 py-3 text-[11.5px] text-faint">
               云端还没有备份，上传今日快照作为第一份。
             </div>
@@ -612,27 +834,99 @@ export function BackupPanel() {
                 </div>
               ))}
             </div>
-          )}
-        </div>
-      )}
+          ))}
+        {davOpen && (
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3">
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] text-faint">服务器地址</span>
+              <input
+                className={fieldClass}
+                value={davForm.url}
+                onChange={(event) =>
+                  setDavForm({ ...davForm, url: event.target.value })
+                }
+                placeholder="https://dav.example.com/remote.php/dav/files/me/"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] text-faint">用户名</span>
+              <input
+                className={fieldClass}
+                value={davForm.username}
+                onChange={(event) =>
+                  setDavForm({ ...davForm, username: event.target.value })
+                }
+                autoComplete="off"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] text-faint">密码</span>
+              <input
+                type="password"
+                className={fieldClass}
+                value={davForm.password}
+                onChange={(event) =>
+                  setDavForm({ ...davForm, password: event.target.value })
+                }
+                placeholder={
+                  dav?.hasPassword ? "已保存，留空保持不变" : "可留空"
+                }
+                autoComplete="new-password"
+              />
+            </label>
+            <div className="col-span-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={davBusy}
+                onClick={() => void saveDav()}
+                className="lm-btn-accent h-7 rounded-[var(--lm-radius-control)] px-2.5 text-[11.5px] font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                保存
+              </button>
+              <button
+                type="button"
+                disabled={davBusy}
+                onClick={() => void testDav()}
+                className="flex h-7 items-center rounded-[var(--lm-radius-control)] border border-line px-2 text-[11.5px] text-muted transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+              >
+                {davBusy ? "处理中…" : "测试连接"}
+              </button>
+              {dav?.configured && (
+                <button
+                  type="button"
+                  disabled={davBusy}
+                  onClick={() => void clearDav()}
+                  className="flex h-7 items-center rounded-[var(--lm-radius-control)] px-1.5 text-[11.5px] text-faint transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+                >
+                  停用
+                </button>
+              )}
+              {davMessage && (
+                <span className="text-[11px] text-faint">{davMessage}</span>
+              )}
+            </div>
+            <p className="col-span-2 text-[10.5px] leading-relaxed text-faint">
+              地址指向已存在的目录，快照写入其下的 backups/（自动创建），文件名 shiguang-日期.db；上传时按云端保留份数自动清理旧快照。
+            </p>
+          </div>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5 text-[11.5px]">
         <span className="text-faint">保留份数</span>
         <label className="flex items-center gap-1.5 text-muted">
           本地
-          <select
-            value={retention.local}
-            onChange={(event) =>
-              void saveRetention({ local: Number(event.target.value) })
-            }
-            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-bg px-1 text-[11px] text-ink outline-none"
-          >
-            {[3, 5, 7, 10, 14, 30, 60].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={String(retention.local)}
+            size="xs"
+            width={44}
+            ariaLabel="本地备份保留份数"
+            options={RETENTION_OPTIONS.map((value) => ({
+              value: String(value),
+              label: String(value),
+            }))}
+            onChange={(value) => void saveRetention({ local: Number(value) })}
+          />
           份
         </label>
         <label
@@ -642,20 +936,18 @@ export function BackupPanel() {
           )}
         >
           云端
-          <select
+          <Select
+            value={String(retention.remote)}
+            size="xs"
+            width={44}
             disabled={remote === null}
-            value={retention.remote}
-            onChange={(event) =>
-              void saveRetention({ remote: Number(event.target.value) })
-            }
-            className="h-6 rounded-[var(--lm-radius-control)] border border-line bg-bg px-1 text-[11px] text-ink outline-none disabled:cursor-not-allowed"
-          >
-            {[3, 5, 7, 10, 14, 30, 60].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
+            ariaLabel="云端备份保留份数"
+            options={RETENTION_OPTIONS.map((value) => ({
+              value: String(value),
+              label: String(value),
+            }))}
+            onChange={(value) => void saveRetention({ remote: Number(value) })}
+          />
           份
         </label>
         <span className="ml-auto text-[10.5px] text-faint">

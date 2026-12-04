@@ -1,5 +1,6 @@
 import { getDoc, listPages, saveDoc } from "@/lib/pages";
 import { asyncGetDoc, asyncListPages } from "@/lib/pages-async";
+import { asyncSaveDoc } from "@/lib/pages-async-save";
 import type { Page } from "@/lib/types";
 import { todayKey } from "@/lib/utils";
 
@@ -229,6 +230,51 @@ export function completeReviewTodo(
   blockId: string,
 ): boolean {
   return setReviewTodoChecked(pageId, blockId, true);
+}
+
+export async function setReviewTodoCheckedAsync(
+  pageId: string,
+  blockId: string,
+  checked: boolean,
+): Promise<boolean> {
+  const doc = await asyncGetDoc(pageId);
+  if (!doc) return false;
+  let blocks: unknown;
+  try {
+    blocks = JSON.parse(doc);
+  } catch {
+    return false;
+  }
+  function mark(items: unknown): boolean {
+    if (!Array.isArray(items)) return false;
+    for (const raw of items) {
+      if (!raw || typeof raw !== "object") continue;
+      const block = raw as {
+        id?: string;
+        type?: string;
+        props?: Record<string, unknown>;
+        children?: unknown;
+      };
+      if (block.id === blockId && block.type === "checkListItem") {
+        block.props = { ...(block.props ?? {}), checked };
+        return true;
+      }
+      if (mark(block.children)) return true;
+    }
+    return false;
+  }
+  if (!mark(blocks)) return false;
+  const result = await asyncSaveDoc(pageId, JSON.stringify(blocks), {
+    force: true,
+  });
+  return result.ok;
+}
+
+export function completeReviewTodoAsync(
+  pageId: string,
+  blockId: string,
+): Promise<boolean> {
+  return setReviewTodoCheckedAsync(pageId, blockId, true);
 }
 export async function buildReviewAsync(
   now = new Date(),

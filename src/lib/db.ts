@@ -160,9 +160,25 @@ CREATE TABLE IF NOT EXISTS comments (
   anchor_text TEXT,
   body        TEXT NOT NULL,
   resolved_at TEXT,
-  created_at  TEXT NOT NULL
+  created_at  TEXT NOT NULL,
+  author_id   TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_comments_page ON comments(page_id, created_at);
+
+CREATE TABLE IF NOT EXISTS comment_notifications (
+  id         TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL DEFAULT 'mention',
+  actor_id   TEXT,
+  read_at    TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comment_notifications_account
+  ON comment_notifications(account_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_comment_notifications_unique
+  ON comment_notifications(comment_id, account_id);
 
 CREATE TABLE IF NOT EXISTS page_links (
   source_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
@@ -176,7 +192,8 @@ CREATE TABLE IF NOT EXISTS databases (
   page_id    TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
   title      TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_databases_page ON databases(page_id);
 
@@ -223,6 +240,13 @@ CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS file_permissions (
+  name           TEXT PRIMARY KEY,
+  account_id     TEXT,
+  allow_download INTEGER NOT NULL DEFAULT 1,
+  page_id        TEXT,
+  updated_at     TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS workspace_members (
   id           TEXT PRIMARY KEY,
   workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -246,6 +270,7 @@ CREATE TABLE IF NOT EXISTS page_permissions (
   account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   role       TEXT NOT NULL DEFAULT 'viewer',
   created_at TEXT NOT NULL,
+  seen_at    TEXT,
   PRIMARY KEY (page_id, account_id)
 );
 
@@ -282,7 +307,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   access_key_last_used_at TEXT,
   username_changed_at TEXT,
   totp_secret TEXT,
-  totp_enabled_at TEXT
+  totp_enabled_at TEXT,
+  totp_last_step INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS account_recovery_codes (
@@ -372,10 +398,10 @@ CREATE INDEX IF NOT EXISTS idx_notifications_due ON notifications(due_at);
 
 CREATE TABLE IF NOT EXISTS inbox_items (
   id         TEXT PRIMARY KEY,
+  account_id TEXT,
   content    TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
-
 CREATE TABLE IF NOT EXISTS page_templates (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
@@ -383,7 +409,33 @@ CREATE TABLE IF NOT EXISTS page_templates (
   icon        TEXT,
   title       TEXT NOT NULL DEFAULT '',
   doc         TEXT NOT NULL,
+  workspace_id TEXT,
+  created_by   TEXT,
+  market_pack_id TEXT,
   created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS market_installs (
+  pack_id      TEXT PRIMARY KEY,
+  status       TEXT NOT NULL DEFAULT 'enabled',
+  version      TEXT NOT NULL DEFAULT '',
+  template_ids TEXT NOT NULL DEFAULT '[]',
+  installed_by TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS market_packs (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  icon        TEXT NOT NULL DEFAULT '',
+  version     TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  tags        TEXT NOT NULL DEFAULT '[]',
+  pages       TEXT NOT NULL DEFAULT '[]',
+  created_by  TEXT,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
 );
 `;
 
@@ -421,6 +473,9 @@ function migrate(db: DatabaseSync): void {
   if (!accountColumns.some((column) => column.name === "totp_enabled_at")) {
     db.exec("ALTER TABLE accounts ADD COLUMN totp_enabled_at TEXT");
   }
+  if (!accountColumns.some((column) => column.name === "totp_last_step")) {
+    db.exec("ALTER TABLE accounts ADD COLUMN totp_last_step INTEGER");
+  }
   const sessionColumns = db
     .prepare("PRAGMA table_info(auth_sessions)")
     .all() as Array<{ name?: string }>;
@@ -439,6 +494,12 @@ function migrate(db: DatabaseSync): void {
     .all() as Array<{ name?: string }>;
   if (!memberColumns.some((column) => column.name === "account_id")) {
     db.exec("ALTER TABLE workspace_members ADD COLUMN account_id TEXT");
+  }
+  const permissionColumns = db
+    .prepare("PRAGMA table_info(page_permissions)")
+    .all() as Array<{ name?: string }>;
+  if (!permissionColumns.some((column) => column.name === "seen_at")) {
+    db.exec("ALTER TABLE page_permissions ADD COLUMN seen_at TEXT");
   }
   const columns = db
     .prepare("PRAGMA table_info(pages)")
@@ -483,6 +544,9 @@ function migrate(db: DatabaseSync): void {
   db.prepare("UPDATE pages SET workspace_id = ? WHERE workspace_id IS NULL").run(
     workspaceId,
   );
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_pages_workspace_position ON pages(workspace_id, position)",
+  );
   const shareColumns = db
     .prepare("PRAGMA table_info(page_shares)")
     .all() as Array<{ name?: string }>;
@@ -500,6 +564,12 @@ function migrate(db: DatabaseSync): void {
   if (!shareColumns.some((column) => column.name === "key_hash")) {
     db.exec("ALTER TABLE page_shares ADD COLUMN key_hash TEXT");
   }
+  const commentColumns = db
+    .prepare("PRAGMA table_info(comments)")
+    .all() as Array<{ name?: string }>;
+  if (!commentColumns.some((column) => column.name === "author_id")) {
+    db.exec("ALTER TABLE comments ADD COLUMN author_id TEXT");
+  }
   const notificationColumns = db
     .prepare("PRAGMA table_info(notifications)")
     .all() as Array<{ name?: string }>;
@@ -514,6 +584,80 @@ function migrate(db: DatabaseSync): void {
       "ALTER TABLE notifications ADD COLUMN repeat TEXT NOT NULL DEFAULT 'none'",
     );
   }
+  const inboxColumns = db
+    .prepare("PRAGMA table_info(inbox_items)")
+    .all() as Array<{ name?: string }>;
+  if (!inboxColumns.some((column) => column.name === "account_id")) {
+    db.exec("ALTER TABLE inbox_items ADD COLUMN account_id TEXT");
+    db.exec(
+      `UPDATE inbox_items SET account_id = (
+        SELECT id FROM accounts WHERE role = 'owner' ORDER BY created_at LIMIT 1
+      ) WHERE account_id IS NULL`,
+    );
+  }
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_inbox_items_account ON inbox_items(account_id, created_at)",
+  );
+  const databaseColumns = db
+    .prepare("PRAGMA table_info(databases)")
+    .all() as Array<{ name?: string }>;
+  if (!databaseColumns.some((column) => column.name === "deleted_at")) {
+    db.exec("ALTER TABLE databases ADD COLUMN deleted_at TEXT");
+  }
+  const marketColumns = db
+    .prepare("PRAGMA table_info(market_installs)")
+    .all() as Array<{ name?: string }>;
+  if (!marketColumns.some((column) => column.name === "version")) {
+    db.exec("ALTER TABLE market_installs ADD COLUMN version TEXT NOT NULL DEFAULT ''");
+  }
+  const templateColumns = db
+    .prepare("PRAGMA table_info(page_templates)")
+    .all() as Array<{ name?: string }>;
+  if (!templateColumns.some((column) => column.name === "workspace_id")) {
+    db.exec("ALTER TABLE page_templates ADD COLUMN workspace_id TEXT");
+  }
+  if (!templateColumns.some((column) => column.name === "created_by")) {
+    db.exec("ALTER TABLE page_templates ADD COLUMN created_by TEXT");
+  }
+  if (!templateColumns.some((column) => column.name === "market_pack_id")) {
+    db.exec("ALTER TABLE page_templates ADD COLUMN market_pack_id TEXT");
+    const installs = db
+      .prepare("SELECT pack_id, template_ids, installed_by FROM market_installs")
+      .all() as Array<{
+      pack_id: string;
+      template_ids: string;
+      installed_by: string | null;
+    }>;
+    const update = db.prepare(
+      "UPDATE page_templates SET market_pack_id = ?, created_by = ? WHERE id = ? AND market_pack_id IS NULL",
+    );
+    for (const install of installs) {
+      let ids: unknown[] = [];
+      try {
+        const parsed = JSON.parse(install.template_ids) as unknown;
+        if (Array.isArray(parsed)) ids = parsed;
+      } catch {
+        ids = [];
+      }
+      for (const id of ids) {
+        update.run(install.pack_id, install.installed_by, String(id));
+      }
+    }
+  }
+  db.exec(
+    "UPDATE pages SET position = substr('00000000' || position, -8) WHERE position NOT GLOB '*[^0-9]*' AND length(position) < 8",
+  );
+  db.exec(`
+    WITH RECURSIVE eff(id, workspace_id) AS (
+      SELECT id, workspace_id FROM pages WHERE workspace_id IS NOT NULL
+      UNION
+      SELECT child.id, eff.workspace_id
+      FROM pages child JOIN eff ON child.parent_id = eff.id
+      WHERE child.workspace_id IS NULL
+    )
+    UPDATE pages SET workspace_id = (SELECT workspace_id FROM eff WHERE eff.id = pages.id)
+    WHERE workspace_id IS NULL AND id IN (SELECT id FROM eff)
+  `);
 }
 
 function open(): DatabaseSync {
@@ -581,6 +725,36 @@ export function saveBackupRetention(
       "INSERT INTO meta (key, value) VALUES ('backup_retention', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
     )
     .run(JSON.stringify(next));
+  pruneBackups(getBackupsDir(), next.local);
+  return next;
+}
+
+export async function readBackupRetentionAsync(): Promise<BackupRetention> {
+  const { getAsyncDbAdapter } = await import("./db/client");
+  try {
+    const row = await getAsyncDbAdapter().get<{ value?: string }>(
+      "SELECT value FROM meta WHERE key = 'backup_retention'",
+    );
+    return row?.value
+      ? normalizeRetention(JSON.parse(row.value))
+      : { ...DEFAULT_RETENTION };
+  } catch {
+    return { ...DEFAULT_RETENTION };
+  }
+}
+
+export async function saveBackupRetentionAsync(
+  patch: Partial<BackupRetention>,
+): Promise<BackupRetention> {
+  const { getAsyncDbAdapter } = await import("./db/client");
+  const next = normalizeRetention({
+    ...(await readBackupRetentionAsync()),
+    ...patch,
+  });
+  await getAsyncDbAdapter().run(
+    "INSERT INTO meta (key, value) VALUES ('backup_retention', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    [JSON.stringify(next)],
+  );
   pruneBackups(getBackupsDir(), next.local);
   return next;
 }
@@ -678,6 +852,13 @@ export function getDb(): DatabaseSync {
 
 export const nowIso = () => new Date().toISOString();
 export const newId = () => crypto.randomUUID();
+
+/** SQLite returns ISO strings, Postgres returns Date objects — both become ISO. */
+export function normalizeTimestamp(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
+}
 
 /** Sortable position that always appends at the end of a sibling list. */
 export function nextPosition(parentId: string | null): string {

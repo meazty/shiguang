@@ -3,18 +3,21 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/page/modal";
 import { FileText } from "@/components/ui/icons";
+import { getActiveWorkspaceId } from "@/lib/active-workspace";
 
 export function SaveTemplateDialog({
   open,
   defaultName,
   icon,
   doc,
+  workspaceId,
   onClose,
 }: {
   open: boolean;
   defaultName: string;
   icon: string | null;
   doc: string;
+  workspaceId?: string | null;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
@@ -44,6 +47,7 @@ export function SaveTemplateDialog({
           icon,
           title: defaultName,
           doc,
+          workspaceId: workspaceId ?? getActiveWorkspaceId(),
         }),
       });
       const data = (await response.json()) as { error?: string };

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { getDoc, getPage } from "@/lib/pages";
+import { asyncGetDoc, asyncGetPage } from "@/lib/pages-async";
 
 export const dynamic = "force-dynamic";
 
@@ -80,8 +80,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "未知的 AI 操作" }, { status: 400 });
   }
   let text = body.text?.trim() ?? "";
-  if (!text && body.pageId && getPage(body.pageId)) {
-    text = docText(getDoc(body.pageId));
+  if (!text && body.pageId && (await asyncGetPage(body.pageId))) {
+    text = docText(await asyncGetDoc(body.pageId));
   }
   if (!text) {
     return NextResponse.json(

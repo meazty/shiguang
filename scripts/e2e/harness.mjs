@@ -101,7 +101,7 @@ function stopServer(child) {
 }
 
 /** Boot an isolated `next start` against a throwaway database. */
-export async function startServer({ dbPath, port }) {
+export async function startServer({ dbPath, port, extraEnv = {} }) {
   const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!existsSync(path.join(ROOT, ".next", "BUILD_ID"))) {
     throw new Error(
@@ -114,6 +114,7 @@ export async function startServer({ dbPath, port }) {
     NEXT_TELEMETRY_DISABLED: "1",
     SHIGUANG_DB: dbPath,
     PORT: String(port),
+    ...extraEnv,
   };
   delete env.DATABASE_URL;
 

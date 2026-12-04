@@ -9,13 +9,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.28.5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -35,13 +35,28 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: E2E smoke (PostgreSQL via PGlite)
+        run: pnpm e2e:pg
+
       - name: Set up Chrome
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: stable
 
       - name: E2E smoke
         run: pnpm e2e
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+
+      - name: E2E coverage
+        run: pnpm e2e:coverage
+
+      - name: E2E UI suites
+        run: |
+          pnpm e2e:settings-ui
+          pnpm e2e:db-views-ui
+          pnpm e2e:graph-ui
+          pnpm e2e:market-ui
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

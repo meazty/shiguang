@@ -26,6 +26,8 @@ import { BlockHandle } from "@/components/editor/block-handle";
 import { CodeBlockTools } from "@/components/editor/code-tools";
 import { HtmlImportDialog } from "@/components/editor/html-dialog";
 import { ImageTools } from "@/components/editor/image-tools";
+import { FileTools } from "@/components/editor/file-tools";
+import { FileDownloadActions } from "@/components/editor/file-download-actions";
 import { TableTools } from "@/components/editor/table-tools";
 import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
@@ -48,6 +50,7 @@ import {
   FileText,
   Fullscreen,
   Image as ImageIcon,
+  Info,
   Lightbulb,
   Lock,
   LinkSimple,
@@ -71,10 +74,16 @@ import {
   saveOfflineDraft,
 } from "@/lib/offline-drafts";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { saveRetryDelay } from "@/lib/save-retry";
+import { shouldPullRemoteSync } from "@/lib/remote-sync";
+import type { PresenceCursor } from "@/lib/presence";
 
 import { CommentsPanel } from "@/components/page/comments-panel";
+import { useInlineCommentMarks } from "@/components/comment-marks";
+import { selectComment } from "@/components/share/comment-anchor";
 import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
+import { PresenceAvatars } from "@/components/page/presence-avatars";
 import { PageTags } from "@/components/page/page-tags";
 import { PageFind } from "@/components/page/page-find";
 import { PageLockDialog } from "@/components/page/page-lock-dialog";
@@ -174,12 +183,13 @@ function plainText(block: { content: unknown }): string {
   return "";
 }
 
-type SaveStatus = "saved" | "saving" | "dirty" | "offline" | "error";
+type SaveStatus = "saved" | "saving" | "dirty" | "offline" | "error" | "conflict";
 
 export type PageViewData = {
   page: Page;
   doc: string | null;
   docLazy?: boolean;
+  docUpdatedAt?: string | null;
   ancestors: Page[];
   backlinks: Backlink[];
   openComments: number;
@@ -483,6 +493,7 @@ export function PageView({ data }: { data: PageViewData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const highlightBlockId = searchParams.get("highlight");
+  const focusCommentId = searchParams.get("comment");
 
   const [title, setTitle] = useState(page.title);
   const [tags, setTags] = useState(page.tags ?? []);
@@ -498,6 +509,11 @@ export function PageView({ data }: { data: PageViewData }) {
   } | null>(null);
   const [pinned, setPinned] = useState(page.pinned);
   const [status, setStatus] = useState<SaveStatus>("saved");
+  const [conflict, setConflict] = useState(false);
+  const [mergeNotice, setMergeNotice] = useState(0);
+  const [remoteSyncNotice, setRemoteSyncNotice] = useState(false);
+  const [localCursor, setLocalCursor] = useState<PresenceCursor | null>(null);
+  const conflictNotice = useRef<string | null>(null);
   const [dark, setDark] = useState(false);
   const [stats, setStats] = useState(() => documentStats(parseDoc(data.doc)));
   const [showStats, setShowStats] = useState(true);
@@ -514,7 +530,10 @@ export function PageView({ data }: { data: PageViewData }) {
   const [htmlDialogOpen, setHtmlDialogOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(Boolean(focusCommentId));
+  useEffect(() => {
+    if (focusCommentId) setCommentsOpen(true);
+  }, [focusCommentId]);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -686,13 +705,27 @@ export function PageView({ data }: { data: PageViewData }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileBlockRef = useRef<string | null>(null);
   const editorWrapRef = useRef<HTMLDivElement>(null);
+  useInlineCommentMarks(
+    editorWrapRef,
+    (id) => {
+      if (commentsOpen) selectComment(id);
+    },
+    { cursorPointer: false },
+  );
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   const mounted = useRef(false);
+  /** Only one save request in flight; later changes queue behind it. */
+  const savingRef = useRef(false);
+  const pendingSave = useRef<{ force: boolean } | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryAttempt = useRef(0);
   /** Only persist after the user actually touches the document. */
   const userEdited = useRef(false);
   const lastSaved = useRef<string>(data.doc ?? "");
+  /** Server-side doc version this editor is based on; sent with each save. */
+  const baseRef = useRef<string | null>(data.docUpdatedAt ?? null);
   async function insertImage(file: File) {
     const block = editor.getTextCursorPosition().block;
     try {
@@ -708,6 +741,8 @@ export function PageView({ data }: { data: PageViewData }) {
       editor.focus();
     } catch (error) {
       console.error("插入图片失败", error);
+      setOfflineAssetNotice((error as Error)?.message || "图片上传失败，请重试");
+      window.setTimeout(() => setOfflineAssetNotice(null), 3200);
     }
   }
 
@@ -860,6 +895,8 @@ export function PageView({ data }: { data: PageViewData }) {
       });
     } catch (error) {
       console.error("上传文件失败", error);
+      setOfflineAssetNotice((error as Error)?.message || "文件上传失败，请重试");
+      window.setTimeout(() => setOfflineAssetNotice(null), 3200);
     } finally {
       fileBlockRef.current = null;
     }
@@ -999,33 +1036,165 @@ export function PageView({ data }: { data: PageViewData }) {
   }, [resizeTitle, title]);
 
   /* ------------------------------ saving ----------------------------- */
-  const saveDoc = useCallback(async () => {
-    const saveValue = prepareDocForSave(editor.document);
-    const json = JSON.stringify(saveValue);
-    if (json === lastSaved.current) {
-      setStatus("saved");
-      clearOfflineDraft(page.id);
-      return;
-    }
-    saveOfflineDraft(page.id, json, page.updatedAt);
-    setStatus("saving");
-    try {
-      const res = await fetch(`/api/pages/${page.id}/doc`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ doc: saveValue }),
-      });
-      if (!res.ok) throw new Error("save failed");
-      lastSaved.current = json;
-      dirtyRef.current = false;
-      clearOfflineDraft(page.id);
-      cachePageForOfflineSearch(page, documentPlainText(saveValue));
-      setStatus("saved");
-      window.dispatchEvent(new Event("shiguang:page-saved"));
-    } catch {
-      setStatus("offline");
-    }
-  }, [editor, page.id, page.updatedAt]);
+  const saveDoc = useCallback(
+    async (options?: { force?: boolean }) => {
+      const force = options?.force === true;
+      if (savingRef.current) {
+        pendingSave.current = {
+          force: force || pendingSave.current?.force === true,
+        };
+        return;
+      }
+      const markSynced = () => {
+        retryAttempt.current = 0;
+        if (retryTimer.current !== null) {
+          clearTimeout(retryTimer.current);
+          retryTimer.current = null;
+        }
+      };
+      if (conflictNotice.current && !force) {
+        setStatus("conflict");
+        return;
+      }
+      const saveValue = prepareDocForSave(editor.document);
+      const json = JSON.stringify(saveValue);
+      if (!force && json === lastSaved.current) {
+        setStatus("saved");
+        markSynced();
+        clearOfflineDraft(page.id);
+        return;
+      }
+      savingRef.current = true;
+      try {
+        saveOfflineDraft(page.id, json, baseRef.current ?? "");
+        setStatus("saving");
+        const baseAtSend = force ? null : baseRef.current;
+        try {
+          const res = await fetch(`/api/pages/${page.id}/doc`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              doc: saveValue,
+              baseUpdatedAt: baseAtSend,
+              force,
+            }),
+          });
+          if (res.status === 409) {
+            const body = (await res.json().catch(() => null)) as {
+              currentUpdatedAt?: string | null;
+            } | null;
+            // Our own earlier save landed while this one was in flight; the
+            // newer doc is a superset, so retry against the fresh base.
+            if (!force && baseRef.current !== baseAtSend && baseRef.current) {
+              return saveDoc();
+            }
+            if (!force && lastSaved.current) {
+              try {
+                const mergedRes = await fetch(`/api/pages/${page.id}/doc`, {
+                  method: "PUT",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({
+                    doc: saveValue,
+                    baseDoc: JSON.parse(lastSaved.current),
+                    baseUpdatedAt: baseAtSend,
+                    merge: true,
+                  }),
+                });
+                if (mergedRes.ok) {
+                  const mergedBody = (await mergedRes.json()) as {
+                    savedAt?: string;
+                    conflicts?: number;
+                    doc?: unknown;
+                  };
+                  const blocks = parseDoc(JSON.stringify(mergedBody.doc ?? []));
+                  if (blocks) {
+                    editor.replaceBlocks(
+                      editor.document as unknown as DefaultBlock[],
+                      blocks as unknown as DefaultBlock[],
+                    );
+                  }
+                  if (mergedBody.savedAt) baseRef.current = mergedBody.savedAt;
+                  conflictNotice.current = null;
+                  setConflict(false);
+                  dirtyRef.current = false;
+                  clearOfflineDraft(page.id);
+                  lastSaved.current = JSON.stringify(
+                    prepareDocForSave(editor.document),
+                  );
+                  markSynced();
+                  setStatus("saved");
+                  if (mergedBody.conflicts) setMergeNotice(mergedBody.conflicts);
+                  window.dispatchEvent(new Event("shiguang:page-saved"));
+                  return;
+                }
+              } catch {
+                /* fall through to the manual conflict banner */
+              }
+            }
+            conflictNotice.current = body?.currentUpdatedAt ?? "";
+            markSynced();
+            setConflict(true);
+            setStatus("conflict");
+            return;
+          }
+          if (!res.ok) throw new Error("save failed");
+          const body = (await res.json().catch(() => null)) as {
+            savedAt?: string;
+          } | null;
+          if (body?.savedAt) baseRef.current = body.savedAt;
+          conflictNotice.current = null;
+          setConflict(false);
+          lastSaved.current = json;
+          dirtyRef.current = false;
+          clearOfflineDraft(page.id);
+          cachePageForOfflineSearch(page, documentPlainText(saveValue));
+          markSynced();
+          setStatus("saved");
+          window.dispatchEvent(new Event("shiguang:page-saved"));
+        } catch {
+          setStatus("offline");
+          if (retryTimer.current === null && mounted.current) {
+            const delay = saveRetryDelay(retryAttempt.current);
+            retryAttempt.current += 1;
+            retryTimer.current = setTimeout(() => {
+              retryTimer.current = null;
+              if (mounted.current) void saveDoc();
+            }, delay);
+          }
+        }
+      } finally {
+        savingRef.current = false;
+        const queued = pendingSave.current;
+        pendingSave.current = null;
+        if (queued && mounted.current) {
+          void saveDoc(queued.force ? { force: true } : undefined);
+        }
+      }
+    },
+    [editor, page.id],
+  );
+
+  const loadServerVersion = useCallback(async () => {
+    const res = await fetch(`/api/pages/${page.id}/doc`);
+    if (!res.ok) return;
+    const body = (await res.json().catch(() => null)) as {
+      doc?: string | null;
+      updatedAt?: string | null;
+    } | null;
+    const blocks = parseDoc(body?.doc ?? null) ?? [];
+    editor.replaceBlocks(
+      editor.document as unknown as DefaultBlock[],
+      blocks as unknown as DefaultBlock[],
+    );
+    baseRef.current = body?.updatedAt ?? null;
+    lastSaved.current = JSON.stringify(prepareDocForSave(editor.document));
+    conflictNotice.current = null;
+    setConflict(false);
+    setMergeNotice(0);
+    dirtyRef.current = false;
+    clearOfflineDraft(page.id);
+    setStatus("saved");
+  }, [editor, page.id]);
 
   useEffect(() => {
     const onSaveKey = (event: KeyboardEvent) => {
@@ -1155,8 +1324,12 @@ export function PageView({ data }: { data: PageViewData }) {
     saveOfflineDraft(
       page.id,
       JSON.stringify(prepareDocForSave(editor.document)),
-      page.updatedAt,
+      baseRef.current ?? "",
     );
+    if (conflictNotice.current) {
+      setStatus("conflict");
+      return;
+    }
     setStatus("dirty");
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => void saveDoc(), 800);
@@ -1186,6 +1359,11 @@ export function PageView({ data }: { data: PageViewData }) {
 
   useEffect(() => {
     const onOnline = () => {
+      retryAttempt.current = 0;
+      if (retryTimer.current !== null) {
+        clearTimeout(retryTimer.current);
+        retryTimer.current = null;
+      }
       void flushOfflineDrafts();
       if (dirtyRef.current) void saveDoc();
     };
@@ -1194,23 +1372,148 @@ export function PageView({ data }: { data: PageViewData }) {
   }, [saveDoc]);
 
   useEffect(() => {
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      if (
+        dirtyRef.current ||
+        savingRef.current ||
+        Boolean(conflictNotice.current)
+      ) {
+        return;
+      }
+      try {
+        const metaRes = await fetch(`/api/pages/${page.id}/doc?meta=1`);
+        if (!metaRes.ok) return;
+        const meta = (await metaRes.json().catch(() => null)) as {
+          updatedAt?: string | null;
+        } | null;
+        if (
+          !shouldPullRemoteSync({
+            remoteAt: meta?.updatedAt ?? null,
+            baseAt: baseRef.current,
+            dirty: dirtyRef.current,
+            saving: savingRef.current,
+            conflicted: Boolean(conflictNotice.current),
+          })
+        ) {
+          return;
+        }
+        const docRes = await fetch(`/api/pages/${page.id}/doc`);
+        if (!docRes.ok) return;
+        const payload = (await docRes.json().catch(() => null)) as {
+          doc?: string | null;
+          updatedAt?: string | null;
+        } | null;
+        const blocks = parseDoc(payload?.doc ?? null);
+        if (!blocks || cancelled) return;
+        // The user may have started typing while these fetches were in flight.
+        if (dirtyRef.current || savingRef.current || conflictNotice.current) {
+          return;
+        }
+        editor.replaceBlocks(
+          editor.document as unknown as DefaultBlock[],
+          blocks as unknown as DefaultBlock[],
+        );
+        baseRef.current = payload?.updatedAt ?? meta?.updatedAt ?? null;
+        lastSaved.current = JSON.stringify(prepareDocForSave(editor.document));
+        dirtyRef.current = false;
+        clearOfflineDraft(page.id);
+        setStatus("saved");
+        setRemoteSyncNotice(true);
+        window.setTimeout(() => setRemoteSyncNotice(false), 2500);
+      } catch {
+        /* transient failure: retry on the next tick */
+      }
+    }, 5_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [editor, page.id]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const read = () => {
+      const selection = window.getSelection();
+      const wrap = editorWrapRef.current;
+      if (
+        !wrap ||
+        !selection ||
+        selection.rangeCount === 0 ||
+        !selection.anchorNode ||
+        !wrap.contains(selection.anchorNode)
+      ) {
+        setLocalCursor(null);
+        return;
+      }
+      const anchorEl =
+        selection.anchorNode.nodeType === Node.ELEMENT_NODE
+          ? (selection.anchorNode as Element)
+          : selection.anchorNode.parentElement;
+      const blockEl = anchorEl?.closest("[data-id]");
+      const blockId = blockEl?.getAttribute("data-id");
+      if (!blockEl || !blockId || !wrap.contains(blockEl)) {
+        setLocalCursor(null);
+        return;
+      }
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(blockEl);
+        range.setEnd(selection.anchorNode, selection.anchorOffset);
+        const offset = range.toString().length;
+        let end: number | undefined;
+        if (
+          !selection.isCollapsed &&
+          selection.focusNode &&
+          blockEl.contains(selection.focusNode)
+        ) {
+          const focusRange = document.createRange();
+          focusRange.selectNodeContents(blockEl);
+          focusRange.setEnd(selection.focusNode, selection.focusOffset);
+          const focusOffset = focusRange.toString().length;
+          if (focusOffset > offset) end = focusOffset;
+        }
+        setLocalCursor(
+          end === undefined ? { blockId, offset } : { blockId, offset, end },
+        );
+      } catch {
+        setLocalCursor(null);
+      }
+    };
+    const onSelectionChange = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(read, 300);
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (retryTimer.current) {
+        clearTimeout(retryTimer.current);
+        retryTimer.current = null;
+      }
       if (dirtyRef.current) {
         const saveValue = prepareDocForSave(editor.document);
         const json = JSON.stringify(saveValue);
-        saveOfflineDraft(page.id, json, page.updatedAt);
+        saveOfflineDraft(page.id, json, baseRef.current ?? "");
         void fetch(`/api/pages/${page.id}/doc`, {
           method: "PUT",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ doc: saveValue }),
+          body: JSON.stringify({ doc: saveValue, baseUpdatedAt: baseRef.current }),
           keepalive: true,
         });
       }
     };
-  }, [editor, page.id, page.updatedAt]);
+  }, [editor, page.id]);
 
   /* ------------------------------ page -------------------------------- */
   const patchPage = useCallback(
@@ -1376,7 +1679,7 @@ ${content}
       editor.document as unknown as DefaultBlock[],
       blocks as unknown as DefaultBlock[],
     );
-    void saveDoc();
+    void saveDoc({ force: true });
   }
 
   const statusLabel =
@@ -1386,9 +1689,11 @@ ${content}
         ? "未保存"
         : status === "offline"
           ? "待同步"
-          : status === "error"
-            ? "保存失败"
-            : "已保存";
+          : status === "conflict"
+            ? "有冲突"
+            : status === "error"
+              ? "保存失败"
+              : "已保存";
 
   async function onDuplicate() {
     const response = await fetch(`/api/pages/${page.id}/duplicate`, {
@@ -1699,6 +2004,11 @@ ${content}
           {offlineAssetNotice}
         </div>
       )}
+      {remoteSyncNotice && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-3 py-2 text-[11.5px] text-muted shadow-[0_6px_24px_rgba(15,15,15,0.12)]">
+          已同步远端最新内容
+        </div>
+      )}
       <header className="page-topbar sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-canvas/80 pl-2 pr-2 backdrop-blur-md md:pl-11 md:pr-3">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 text-[12.5px] text-faint">
           <Link
@@ -1742,10 +2052,15 @@ ${content}
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          <PresenceAvatars
+            pageId={page.id}
+            editing={status === "dirty" || status === "saving"}
+            cursor={localCursor}
+          />
           <span
             className={cn(
               "mr-1.5 hidden text-[11.5px] tabular-nums sm:inline",
-              status === "error"
+              status === "error" || status === "conflict"
                 ? "text-danger"
                 : status === "offline"
                   ? "text-accent"
@@ -1807,6 +2122,50 @@ ${content}
           </IconButton>
         </div>
       </header>
+
+      {mergeNotice > 0 && (
+        <div className="mx-auto w-full max-w-[780px] px-9 pt-3 md:px-12">
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-3 py-2 text-[12.5px] text-muted">
+            <Info size={15} className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              远端修改已自动合并；{mergeNotice}
+              处同一段落冲突保留了你的版本，原服务端内容已存入版本历史。
+            </span>
+            <button
+              type="button"
+              onClick={() => setMergeNotice(0)}
+              className="lm-btn-secondary"
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
+
+      {conflict && (
+        <div className="mx-auto w-full max-w-[780px] px-9 pt-3 md:px-12">
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--lm-radius-control)] border border-line bg-surface px-3 py-2 text-[12.5px] text-muted">
+            <Info size={15} className="shrink-0 text-danger" />
+            <span className="min-w-0 flex-1">
+              这篇页面已在其他位置被修改。自动保存已暂停。
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadServerVersion()}
+              className="lm-btn-secondary"
+            >
+              载入最新版本
+            </button>
+            <button
+              type="button"
+              onClick={() => void saveDoc({ force: true })}
+              className="lm-btn-accent h-8 rounded-[var(--lm-radius-control)] px-3 text-[12.5px] font-medium"
+            >
+              保留我的版本
+            </button>
+          </div>
+        </div>
+      )}
 
       {moreOpen &&
         typeof document !== "undefined" &&
@@ -2060,7 +2419,6 @@ ${content}
             tableHandles={false}
             emojiPicker={false}
             comments={false}
-            attributionTooltip={false}
           >
             <FormattingToolbarController
               formattingToolbar={LumenFormattingToolbar}
@@ -2324,6 +2682,12 @@ ${content}
               void saveDoc();
             }}
           />
+          <FileTools
+            editor={editor}
+            containerRef={editorWrapRef}
+            pageId={page.id}
+          />
+          <FileDownloadActions editor={editor} containerRef={editorWrapRef} />
           <TableTools
             editor={editor}
             containerRef={editorWrapRef}
@@ -2547,6 +2911,7 @@ ${content}
         defaultName={title}
         icon={icon}
         doc={JSON.stringify(editor.document)}
+        workspaceId={page.workspaceId ?? null}
         onClose={() => setTemplateOpen(false)}
       />
       <CommentsPanel
@@ -2554,6 +2919,7 @@ ${content}
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
         anchor={anchor}
+        focusCommentId={focusCommentId}
       />
       <AskPage
         open={askOpen}

@@ -80,6 +80,31 @@ const COLORS = [
   { name: "red", label: "红色", text: "#d44c47", bg: "#fdebec" },
 ];
 
+/** 选中的节点不是可编辑文本（图片、表格等），文本样式对其无意义。 */
+const NON_TEXT_NODE_TYPES = new Set([
+  "image",
+  "video",
+  "audio",
+  "file",
+  "table",
+  "database",
+  "whiteboard",
+  "htmlEmbed",
+  "columns",
+  "column",
+]);
+
+/** 光标所在块本身没有可编辑文本（表格单元格里的光标仍属于文本）。 */
+const NON_TEXT_BLOCK_TYPES = new Set([
+  "image",
+  "video",
+  "audio",
+  "file",
+  "database",
+  "whiteboard",
+  "htmlEmbed",
+]);
+
 export function LumenFormattingToolbar() {
   const editor = useBlockNoteEditor();
   const [menu, setMenu] = useState<MenuKind>(null);
@@ -91,18 +116,40 @@ export function LumenFormattingToolbar() {
     editor,
     selector: ({ editor: current }) => {
       const styles = current.getActiveStyles();
-      const block = current.getTextCursorPosition().block;
+      let type = "";
+      let level = 0;
+      let hide = false;
+      try {
+        const block = current.getTextCursorPosition().block;
+        type = block.type;
+        level =
+          block.type === "heading"
+            ? Number((block.props as { level?: number }).level ?? 1)
+            : 0;
+      } catch {
+        hide = true;
+      }
+      const selectedNode = (
+        current.prosemirrorState.selection as unknown as {
+          node?: { type?: { name?: string } };
+        }
+      ).node;
+      const selectedName = selectedNode?.type?.name ?? "";
+      if (
+        NON_TEXT_NODE_TYPES.has(selectedName) ||
+        NON_TEXT_BLOCK_TYPES.has(type)
+      ) {
+        hide = true;
+      }
       return {
         bold: Boolean(styles.bold),
         italic: Boolean(styles.italic),
         underline: Boolean(styles.underline),
         strike: Boolean(styles.strike),
         code: Boolean(styles.code),
-        type: block.type,
-        level:
-          block.type === "heading"
-            ? Number((block.props as { level?: number }).level ?? 1)
-            : 0,
+        type,
+        level,
+        hide,
       };
     },
   });
@@ -185,6 +232,8 @@ export function LumenFormattingToolbar() {
       ? `标题 ${state.level}`
       : BLOCK_OPTIONS.find((option) => option.type === state.type)?.label ??
         "文本";
+
+  if (state.hide) return null;
 
   return (
     <div

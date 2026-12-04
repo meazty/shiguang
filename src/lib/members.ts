@@ -19,6 +19,13 @@ const ROLES = new Set<MemberRole>([
   "manager",
 ]);
 
+export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = {
+  viewer: "查看",
+  commenter: "评论",
+  editor: "编辑",
+  manager: "管理",
+};
+
 function asMember(row: Record<string, unknown>): WorkspaceMember {
   return {
     id: String(row.id),

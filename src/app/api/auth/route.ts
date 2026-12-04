@@ -1,31 +1,20 @@
 import { NextResponse } from "next/server";
 import {
   AUTH_COOKIE,
-  disableAuth,
-  disableAuthAsync,
-  clearAuthFailures,
-  clearAuthFailuresAsync,
   clearAccountFailuresAsync,
-  issueSession,
+  clearAuthFailuresAsync,
+  disableAuthAsync,
   issueSessionAsync,
-  rateLimitStatus,
   rateLimitStatusAsync,
   rateLimitUsernameAsync,
-  readAuth,
   readAuthAsync,
-  recordAuthFailure,
-  recordAuthFailureAsync,
   recordAccountFailureAsync,
-  revokeAllSessions,
+  recordAuthFailureAsync,
   revokeAllSessionsAsync,
-  revokeSession,
   revokeSessionAsync,
   sessionIdFromToken,
-  setAccessKey,
   setAccessKeyAsync,
-  verifyKey,
   verifyKeyAsync,
-  verifySession,
   verifySessionAsync,
 } from "@/lib/auth";
 import { denyAdminAsync } from "@/lib/permissions";
@@ -33,24 +22,21 @@ import { purgeDueAccountsAsync } from "@/lib/account-deletion";
 import { accountForKeyAsync } from "@/lib/account-keys";
 import { recordAuthEventAsync } from "@/lib/auth-events";
 import { getAsyncDbAdapter } from "@/lib/db/client";
-import { verifyTotp } from "@/lib/totp";
+import { verifyTotpStep } from "@/lib/totp";
 import { consumeRecoveryCodeAsync } from "@/lib/recovery-codes";
-import { accountForRequestAsync, ensureOwnerAccount, ensureOwnerAccountAsync, getAccount, getAccountAsync, verifyAccount, verifyAccountAsync } from "@/lib/accounts";
+import {
+  accountForRequestAsync,
+  ensureOwnerAccountAsync,
+  getAccountAsync,
+  verifyAccountAsync,
+} from "@/lib/accounts";
+import {
+  clientIp,
+  isSecureRequest,
+  proxyTrusted,
+} from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
-
-function secure(request: Request) {
-  return new URL(request.url).protocol === "https:";
-}
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  return (
-    forwarded?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "local"
-  );
-}
 
 function cookieToken(request: Request): string | undefined {
   return request.headers
@@ -71,7 +57,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const limit = await rateLimitStatusAsync(ip);
+  // Without a trusted proxy every client shares one bucket, so an IP limit
+  // would only let anyone lock out login; per-username limits still apply.
+  const limit = proxyTrusted()
+    ? await rateLimitStatusAsync(ip)
+    : { limited: false, retryAfter: 0 };
   if (limit.limited) {
     return NextResponse.json(
       {
@@ -122,22 +112,32 @@ export async function POST(request: Request) {
     const totp = await getAsyncDbAdapter().get<{
       totp_secret?: string | null;
       totp_enabled_at?: string | null;
+      totp_last_step?: number | null;
     }>(
-      "SELECT totp_secret, totp_enabled_at FROM accounts WHERE id = ?",
+      "SELECT totp_secret, totp_enabled_at, totp_last_step FROM accounts WHERE id = ?",
       [account.id],
     );
     if (totp?.totp_secret && totp?.totp_enabled_at) {
       if (!body.code) {
         return NextResponse.json({ totpRequired: true }, { status: 401 });
       }
-      if (
-        !verifyTotp(totp.totp_secret, body.code) &&
-        !(await consumeRecoveryCodeAsync(account.id, body.code))
-      ) {
+      const step = verifyTotpStep(totp.totp_secret, body.code);
+      let accepted = false;
+      if (step !== null) {
+        // Strictly increasing steps stop a captured code from being replayed.
+        const result = await getAsyncDbAdapter().run(
+          "UPDATE accounts SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)",
+          [step, account.id, step],
+        );
+        accepted = result.changes > 0;
+      } else {
+        accepted = await consumeRecoveryCodeAsync(account.id, body.code);
+      }
+      if (!accepted) {
         await recordAuthFailureAsync(ip);
         await recordAccountFailureAsync(body.username);
         return NextResponse.json(
-          { error: "两步验证码或恢复码不正确" },
+          { error: "两步验证码或恢复码不正确或已使用" },
           { status: 401 },
         );
       }
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
     {
       httpOnly: true,
       sameSite: "lax",
-      secure: secure(request),
+      secure: isSecureRequest(request),
       path: "/",
       maxAge: 30 * 24 * 60 * 60,
     },

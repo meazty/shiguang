@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type S3Form = {
   endpoint: string;
@@ -280,17 +281,24 @@ export function StorageSettings() {
         title="图库"
         desc="封面与编辑器图片选择器里的图片来源"
         action={
-          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
-            <input
-              type="checkbox"
-              className="h-3.5 w-3.5 accent-[var(--lm-accent)]"
+          <div className="flex items-center gap-2 text-[12px] text-muted">
+            <Checkbox
               checked={gallery.useStorageServer}
-              onChange={(event) =>
-                galleryField("useStorageServer", event.target.checked)
+              onChange={() =>
+                galleryField("useStorageServer", !gallery.useStorageServer)
               }
+              label="复用文件存储"
             />
-            复用文件存储
-          </label>
+            <button
+              type="button"
+              onClick={() =>
+                galleryField("useStorageServer", !gallery.useStorageServer)
+              }
+              className="cursor-pointer text-left"
+            >
+              复用文件存储
+            </button>
+          </div>
         }
       >
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-line pt-4">

@@ -694,161 +694,164 @@ export function TableTools({
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <button
-          type="button"
-          className="lm-table-tool"
-          disabled={!selection.mergeable}
-          onClick={merge}
-          title="合并选中的单元格"
-        >
-          合并
-        </button>
-        <button
-          type="button"
-          className="lm-table-tool"
-          disabled={!selection.splittable}
-          onClick={split}
-          title="拆分合并单元格"
-        >
-          拆分
-        </button>
-        <span className="lm-table-sep" />
-        <div className="relative">
+        <div className="lm-table-tools-row">
           <button
             type="button"
-            className={cn("lm-table-tool", colorMenu && "is-active")}
-            onClick={() =>
-              setColorMenu((value) => (value ? null : "text"))
-            }
-            title="文字与背景颜色"
+            className="lm-table-tool"
+            disabled={!selection.mergeable}
+            onClick={merge}
+            title="合并选中的单元格"
           >
-            颜色
+            合并
           </button>
-          {colorMenu && (
-            <div
-              className="lm-table-palette"
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <p className="lm-table-palette-title">文本颜色</p>
-              <div className="lm-table-swatches">
-                {TABLE_COLORS.map((color) => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    title={color.label}
-                    onClick={() => applyColor("text", color.name)}
-                    className="lm-table-swatch"
-                    style={{ color: color.text }}
-                  >
-                    A
-                  </button>
-                ))}
-              </div>
-              <p className="lm-table-palette-title">背景颜色</p>
-              <div className="lm-table-swatches">
-                {TABLE_COLORS.map((color) => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    title={color.label}
-                    onClick={() => applyColor("background", color.name)}
-                    className="lm-table-swatch lm-table-swatch-bg"
-                    style={{ background: color.bg }}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            className="lm-table-tool"
+            disabled={!selection.splittable}
+            onClick={split}
+            title="拆分合并单元格"
+          >
+            拆分
+          </button>
+          <span className="lm-table-sep" />
+          <button
+            type="button"
+            className="lm-table-tool"
+            onClick={insertRow}
+            title="在下方插入一行"
+          >
+            插入行
+          </button>
+          <button
+            type="button"
+            className="lm-table-tool"
+            onClick={insertColumn}
+            title="在右侧插入一列"
+          >
+            插入列
+          </button>
+          <span className="lm-table-sep" />
+          <button
+            type="button"
+            className="lm-table-tool lm-table-danger"
+            onClick={deleteRows}
+            disabled={selection.hasSpans}
+            title={
+              selection.hasSpans
+                ? "含合并单元格时请先拆分"
+                : "删除选中的行"
+            }
+          >
+            删除行
+          </button>
+          <button
+            type="button"
+            className="lm-table-tool lm-table-danger"
+            onClick={deleteColumns}
+            disabled={selection.hasSpans}
+            title={
+              selection.hasSpans
+                ? "含合并单元格时请先拆分"
+                : "删除选中的列"
+            }
+          >
+            删除列
+          </button>
         </div>
-        <button
-          type="button"
-          className="lm-table-tool"
-          onClick={clearContent}
-          title="清除选中单元格内容"
-        >
-          清除内容
-        </button>
-        <span className="lm-table-sep" />
-        <button
-          type="button"
-          className={cn(
-            "lm-table-tool lm-table-icon",
-            selection.alignment === "left" && "is-active",
-          )}
-          onClick={() => align("left")}
-          title="左对齐"
-          aria-label="左对齐"
-        >
-          <AlignLeft size={15} />
-        </button>
-        <button
-          type="button"
-          className={cn(
-            "lm-table-tool lm-table-icon",
-            selection.alignment === "center" && "is-active",
-          )}
-          onClick={() => align("center")}
-          title="居中对齐"
-          aria-label="居中对齐"
-        >
-          <AlignCenter size={15} />
-        </button>
-        <button
-          type="button"
-          className={cn(
-            "lm-table-tool lm-table-icon",
-            selection.alignment === "right" && "is-active",
-          )}
-          onClick={() => align("right")}
-          title="右对齐"
-          aria-label="右对齐"
-        >
-          <AlignRight size={15} />
-        </button>
-        <span className="lm-table-sep" />
-        <button
-          type="button"
-          className="lm-table-tool"
-          onClick={insertRow}
-          title="在下方插入一行"
-        >
-          插入行
-        </button>
-        <button
-          type="button"
-          className="lm-table-tool"
-          onClick={insertColumn}
-          title="在右侧插入一列"
-        >
-          插入列
-        </button>
-        <span className="lm-table-sep" />
-        <button
-          type="button"
-          className="lm-table-tool lm-table-danger"
-          onClick={deleteRows}
-          disabled={selection.hasSpans}
-          title={
-            selection.hasSpans
-              ? "含合并单元格时请先拆分"
-              : "删除选中的行"
-          }
-        >
-          删除行
-        </button>
-        <button
-          type="button"
-          className="lm-table-tool lm-table-danger"
-          onClick={deleteColumns}
-          disabled={selection.hasSpans}
-          title={
-            selection.hasSpans
-              ? "含合并单元格时请先拆分"
-              : "删除选中的列"
-          }
-        >
-          删除列
-        </button>
+        <div className="lm-table-tools-row">
+          <div className="relative">
+            <button
+              type="button"
+              className={cn("lm-table-tool", colorMenu && "is-active")}
+              onClick={() =>
+                setColorMenu((value) => (value ? null : "text"))
+              }
+              title="文字与背景颜色"
+            >
+              颜色
+            </button>
+            {colorMenu && (
+              <div
+                className="lm-table-palette"
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                <p className="lm-table-palette-title">文本颜色</p>
+                <div className="lm-table-swatches">
+                  {TABLE_COLORS.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      title={color.label}
+                      onClick={() => applyColor("text", color.name)}
+                      className="lm-table-swatch"
+                      style={{ color: color.text }}
+                    >
+                      A
+                    </button>
+                  ))}
+                </div>
+                <p className="lm-table-palette-title">背景颜色</p>
+                <div className="lm-table-swatches">
+                  {TABLE_COLORS.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      title={color.label}
+                      onClick={() => applyColor("background", color.name)}
+                      className="lm-table-swatch lm-table-swatch-bg"
+                      style={{ background: color.bg }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="lm-table-tool"
+            onClick={clearContent}
+            title="清除选中单元格内容"
+          >
+            清除内容
+          </button>
+          <span className="lm-table-sep" />
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "left" && "is-active",
+            )}
+            onClick={() => align("left")}
+            title="左对齐"
+            aria-label="左对齐"
+          >
+            <AlignLeft size={15} />
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "center" && "is-active",
+            )}
+            onClick={() => align("center")}
+            title="居中对齐"
+            aria-label="居中对齐"
+          >
+            <AlignCenter size={15} />
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "right" && "is-active",
+            )}
+            onClick={() => align("right")}
+            title="右对齐"
+            aria-label="右对齐"
+          >
+            <AlignRight size={15} />
+          </button>
+        </div>
       </div>
     </>
   );

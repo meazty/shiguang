@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Toggle } from "@/components/ui/controls";
+import { Select, Toggle } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 
@@ -166,22 +166,19 @@ export function AISettings() {
             <span className="text-[11.5px] text-faint">模型</span>
             <div className="flex items-center gap-2">
               {models.length > 0 ? (
-                <select
+                <Select
                   value={config.model}
-                  onChange={(event) =>
-                    setConfig((prev) => ({ ...prev, model: event.target.value }))
-                  }
-                  className="lm-field h-8 min-w-0 flex-1 px-2 text-[12.5px] outline-none"
-                >
-                  {(models.includes(config.model)
+                  fullWidth
+                  className="min-w-0 flex-1"
+                  ariaLabel="AI 模型"
+                  options={(models.includes(config.model)
                     ? models
                     : [config.model, ...models]
-                  ).map((model) => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
+                  ).map((model) => ({ value: model, label: model }))}
+                  onChange={(value) =>
+                    setConfig((prev) => ({ ...prev, model: value }))
+                  }
+                />
               ) : (
                 <input
                   value={config.model}

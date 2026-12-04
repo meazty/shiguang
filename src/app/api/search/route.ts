@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { getDoc } from "@/lib/pages";
 import { asyncSearchPages } from "@/lib/search-async";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { accessibleWorkspaceIdsAsync } from "@/lib/isolation";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
@@ -46,11 +46,20 @@ export async function GET(request: Request) {
     }
   }
   if (has === "image") {
-    pages = pages.filter((page) => {
-      if (page.cover) return true;
-      const doc = getDoc(page.id);
-      return Boolean(doc?.includes('"type":"image"'));
-    });
+    const ids = pages.filter((page) => !page.cover).map((page) => page.id);
+    const withImage = new Set<string>();
+    if (ids.length > 0) {
+      const rows = await getAsyncDbAdapter().all<{ page_id: string; doc: string }>(
+        `SELECT page_id, doc FROM page_docs WHERE page_id IN (${ids
+          .map(() => "?")
+          .join(", ")})`,
+        ids,
+      );
+      for (const row of rows) {
+        if (row.doc.includes('"type":"image"')) withImage.add(row.page_id);
+      }
+    }
+    pages = pages.filter((page) => page.cover || withImage.has(page.id));
   }
 
   return NextResponse.json({ pages: pages.slice(0, 40) });

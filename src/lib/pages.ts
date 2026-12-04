@@ -1,6 +1,13 @@
 import crypto from "node:crypto";
 import { getDb, newId, nextPosition, nowIso } from "./db";
 import { logAudit } from "./audit";
+import {
+  buildSnippet,
+  collectPageLinkIds,
+  collectText,
+  docText,
+  findMatchBlockId,
+} from "./search-text";
 import type { Backlink, Comment, Page, PageVersion } from "./types";
 
 type DbRow = Record<string, unknown>;
@@ -92,18 +99,26 @@ export function createPage(input: {
   const db = getDb();
   const id = newId();
   const now = nowIso();
+  const parentId = input.parentId ?? null;
+  let workspaceId = input.workspaceId ?? null;
+  if (!workspaceId && parentId) {
+    const parent = db
+      .prepare("SELECT workspace_id FROM pages WHERE id = ?")
+      .get(parentId) as { workspace_id?: string | null } | undefined;
+    workspaceId = parent?.workspace_id ?? null;
+  }
   db.prepare(
     `INSERT INTO pages (id, parent_id, title, icon, cover, position, pinned, created_at, updated_at, workspace_id)
      VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?, ?)`,
   ).run(
     id,
-    input.parentId ?? null,
+    parentId,
     input.title ?? "",
     input.icon ?? null,
-    nextPosition(input.parentId ?? null),
+    nextPosition(parentId),
     now,
     now,
-    input.workspaceId ?? null,
+    workspaceId,
   );
   return getPage(id)!;
 }
@@ -201,7 +216,9 @@ export function movePage(
       id,
     );
     const update = db.prepare("UPDATE pages SET position = ? WHERE id = ?");
-    ordered.forEach((pageId, position) => update.run(String(position + 1), pageId));
+    ordered.forEach((pageId, position) =>
+      update.run(String(position + 1).padStart(8, "0"), pageId),
+    );
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -347,7 +364,12 @@ export function getDoc(pageId: string): string | null {
 }
 
 export function saveDoc(pageId: string, docJson: string): void {
-  logAudit({ action: "page.save", target: pageId });
+  logAudit({
+    action: "page.save",
+    target: pageId,
+    detail: getPage(pageId)?.title.trim() || "未命名页面",
+    dedupeMs: 5 * 60_000,
+  });
   const db = getDb();
   const now = nowIso();
   db.prepare(
@@ -480,6 +502,8 @@ export function listComments(pageId: string): Comment[] {
     body: String(row.body),
     resolvedAt: row.resolved_at ? String(row.resolved_at) : null,
     createdAt: String(row.created_at),
+    authorName: null,
+    authorUsername: null,
   }));
 }
 
@@ -512,6 +536,8 @@ export function addComment(input: {
     body: input.body,
     resolvedAt: null,
     createdAt,
+    authorName: null,
+    authorUsername: null,
   };
 }
 
@@ -666,34 +692,6 @@ type BlockNode = {
   children?: BlockNode[];
 };
 
-function collectText(node: unknown, out: string[]) {
-  if (!node) return;
-  if (Array.isArray(node)) {
-    node.forEach((child) => collectText(child, out));
-    return;
-  }
-  if (typeof node !== "object") return;
-  const n = node as InlineNode & { children?: BlockNode[] };
-  if (typeof n.text === "string") out.push(n.text);
-  if (Array.isArray(n.content)) n.content.forEach((c) => collectText(c, out));
-  if (Array.isArray(n.children)) n.children.forEach((c) => collectText(c, out));
-}
-
-function collectPageLinkIds(node: unknown, out: Set<string>) {
-  if (!node) return;
-  if (Array.isArray(node)) {
-    node.forEach((child) => collectPageLinkIds(child, out));
-    return;
-  }
-  if (typeof node !== "object") return;
-  const n = node as InlineNode & { children?: BlockNode[] };
-  if (n.type === "pageLink" && typeof n.props?.pageId === "string") {
-    out.add(n.props.pageId);
-  }
-  if (Array.isArray(n.content)) n.content.forEach((c) => collectPageLinkIds(c, out));
-  if (Array.isArray(n.children)) n.children.forEach((c) => collectPageLinkIds(c, out));
-}
-
 export function rebuildLinks(pageId: string, docJson: string): void {
   const db = getDb();
   db.prepare("DELETE FROM page_links WHERE source_id = ?").run(pageId);
@@ -792,59 +790,6 @@ export type SearchHit = Page & {
   snippet: string | null;
   blockId?: string | null;
 };
-
-function findMatchBlockId(blocks: unknown, query: string): string | null {
-  if (!Array.isArray(blocks)) return null;
-  for (const raw of blocks) {
-    if (!raw || typeof raw !== "object") continue;
-    const block = raw as { id?: string; content?: unknown; children?: unknown };
-    const text = docText(block.content);
-    if (block.id && text.toLowerCase().includes(query.toLowerCase())) {
-      return block.id;
-    }
-    const child = findMatchBlockId(block.children, query);
-    if (child) return child;
-  }
-  return null;
-}
-
-/** Plain text of a document, used to build search snippets. */
-function docText(value: unknown): string {
-  const parts: string[] = [];
-  const walk = (node: unknown) => {
-    if (!node) return;
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (typeof node !== "object") return;
-    const record = node as {
-      text?: unknown;
-      content?: unknown;
-      children?: unknown;
-      cells?: unknown;
-    };
-    if (typeof record.text === "string") parts.push(record.text);
-    if (Array.isArray(record.content)) record.content.forEach(walk);
-    else if (record.content && typeof record.content === "object") {
-      const rows = (record.content as { rows?: unknown }).rows;
-      if (Array.isArray(rows)) rows.forEach(walk);
-    }
-    if (Array.isArray(record.cells)) record.cells.forEach(walk);
-    if (Array.isArray(record.children)) record.children.forEach(walk);
-  };
-  walk(value);
-  return parts.join(" ");
-}
-
-function buildSnippet(text: string, query: string, radius = 40): string | null {
-  const index = text.toLowerCase().indexOf(query.toLowerCase());
-  if (index < 0) return null;
-  const start = Math.max(0, index - radius);
-  const end = Math.min(text.length, index + query.length + radius);
-  const body = text.slice(start, end).replace(/\s+/g, " ").trim();
-  return `${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
-}
 
 function searchableText(raw: unknown): string {
   if (typeof raw !== "string" || !raw) return "";
@@ -987,16 +932,39 @@ export function searchPages(query: string, limit = 30): SearchHit[] {
 
 /* -------------------------------- daily --------------------------------- */
 
-export function getOrCreateDaily(dateKey: string): Page {
-  const parent = findPageByTitle("日记") ?? createPage({ title: "日记", icon: "📅" });
+export function getOrCreateDaily(
+  dateKey: string,
+  workspaceId: string | null = null,
+): Page {
   const db = getDb();
+  const parent = (
+    workspaceId
+      ? db
+          .prepare(
+            "SELECT * FROM pages WHERE lower(title) = '日记' AND archived_at IS NULL AND workspace_id = ? LIMIT 1",
+          )
+          .get(workspaceId)
+      : db
+          .prepare(
+            "SELECT * FROM pages WHERE lower(title) = '日记' AND archived_at IS NULL AND workspace_id IS NULL LIMIT 1",
+          )
+          .get()
+  ) as DbRow | undefined;
+  const parentPage = parent
+    ? asPage(parent)
+    : createPage({ title: "日记", icon: "📅", workspaceId });
   const existing = db
     .prepare(
       "SELECT * FROM pages WHERE parent_id = ? AND title = ? AND archived_at IS NULL LIMIT 1",
     )
-    .get(parent.id, dateKey) as DbRow | undefined;
+    .get(parentPage.id, dateKey) as DbRow | undefined;
   if (existing) return asPage(existing);
-  return createPage({ title: dateKey, parentId: parent.id, icon: "📅" });
+  return createPage({
+    title: dateKey,
+    parentId: parentPage.id,
+    icon: "📅",
+    workspaceId,
+  });
 }
 /* ------------------------------ duplicates ------------------------------- */
 

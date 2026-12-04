@@ -58,12 +58,19 @@ export async function flushOfflineDrafts(): Promise<number> {
       const response = await fetch(`/api/pages/${pageId}/doc`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ doc: JSON.parse(draft.doc) }),
+        body: JSON.stringify({
+          doc: JSON.parse(draft.doc),
+          baseUpdatedAt: draft.serverUpdatedAt || null,
+        }),
       });
       if (response.ok) {
         clearOfflineDraft(pageId);
         synced += 1;
+      } else if (response.status === 404 || response.status === 410) {
+        // The page is gone; retrying can never succeed.
+        clearOfflineDraft(pageId);
       }
+      // 409: the page changed elsewhere — keep the draft until the user resolves it.
     } catch {
       /* keep the draft for the next retry */
     }

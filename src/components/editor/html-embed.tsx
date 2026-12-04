@@ -36,10 +36,12 @@ function HtmlEmbedView({
     props: { html?: string; height?: number | string; width?: number | string };
   };
   editor: {
+    isEditable?: boolean;
     updateBlock: (...args: any[]) => void;
   };
 }) {
   const html = String(block.props.html ?? "");
+  const readOnly = editor.isEditable === false;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(html);
   const [size, setSize] = useState(() => ({
@@ -137,16 +139,18 @@ function HtmlEmbedView({
           ) : (
             <>
               <span className="text-[10px] text-faint">沙箱预览</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(html);
-                  setEditing(true);
-                }}
-                className="lm-btn-ghost h-6 px-2 text-[10.5px]"
-              >
-                编辑源码
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(html);
+                    setEditing(true);
+                  }}
+                  className="lm-btn-ghost h-6 px-2 text-[10.5px]"
+                >
+                  编辑源码
+                </button>
+              )}
             </>
           )}
         </div>
@@ -175,27 +179,29 @@ function HtmlEmbedView({
             style={{ height: Math.max(80, Math.min(1200, size.height)) }}
             className="block w-full border-0 bg-transparent"
           />
-          <div
-            role="separator"
-            aria-label="调整 HTML 片段大小"
-            onPointerDown={startResize}
-            className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none text-faint/70 hover:text-accent"
-            title="拖动调整大小"
-          >
-            <svg viewBox="0 0 16 16" className="h-4 w-4">
-              <path
-                d="M14 2 2 14M14 7 7 14"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-          </div>
+          {!readOnly && (
+            <div
+              role="separator"
+              aria-label="调整 HTML 片段大小"
+              onPointerDown={startResize}
+              className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none text-faint/70 hover:text-accent"
+              title="拖动调整大小"
+            >
+              <svg viewBox="0 0 16 16" className="h-4 w-4">
+                <path
+                  d="M14 2 2 14M14 7 7 14"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </svg>
+            </div>
+          )}
         </>
       ) : (
         <div className="px-4 py-6 text-center text-[12px] text-faint">
-          空 HTML 块，点击「编辑源码」开始。
+          {readOnly ? "空 HTML 片段" : "空 HTML 块，点击「编辑源码」开始。"}
         </div>
       )}
     </div>

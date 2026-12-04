@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
+import {
+  generateTotpSecret,
+  totpUri,
+  verifyTotp,
+  verifyTotpStep,
+} from "@/lib/totp";
 
 // RFC 6238 test key "12345678901234567890" in base32.
 const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -41,6 +46,14 @@ describe("totp", () => {
     vi.setSystemTime(89_000);
     expect(verifyTotp(RFC_SECRET, "287082", 0)).toBe(false);
     expect(verifyTotp(RFC_SECRET, "287082", 1)).toBe(true);
+  });
+
+  it("returns the matched time step so replays can be rejected", () => {
+    vi.setSystemTime(59_000);
+    expect(verifyTotpStep(RFC_SECRET, "287082", 0)).toBe(1);
+    vi.setSystemTime(89_000);
+    expect(verifyTotpStep(RFC_SECRET, "287082", 1)).toBe(1);
+    expect(verifyTotpStep(RFC_SECRET, "000000", 1)).toBeNull();
   });
 
   it("rejects malformed codes", () => {

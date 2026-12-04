@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { listArchivedPages } from "@/lib/pages";
 import { asyncCreatePage, asyncListPages } from "@/lib/pages-async";
 import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { accountForRequestAsync } from "@/lib/accounts";
+import { logAudit } from "@/lib/audit";
 import { defaultWorkspaceForAsync, visiblePagesAsync } from "@/lib/isolation";
 import { canEdit, roleForWorkspaceAsync } from "@/lib/permissions";
 
@@ -51,8 +51,16 @@ export async function POST(request: Request) {
     icon: body.icon ?? null,
     workspaceId,
   });
+  await logAudit({
+    action: "page.create",
+    target: page.id,
+    detail: page.title.trim() || "未命名页面",
+    actor: account.username,
+  });
   if (Array.isArray(body.doc)) {
-    await asyncSaveDoc(page.id, JSON.stringify(body.doc));
+    await asyncSaveDoc(page.id, JSON.stringify(body.doc), {
+      actor: account.username,
+    });
   }
   return NextResponse.json({ page }, { status: 201 });
 }

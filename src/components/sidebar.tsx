@@ -25,6 +25,8 @@ import {
   More,
   PanelLeftClose,
   Plus,
+  Puzzle,
+  ShareNetwork,
   Star,
   Trash,
   Type,
@@ -33,6 +35,7 @@ import { SettingsDialog } from "@/components/settings-dialog";
 import { NotificationCenter } from "@/components/notifications";
 import { PageIcon } from "@/components/page-icon";
 import { PagePicker } from "@/components/page/pickers";
+import { preloadPageView } from "@/components/page/page-client";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Modal } from "@/components/page/modal";
 import { useConfirm } from "@/components/ui/confirm";
@@ -136,6 +139,10 @@ function SidebarComponent({
     showBrand: true,
     showFavorites: true,
     showDaily: true,
+    showTasks: true,
+    showInbox: true,
+    showGraph: true,
+    showMarket: true,
   });
   const [menu, setMenu] = useState<{
     page: Page;
@@ -170,6 +177,15 @@ function SidebarComponent({
     id: string;
     mode: "before" | "after" | "inside";
   } | null>(null);
+  const [sharedWithMe, setSharedWithMe] = useState<
+    Array<{
+      pageId: string;
+      title: string;
+      icon: string | null;
+      role?: "viewer" | "commenter" | "editor";
+      seenAt?: string | null;
+    }>
+  >([]);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [workspaceMenuPosition, setWorkspaceMenuPosition] = useState({
     left: 8,
@@ -190,6 +206,10 @@ function SidebarComponent({
         showBrand: settings.showBrand,
         showFavorites: settings.showFavorites,
         showDaily: settings.showDaily,
+        showTasks: settings.showTasks,
+        showInbox: settings.showInbox,
+        showGraph: settings.showGraph,
+        showMarket: settings.showMarket,
       });
     };
     sync();
@@ -213,6 +233,23 @@ function SidebarComponent({
     window.addEventListener("shiguang:app-identity", onIdentity);
     return () => window.removeEventListener("shiguang:app-identity", onIdentity);
   }, []);
+
+  useEffect(() => {
+    fetch("/api/shared-with-me")
+      .then((response) => (response.ok ? response.json() : { pages: [] }))
+      .then(
+        (data: {
+          pages?: Array<{
+            pageId: string;
+            title: string;
+            icon: string | null;
+            role?: "viewer" | "commenter" | "editor";
+            seenAt?: string | null;
+          }>;
+        }) => setSharedWithMe(data.pages ?? []),
+      )
+      .catch(() => setSharedWithMe([]));
+  }, [pathname]);
 
   useEffect(() => {
     fetch("/api/workspaces")
@@ -833,6 +870,8 @@ function SidebarComponent({
             <Link
               href={`/p/${node.id}`}
               onClick={onNavigate}
+              onPointerEnter={preloadPageView}
+              onFocus={preloadPageView}
               draggable={false}
               className="flex min-w-0 flex-1 items-center gap-1.5 py-[3px]"
             >
@@ -1034,20 +1073,42 @@ function SidebarComponent({
             onNavigate={onNavigate}
           />
         )}
-        <NavItem
-          href="/tasks"
-          icon={<CheckSquare size={18} />}
-          label="待办"
-          active={pathname === "/tasks"}
-          onNavigate={onNavigate}
-        />
-        <NavItem
-          href="/inbox"
-          icon={<Archive size={18} />}
-          label="收集箱"
-          active={pathname === "/inbox"}
-          onNavigate={onNavigate}
-        />
+        {prefs.showTasks && (
+          <NavItem
+            href="/tasks"
+            icon={<CheckSquare size={18} />}
+            label="待办"
+            active={pathname === "/tasks"}
+            onNavigate={onNavigate}
+          />
+        )}
+        {prefs.showInbox && (
+          <NavItem
+            href="/inbox"
+            icon={<Archive size={18} />}
+            label="收集箱"
+            active={pathname === "/inbox"}
+            onNavigate={onNavigate}
+          />
+        )}
+        {prefs.showGraph && (
+          <NavItem
+            href="/graph"
+            icon={<ShareNetwork size={18} />}
+            label="知识图谱"
+            active={pathname === "/graph"}
+            onNavigate={onNavigate}
+          />
+        )}
+        {prefs.showMarket && (
+          <NavItem
+            href="/market"
+            icon={<Puzzle size={18} />}
+            label="模板市场"
+            active={pathname === "/market"}
+            onNavigate={onNavigate}
+          />
+        )}
       </div>
 
       <LocalDrafts />
@@ -1060,6 +1121,8 @@ function SidebarComponent({
               key={page.id}
               href={`/p/${page.id}`}
               onClick={onNavigate}
+              onPointerEnter={preloadPageView}
+              onFocus={preloadPageView}
               className={cn(
                 "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
                 pathname === `/p/${page.id}`
@@ -1069,6 +1132,57 @@ function SidebarComponent({
             >
               <Star size={14} className="shrink-0 fill-current text-accent" />
               <span className="truncate">{page.title.trim() || "未命名"}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {sharedWithMe.length > 0 && (
+        <div className="mt-3 px-2">
+          <div className="flex items-center gap-1.5 px-2 pb-1">
+            <p className="text-[11px] font-medium text-faint">与我分享</p>
+            {sharedWithMe.some((page) => !page.seenAt) && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium text-accent">
+                {sharedWithMe.filter((page) => !page.seenAt).length}
+              </span>
+            )}
+          </div>
+          {sharedWithMe.map((page) => (
+            <Link
+              key={page.pageId}
+              href={
+                page.role === "editor"
+                  ? `/p/${page.pageId}`
+                  : `/shared/${page.pageId}`
+              }
+              onClick={onNavigate}
+              className={cn(
+                "sidebar-row flex h-[28px] items-center gap-2 rounded-[var(--lm-radius-control)] px-2 text-[14px] transition-colors",
+                pathname ===
+                  (page.role === "editor"
+                    ? `/p/${page.pageId}`
+                    : `/shared/${page.pageId}`)
+                  ? "bg-accent-soft font-medium text-accent"
+                  : !page.seenAt
+                    ? "font-medium text-ink hover:bg-hover"
+                    : "text-muted hover:bg-hover hover:text-ink",
+              )}
+            >
+              <PageIcon icon={page.icon} size={15} className="text-faint" />
+              {!page.seenAt && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                />
+              )}
+              <span className="min-w-0 flex-1 truncate">
+                {page.title.trim() || "未命名"}
+              </span>
+              {page.role && page.role !== "viewer" && (
+                <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[10px] text-faint">
+                  {page.role === "editor" ? "可编辑" : "可评论"}
+                </span>
+              )}
             </Link>
           ))}
         </div>

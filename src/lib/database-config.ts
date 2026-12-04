@@ -53,17 +53,18 @@ export function databaseProvider(): DatabaseProvider {
 
 export function databaseStatus() {
   const provider = databaseProvider();
+  const hasUrl = Boolean(databaseUrl());
+  const runtime =
+    postgresRuntimeEnabled() && provider === "postgres" && hasUrl
+      ? "postgres"
+      : "sqlite";
   return {
     provider,
     sqlitePath: provider === "sqlite" ? getDbPath() : null,
-    postgresConfigured: Boolean(databaseUrl()),
-    runtime:
-      postgresRuntimeEnabled() && provider === "postgres"
-        ? "postgres"
-        : "sqlite",
+    postgresConfigured: hasUrl,
+    runtime,
     warning:
-      provider === "postgres" &&
-      !(postgresRuntimeEnabled() && databaseUrl())
+      provider === "postgres" && runtime !== "postgres"
         ? "PostgreSQL 已配置，但缺少 DATABASE_URL 或未启用运行时开关；当前仍使用 SQLite。"
         : null,
   };

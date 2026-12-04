@@ -29,7 +29,11 @@ export function NewPageButton({
 
   useEffect(() => {
     if (!open) return;
-    fetch("/api/templates")
+    const workspaceId = getActiveWorkspaceId();
+    const query = workspaceId
+      ? `?workspaceId=${encodeURIComponent(workspaceId)}`
+      : "";
+    fetch(`/api/templates${query}`)
       .then(async (response) => {
         const data = (await response.json()) as {
           templates?: CustomTemplate[];
@@ -202,14 +206,16 @@ export function NewPageButton({
                       </span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    title="删除模板"
-                    onClick={() => void removeCustom(template)}
-                    className="absolute right-1.5 top-1.5 hidden h-5 w-5 items-center justify-center rounded text-faint transition-colors hover:bg-hover hover:text-danger group-hover:flex"
-                  >
-                    <Trash size={12} />
-                  </button>
+                  {template.canDelete && (
+                    <button
+                      type="button"
+                      title="删除模板"
+                      onClick={() => void removeCustom(template)}
+                      className="absolute right-1.5 top-1.5 hidden h-5 w-5 items-center justify-center rounded text-faint transition-colors hover:bg-hover hover:text-danger group-hover:flex"
+                    >
+                      <Trash size={12} />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

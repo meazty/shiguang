@@ -6,22 +6,39 @@ import { encryptBackup } from "@/lib/backup-crypto";
 
 export const dynamic = "force-dynamic";
 
-const TABLES = [
-  "meta",
-  "accounts",
-  "auth_sessions",
-  "workspaces",
-  "workspace_members",
-  "pages",
-  "page_docs",
-  "page_versions",
-  "page_shares",
-  "page_permissions",
-  "comments",
-  "page_links",
-  "account_settings",
-  "notifications",
-  "audit_events",
+const TABLES: Array<{ table: string; select?: string }> = [
+  { table: "meta" },
+  { table: "accounts" },
+  { table: "account_recovery_codes" },
+  { table: "auth_account_attempts" },
+  { table: "auth_events" },
+  { table: "account_requests" },
+  { table: "auth_sessions" },
+  { table: "workspaces" },
+  { table: "workspace_members" },
+  { table: "pages" },
+  { table: "page_docs" },
+  { table: "page_versions" },
+  { table: "page_search", select: "page_id, title, body" },
+  { table: "page_permissions" },
+  { table: "page_shares" },
+  { table: "comments" },
+  { table: "page_links" },
+  { table: "databases" },
+  { table: "database_properties" },
+  { table: "database_rows" },
+  { table: "database_views" },
+  { table: "account_settings" },
+  { table: "notifications" },
+  { table: "inbox_items" },
+  { table: "page_templates" },
+  { table: "market_packs" },
+  { table: "market_installs" },
+  { table: "audit_events" },
+  { table: "ai_cache" },
+  { table: "auth_attempts" },
+  { table: "sync_state" },
+  { table: "sync_tombstones" },
 ];
 
 export async function GET(request: Request) {
@@ -36,9 +53,12 @@ export async function GET(request: Request) {
   try {
     const pool = getPostgresPool();
     const data: Record<string, unknown[]> = {};
-    for (const table of TABLES) {
-      const result = await pool.query(`SELECT * FROM ${table}`);
-      data[table] = result.rows;
+    for (const entry of TABLES) {
+      const columns = entry.select ?? "*";
+      const result = await pool.query(
+        `SELECT ${columns} FROM ${entry.table}`,
+      );
+      data[entry.table] = result.rows;
     }
     const json = JSON.stringify(
       {
