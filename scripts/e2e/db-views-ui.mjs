@@ -1,5 +1,7 @@
+import { mkdirSync } from "node:fs";
 import { makeChecker, installOwner, login, req, startServer, tempDb, resolveChrome, sleep } from "./harness.mjs";
 
+mkdirSync("shots", { recursive: true });
 const checker = makeChecker();
 const db = tempDb();
 const server = await startServer({ dbPath: db.dbPath, port: 3297 });
