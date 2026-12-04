@@ -1,6 +1,6 @@
 # 拾光开发计划（总览）
 
-> 更新于 2026-12-04，对应版本 1.0.0。
+> 更新于 2026-12-05，对应版本 1.0.0。
 > 本文件是「已完成 / 未完成 / 后续计划」的唯一总览；逐条实现记录仍保留在
 > [ROADMAP.md](./ROADMAP.md)，安全、数据库、画板等专项细节见文末「文档分工」。
 
@@ -18,8 +18,8 @@
 | 运行形态 | Windows 桌面（Tauri 2）、fnOS 应用包、Docker、浏览器 / PWA |
 | 数据存储 | 默认 SQLite（`node:sqlite`），可选用 PostgreSQL |
 | 部署模式 | 单实例自托管，支持多账号、工作空间成员与页面级权限 |
-| 质量基线 | typecheck 通过；单测 119；SQLite e2e 279；PostgreSQL e2e 69；coverage 套件；5 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 视觉） |
-| CI | PR 与 push main 触发：构建 → PGlite → SQLite e2e → coverage → UI 深测 |
+| 质量基线 | typecheck 通过；单测 119；SQLite e2e 279；PostgreSQL e2e 69；加密恢复演练 SQLite/PG 32 项；coverage 套件；5 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 视觉） |
+| CI | PR 与 push main 触发：构建 → PGlite → SQLite e2e → coverage → 加密恢复演练 → UI 深测 |
 | 真机状态 | fnOS 安装/升级/卸载备份、Windows 桌面启动与读写已由用户真机确认（2026-12-04） |
 
 ## 2. 已完成
@@ -53,6 +53,7 @@
 
 - [x] 每日自动快照、本地/云端（S3 / WebDAV）保留策略、立即备份与恢复前快照。
 - [x] SQLite 加密备份（SGB1 / AES-256-GCM + scrypt）与 PostgreSQL 加密 JSON 备份导出/恢复。
+- [x] 加密备份空实例恢复演练：SQLite 与 PostgreSQL 双跑，校验页数、文档 hash、搜索索引、页面链接与附件引用（`scripts/e2e/backup-restore-drill.mjs`）。
 - [x] 页面与附件增量同步、进度与取消、冲突副本；S3 / WebDAV 远程备份调度。
 - [x] PWA 安装、离线应用壳、离线草稿、离线全文索引与后台补存；窄屏抽屉导航与移动端编辑。
 
@@ -71,12 +72,11 @@
 | --- | --- | --- | --- | --- |
 | G1 | Windows 安装包正式签名 | 当前为未签名安装包，使用 GNU target 编译 | 用 MSVC target 重编并代码签名，安装不再提示未知发布者 | [DESKTOP.md](./DESKTOP.md) |
 | G2 | fnOS 应用包签名与上架 | `dist/fnos/*.fpk` 仍是未签名测试包 | 导入开发者证书重新打包，通过应用中心安装检查 | [FNOS.md](./FNOS.md) |
-| G3 | 加密备份真实恢复演练 | 已验证加密导出、文件头与可解密性；尚未在运行实例上做完整加密恢复（尤其 PostgreSQL） | 从加密备份恢复到空实例，页数、文档 hash、附件引用与搜索索引一致 | [PLAN-REGRESSION.md](./PLAN-REGRESSION.md) |
-| G4 | 真实 PostgreSQL 实例常态化回归 | 已在临时 PG 16 实例跑通一次全流程，CI 仍使用 PGlite | 发布前脚本化 `initdb` 临时实例全流程，并纳入发布检查单 | ROADMAP 459 |
-| G5 | 旧版附件与备份目录迁移 | 新数据写入 `accounts/<accountId>/`；根目录旧文件没有自动迁移 | 幂等迁移 `uploads/`、`backups/` 旧文件到管理员目录，失败可回退 | [ACCOUNT_ISOLATION_PLAN.md](./ACCOUNT_ISOLATION_PLAN.md) |
-| G6 | 画板遗留项 | 图片附件化、分享只读、封面缩略图已完成；历史版本预览、多画板性能、移动端双指缩放未做 | 历史版本可预览画板；同页多画板不卡顿；移动端可双指缩放 | [PLAN-WHITEBOARD.md](./PLAN-WHITEBOARD.md) |
-| G7 | 邮件通知 | 站内通知与浏览器桌面通知可用；邮件通道未实现 | 可选配置 SMTP，提及/回复可发送一次邮件摘要 | `src/components/notifications.tsx` |
-| G8 | PostgreSQL 页面同步端到端覆盖 | 同步层已改用异步数据层，PG 仅验证 `sync/status`，未跑 S3 同步全流程 | 在 PGlite + S3 模拟环境跑推送/拉取/冲突/附件同步 | `src/lib/sync.ts`、`scripts/e2e/pg-run.mjs` |
+| G3 | 真实 PostgreSQL 实例常态化回归 | 已在临时 PG 16 实例跑通一次全流程，CI 仍使用 PGlite | 发布前脚本化 `initdb` 临时实例全流程，并纳入发布检查单 | ROADMAP 459 |
+| G4 | 旧版附件与备份目录迁移 | 新数据写入 `accounts/<accountId>/`；根目录旧文件没有自动迁移 | 幂等迁移 `uploads/`、`backups/` 旧文件到管理员目录，失败可回退 | [ACCOUNT_ISOLATION_PLAN.md](./ACCOUNT_ISOLATION_PLAN.md) |
+| G5 | 画板遗留项 | 图片附件化、分享只读、封面缩略图已完成；历史版本预览、多画板性能、移动端双指缩放未做 | 历史版本可预览画板；同页多画板不卡顿；移动端可双指缩放 | [PLAN-WHITEBOARD.md](./PLAN-WHITEBOARD.md) |
+| G6 | 邮件通知 | 站内通知与浏览器桌面通知可用；邮件通道未实现 | 可选配置 SMTP，提及/回复可发送一次邮件摘要 | `src/components/notifications.tsx` |
+| G7 | PostgreSQL 页面同步端到端覆盖 | 同步层已改用异步数据层，PG 仅验证 `sync/status`，未跑 S3 同步全流程 | 在 PGlite + S3 模拟环境跑推送/拉取/冲突/附件同步 | `src/lib/sync.ts`、`scripts/e2e/pg-run.mjs` |
 
 ## 4. 后续计划（建议）
 
@@ -89,7 +89,7 @@
 
 ### P9 数据可靠（与 P8 并行）
 
-- [ ] P9-1 加密备份恢复演练：SQLite 与 PostgreSQL 各跑一次完整加密恢复，校验页数、文档 hash、附件引用、搜索索引。
+- [x] P9-1 加密备份恢复演练：SQLite 与 PostgreSQL 各跑一次完整加密恢复，校验页数、文档 hash、附件引用、搜索索引（2026-12-05，32 项通过，已接入 CI）。
 - [ ] P9-2 真实 PostgreSQL 发布前回归：脚本化临时实例，覆盖安装、重启、迁移、备份恢复与双账号隔离。
 - [ ] P9-3 旧数据迁移工具：检测根目录旧附件/备份并幂等迁入账号目录，提供 `--dry-run` 与回退。
 - 验收：恢复/迁移前后关键数据一致；失败不破坏原库，可重跑。
@@ -104,9 +104,10 @@
 
 ## 5. 建议顺序
 
-1. P8-1 → P8-2（发布门槛）→ P9-1 → P9-2
+1. P8-1 → P8-2（发布门槛）→ P9-2
 2. P8-3 → P9-3（发布自动化与存量升级保障）
 3. P10-1 → P10-2 → P10-3 → P10-4
+4. （P9-1 已完成，随 CI 常跑）
 
 ## 6. 暂不做
 

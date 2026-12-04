@@ -52,6 +52,9 @@ jobs:
       - name: E2E coverage
         run: pnpm e2e:coverage
 
+      - name: Encrypted backup restore drill
+        run: pnpm e2e:backup-drill
+
       - name: E2E UI suites
         run: |
           pnpm e2e:settings-ui

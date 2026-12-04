@@ -10,6 +10,7 @@ pnpm e2e            # API + UI
 pnpm e2e:api        # 仅 API
 pnpm e2e:ui         # 仅 UI（需要本机 Chrome）
 pnpm e2e:pg         # PostgreSQL 模式（PGlite 线协议，无需 Docker）
+pnpm e2e:backup-drill  # 加密备份空实例恢复演练（SQLite + PG）
 node scripts/e2e/db-views-ui.mjs  # 数据表多视图 UI 深挖（画廊/列表/看板分组/日历日期）
 node scripts/e2e/market-ui.mjs    # 模板市场 UI 深挖（安装/修复/详情页/导入导出与覆盖更新/合集导入确认/搜索/排序分页/启停/卸载）
 node scripts/e2e/graph-ui.mjs     # 知识图谱 UI 深挖（节点/连线/搜索/详情/孤立过滤）
