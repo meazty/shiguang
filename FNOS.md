@@ -137,6 +137,7 @@ cd fnos/shiguang && fnpack build
 
 仓库提供了 `scripts/sign-fnos.ps1 -Key developer.key -Cert developer.crt`，作用同上（需根目录有 `fnpack.exe`）。
 
-## 未验证
+## 验证状态
 
-当前没有飞牛真机，`.fpk` 只在本地做过解包与启动冒烟；上架前需在 fnOS 测试设备安装并检查桌面入口、启停、数据持久化和卸载备份。
+- 2026-12-04 用户真机确认：安装、升级、卸载备份均正常。
+- 上架前仍需完成开发者证书签名，并在应用中心检查桌面入口、启停、数据持久化与卸载备份。

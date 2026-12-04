@@ -178,4 +178,4 @@ node scripts/shots.mjs   # 截图（需 Chrome；可用 CHROME_PATH / BASE_URL �
 - 块左侧的拖拽手柄已支持（悬停出现，按住 ⠿ 拖动排序），但只支持同级移动。
 - 分栏固定两等宽列，暂不支持拖拽调宽或三栏。
 
-后续计划（窄屏与 PWA）见 [ROADMAP.md](./ROADMAP.md)。
+已完成事项、已知缺口与后续计划见 [PLAN.md](./PLAN.md)，逐条实现记录见 [ROADMAP.md](./ROADMAP.md)。
