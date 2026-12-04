@@ -58,5 +58,6 @@ jobs:
           pnpm e2e:db-views-ui
           pnpm e2e:graph-ui
           pnpm e2e:market-ui
+          pnpm e2e:ui-visual
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

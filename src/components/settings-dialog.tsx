@@ -1442,6 +1442,9 @@ export function SettingsDialog({
                   <p className="mt-4 border-t border-line pt-4 text-[12px] leading-relaxed text-muted">
                     {APP_DESCRIPTION}
                   </p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-faint">
+                    首次进入后，侧边栏会自动生成「操作手册」页面，包含常用操作、快捷键与技术栈。
+                  </p>
                 </Section>
                 <Section title="版本">
                   <Row label="拾光" desc="本地优先的个人笔记工具">
@@ -1452,14 +1455,27 @@ export function SettingsDialog({
                   <Row label="开发者">
                     <span className="text-[13.5px] text-muted">{APP_AUTHOR}</span>
                   </Row>
-                  <Row label="编辑器">
+                  <Row label="桌面端">
                     <span className="text-[13.5px] text-muted">
-                      BlockNote / ProseMirror
+                      Tauri 2（Windows）· fnOS 应用包
                     </span>
                   </Row>
+                </Section>
+
+                <Section title="技术栈">
                   <Row label="框架">
                     <span className="text-[13.5px] text-muted">
-                      Next.js + React
+                      Next.js 16 · React 19 · TypeScript
+                    </span>
+                  </Row>
+                  <Row label="编辑器">
+                    <span className="text-[13.5px] text-muted">
+                      BlockNote 0.57 / ProseMirror
+                    </span>
+                  </Row>
+                  <Row label="样式">
+                    <span className="text-[13.5px] text-muted">
+                      Tailwind CSS 4
                     </span>
                   </Row>
                   <Row label="存储">
@@ -1467,21 +1483,47 @@ export function SettingsDialog({
                       SQLite / PostgreSQL
                     </span>
                   </Row>
+                  <Row label="服务端">
+                    <span className="text-[13.5px] text-muted">Node.js 24</span>
+                  </Row>
+                  <Row label="AI">
+                    <span className="text-[13.5px] text-muted">
+                      可选 · 兼容 OpenAI 接口
+                    </span>
+                  </Row>
                 </Section>
 
                 <Section title="快捷键">
                   <Row label="命令面板" desc="搜索页面，或输入标题新建">
-                    <Kbd>⌘K</Kbd>
+                    <Kbd>Ctrl/⌘ K</Kbd>
+                  </Row>
+                  <Row label="快速收集" desc="随时记录灵感">
+                    <Kbd>Ctrl/⌘ Shift K</Kbd>
+                  </Row>
+                  <Row label="保存" desc="立即保存当前页面">
+                    <Kbd>Ctrl/⌘ S</Kbd>
+                  </Row>
+                  <Row label="页内查找">
+                    <Kbd>Ctrl/⌘ F</Kbd>
+                  </Row>
+                  <Row label="专注模式">
+                    <Kbd>Ctrl/⌘ Shift F</Kbd>
+                  </Row>
+                  <Row label="显示 / 隐藏侧栏">
+                    <Kbd>Ctrl/⌘ \</Kbd>
                   </Row>
                   <Row label="插入区块" desc="在空行或行尾输入">
                     <Kbd>/</Kbd>
                   </Row>
                   <Row label="加粗 / 斜体" desc="选中文字后">
-                    <Kbd>⌘B</Kbd>
+                    <Kbd>Ctrl/⌘ B / I</Kbd>
                   </Row>
-                  <Row label="关闭弹层">
+                  <Row label="关闭弹层" desc="或退出专注模式">
                     <Kbd>Esc</Kbd>
                   </Row>
+                  <p className="px-0.5 pt-3 text-[11.5px] text-faint">
+                    macOS 使用 ⌘，Windows / Linux 使用 Ctrl。
+                  </p>
                 </Section>
               </>
             )}

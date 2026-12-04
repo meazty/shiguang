@@ -122,6 +122,20 @@ async function apiSuite({ base, cookie, checker }) {
   const auth = await req(base, "/api/auth", { headers: { cookie } });
   checker.check("会话有效", auth.status === 200 && auth.json()?.authenticated === true);
 
+  const seeded = await req(base, "/api/pages", { headers: { cookie } });
+  const seededPages = seeded.json()?.pages ?? [];
+  const manual = seededPages.filter((page) => page.title === "操作手册");
+  const manualDoc = manual[0]
+    ? await req(base, `/api/pages/${manual[0].id}/doc`, { headers: { cookie } })
+    : null;
+  checker.check(
+    "首次进入自动生成操作手册且不重复",
+    seeded.status === 200 &&
+      manual.length === 1 &&
+      JSON.stringify(manualDoc?.json()?.doc ?? []).includes("快捷键"),
+    `status=${seeded.status} count=${manual.length}`,
+  );
+
   const title = `E2E 冒烟 ${Date.now()}`;
   const created = await req(base, "/api/pages", {
     method: "POST",

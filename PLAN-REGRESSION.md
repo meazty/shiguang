@@ -55,13 +55,14 @@
 - [x] 迁移 SQL 均使用 `IF NOT EXISTS`。
 - [x] 迁移失败回滚并返回 failed。
 
-## 8. UI 冒烟
+## 8. UI 冒烟（2026-12-04 已执行）
 
-- [ ] 登录页两种模式可切换（未逐项点击）。
-- [ ] 设置账户区块逐项视觉检查（未截图）。
-- [ ] 工作空间成员 UI 视觉检查（未截图）。
-- [ ] 回收站 UI 视觉检查（接口已验证）。
-- [ ] 备份设置 UI 视觉检查（未截图）。
+- [x] 登录页两种模式可切换：账号模式（用户名/密码）与访问密钥模式可双向切换，截图 `shots/ui-login-account.png`、`shots/ui-login-key.png`。
+- [x] 设置账户区块逐项视觉检查：显示名称、账号安全、登录设备、登录账号、页面锁，截图 `shots/ui-settings-account.png`。
+- [x] 工作空间成员 UI 视觉检查：成员与角色、角色下拉、移除按钮，截图 `shots/ui-settings-workspace.png`。
+- [x] 回收站 UI 视觉检查：回收站列表、恢复/彻底删除、清空回收站，截图 `shots/ui-settings-trash.png`。
+- [x] 备份设置 UI 视觉检查：文件位置、本地快照、加密导出/恢复、WebDAV、保留份数，截图 `shots/ui-settings-backup.png`。
+- [x] 关于页内容检查：快捷键、技术栈与操作手册说明，截图 `shots/ui-settings-about.png`。
 
 ## 执行方式
 
@@ -75,6 +76,8 @@
 - 2026-11-28：`scripts/regression-security.mjs` 自动回归，30 项 PASS，0 FAIL。
 - 覆盖：认证、账号权限、重置密码、强制下线、TOTP、按账号限流、工作空间共享、回收站恢复、加密备份可解密、迁移接口守卫、首页/登录页加载。
 - 未覆盖：设置区块逐项视觉截图、真实 PostgreSQL 实例迁移、真实加密恢复覆盖。
+- 2026-12-04：新增 `scripts/e2e/ui-visual-checks.mjs`，隔离临时库跑完第 8 节全部 5 项视觉检查，11/11 PASS，0 前端异常；截图输出至 `shots/ui-*.png`。
+- 2026-12-04：用户真机确认第 1/2/4 项通过——fnOS 安装/升级/卸载备份正常；Tauri Windows 桌面端启动与数据读写正常；外部服务集成（S3/WebDAV/AI 等）按既有配置可用。
 
 ## 自动回归
 

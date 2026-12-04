@@ -14,6 +14,7 @@ node scripts/e2e/db-views-ui.mjs  # 数据表多视图 UI 深挖（画廊/列表
 node scripts/e2e/market-ui.mjs    # 模板市场 UI 深挖（安装/修复/详情页/导入导出与覆盖更新/合集导入确认/搜索/排序分页/启停/卸载）
 node scripts/e2e/graph-ui.mjs     # 知识图谱 UI 深挖（节点/连线/搜索/详情/孤立过滤）
 node scripts/e2e/sidebar-settings-ui.mjs  # 侧边栏入口开关（待办/收集箱/图谱/市场/持久化）
+node scripts/e2e/ui-visual-checks.mjs     # 登录双模式、账户/成员/回收站/备份/关于页视觉检查（截图到 shots/）
 ```
 
 默认**自举一个隔离实例**：在系统临时目录建一个一次性 SQLite 库，用 `/api/setup/install` 创建 owner，跑完自动删除，不碰你的真实数据。

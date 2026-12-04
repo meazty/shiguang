@@ -68,15 +68,9 @@ pnpm dlx @tauri-apps/cli@latest build --no-bundle --target x86_64-pc-windows-gnu
 
 - 旧 WinForms 外壳（`desktop/`）已移除，桌面版以本目录的 Tauri 实现为准；
 - Tauri 源码已编译出 `Shiguang.exe`；
-- 在当前 DSH 沙箱会话中启动时，WebView2 创建失败：
-
-```text
-HRESULT 0x800700AA
-请求的资源在使用中
-```
-
-- 这是当前沙箱环境的限制，尚未在普通 Windows 用户会话/真机验证通过；
-- 安装包和资源目录已生成，但需要真机复测后才能对外发布。
+- 2026-12-04 用户真机确认：在普通 Windows 用户会话中启动、页面加载与数据读写正常；
+- 早前 DSH 沙箱会话曾出现 WebView2 创建失败（`0x800700AA`），属沙箱限制，不代表真机问题；
+- 安装包和资源目录已生成；正式分发前建议用 MSVC target 重编并代码签名。
 
 ## 数据
 
@@ -91,5 +85,4 @@ HRESULT 0x800700AA
 
 - Windows x64；
 - WebView2 Runtime；
-- 未代码签名；
-- Tauri 运行时待真机验证。
+- 未代码签名（正式分发建议 MSVC target + 签名）。

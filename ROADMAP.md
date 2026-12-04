@@ -3410,10 +3410,10 @@ eadOnly。
 - 20/20 通过：SQLite 运行态安装向导选择 PostgreSQL（单事务建表 + owner + meta auth）→ 重启后 `/api/health` 为 `runtime=postgres`，`schema_migrations` 运行时迁移落库（含 `2026-12-02-share-seen`、`page_permissions.seen_at`）→ 登录 → 建页/存文档/读文档/列页 → 数据物理写入 PG → 再次重启旧会话仍有效、文档仍可读 → 重复安装返回 409。
 - 实现位置：安装分支 `src/app/api/setup/install/route.ts`，运行时迁移 `src/lib/db/postgres-migrate.ts`；验证用一次性临时探针（harness `startServer` + 本机 PG 临时实例），验证后已删除。
 
-### [ ] 460. fnOS 真机验证
+### [x] 460. fnOS 真机验证
 
-- 在 fnOS 真机验证 1.0.0 安装、升级、卸载备份。
-- 2026-12-02 本地生命周期模拟 23/23：从 `dist/fnos/shiguang_1.0.0.fpk` 解包后，以 `TRIM_APPDEST`/`TRIM_PKGVAR` 仿真安装（install_callback 依赖 node:sqlite）、`main start/stop/status`、升级停旧启新且页面数据保留、卸载备份；带附件与无附件两种卸载均正确（仅备份 shiguang.db，或在存在 uploads 时一并打包）。真机仍需验证应用中心安装、服务托管、端口访问与卸载后 `share/backups` 保留。
+- 2026-12-04 用户真机确认：1.0.0 安装、升级、卸载备份均正常。
+- 2026-12-02 本地生命周期模拟 23/23：从 `dist/fnos/shiguang_1.0.0.fpk` 解包后，以 `TRIM_APPDEST`/`TRIM_PKGVAR` 仿真安装（install_callback 依赖 node:sqlite）、`main start/stop/status`、升级停旧启新且页面数据保留、卸载备份；带附件与无附件两种卸载均正确（仅备份 shiguang.db，或在存在 uploads 时一并打包）。
 
 ## 第三百一十九阶段：知识图谱
 

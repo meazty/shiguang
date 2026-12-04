@@ -5,6 +5,7 @@ import { accountForRequestAsync } from "@/lib/accounts";
 import { logAudit } from "@/lib/audit";
 import { defaultWorkspaceForAsync, visiblePagesAsync } from "@/lib/isolation";
 import { canEdit, roleForWorkspaceAsync } from "@/lib/permissions";
+import { ensureManualPageAsync } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   const archived = url.searchParams.get("archived") === "1";
   const workspaceId = url.searchParams.get("workspaceId") ?? undefined;
   const account = await accountForRequestAsync(request);
+  if (account) await ensureManualPageAsync(account);
   const pages = account
     ? await visiblePagesAsync(account, archived)
     : await asyncListPages(workspaceId, archived);
