@@ -78,8 +78,19 @@ try {
         };
       });
     const openSettings = async () => {
-      await page.click('button[aria-label="设置"]');
-      await page.waitForSelector('[role="dialog"][aria-label="设置"]', { timeout: 10_000 });
+      const selector = '[role="dialog"][aria-label="设置"]';
+      // 首次点击可能发生在 hydration 完成前而被丢弃，确认未打开后重试。
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        if (await page.$(selector)) return;
+        await page.click('button[aria-label="设置"]').catch(() => {});
+        const opened = await page
+          .waitForSelector(selector, { timeout: 4_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (opened) return;
+        await sleep(250);
+      }
+      throw new Error(`设置弹窗未打开：${selector}`);
     };
     const closeSettings = async () => {
       await page.click('button[aria-label="关闭设置"]');
