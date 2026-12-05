@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { WhiteboardPreview } from "@/components/editor/whiteboard-preview";
 
 type Inline = {
   type?: string;
@@ -136,6 +137,18 @@ function renderBlock(block: Block, index?: number): ReactNode {
   }
   if (block.type === "divider") {
     return <hr key={key} className="my-3 border-line" />;
+  }
+  if (block.type === "whiteboard") {
+    const scene = typeof props.scene === "string" ? props.scene : "";
+    const height = Math.min(280, Math.max(160, Number(props.height ?? 240) || 240));
+    return (
+      <div key={key} className="space-y-1">
+        <p className="text-[10.5px] uppercase tracking-[0.12em] text-faint">
+          画板
+        </p>
+        <WhiteboardPreview scene={scene} height={height} />
+      </div>
+    );
   }
   if (block.type === "table") {
     const rows = (

@@ -132,7 +132,27 @@ export function WhiteboardView({
   const [copied, setCopied] = useState(false);
   const [dark, setDark] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const [visible, setVisible] = useState(false);
   const readOnly = editor.isEditable === false;
+
+  useEffect(() => {
+    const node = wrapRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setVisible(true);
+        observer.disconnect();
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const assets = initialScene.current.assets ?? {};
@@ -562,7 +582,7 @@ export function WhiteboardView({
         style={{ height: maximized ? "calc(100dvh - 48px)" : size.height }}
         className="relative w-full [&_.excalidraw]:h-full"
       >
-        <Excalidraw
+        {visible ? <Excalidraw
           initialData={{
             elements: initialScene.current.elements ?? [],
             appState: {
@@ -601,7 +621,7 @@ export function WhiteboardView({
               saveToActiveFile: false,
             },
           }}
-        />
+        /> : <BoardSkeleton />}
       </div>
       {editor.isEditable !== false && !maximized && (
         <div

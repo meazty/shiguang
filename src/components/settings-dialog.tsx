@@ -11,8 +11,10 @@ import { AISettings } from "@/components/ai-settings";
 import { AppIdentitySettings } from "@/components/app-identity-settings";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { MigrationPanel } from "@/components/migration-panel";
+import { LegacyStoragePanel } from "@/components/legacy-storage-panel";
 import { VersionMaintenance } from "@/components/version-maintenance";
 import { AuditPanel } from "@/components/audit-panel";
+import { EmailNotificationSettings, SmtpSettings } from "@/components/email-notification-settings";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -1146,6 +1148,11 @@ export function SettingsDialog({
                 <Section title="历史版本">
                   <VersionMaintenance />
                 </Section>
+                {role === "owner" && (
+                  <Section title="旧数据迁移">
+                    <LegacyStoragePanel />
+                  </Section>
+                )}
               <Section title="导入">
                   <Row
                     label="Markdown / HTML 文件"
@@ -1172,6 +1179,14 @@ export function SettingsDialog({
 
             {tab === "notifications" && (
               <>
+                <Section title="邮件摘要">
+                  <EmailNotificationSettings />
+                </Section>
+                {role === "owner" && (
+                  <Section title="邮件服务（管理员）">
+                    <SmtpSettings />
+                  </Section>
+                )}
                 <Section title="提醒">
                   <Row
                     label="启用提醒"

@@ -52,8 +52,17 @@ jobs:
       - name: E2E coverage
         run: pnpm e2e:coverage
 
+      - name: PostgreSQL sync (PGlite + S3)
+        run: pnpm e2e:pg-sync
+
       - name: Encrypted backup restore drill
         run: pnpm e2e:backup-drill
+
+      - name: Legacy storage migration
+        run: pnpm e2e:legacy-storage
+
+      - name: Email notifications
+        run: pnpm e2e:email
 
       - name: E2E UI suites
         run: |
@@ -61,6 +70,7 @@ jobs:
           pnpm e2e:db-views-ui
           pnpm e2e:graph-ui
           pnpm e2e:market-ui
+          pnpm e2e:whiteboard-ui
           pnpm e2e:ui-visual
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

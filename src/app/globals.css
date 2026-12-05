@@ -3737,6 +3737,8 @@ html[data-whiteboard-max] body {
   --border-radius-md: var(--lm-radius-control);
   --border-radius-lg: var(--lm-radius-control);
   --border-radius-xl: var(--lm-radius-control);
+  /* Keep pinch gestures inside the board instead of zooming the page. */
+  touch-action: none;
 }
 /* The hidden social group leaves two adjacent dividers; keep only one. */
 .lm-whiteboard .dropdown-menu-container > div:has(+ .dropdown-menu-group) {

@@ -18,8 +18,8 @@
 | 运行形态 | Windows 桌面（Tauri 2）、fnOS 应用包、Docker、浏览器 / PWA |
 | 数据存储 | 默认 SQLite（`node:sqlite`），可选用 PostgreSQL |
 | 部署模式 | 单实例自托管，支持多账号、工作空间成员与页面级权限 |
-| 质量基线 | typecheck 通过；单测 119；SQLite e2e 279；PostgreSQL e2e 69；加密恢复演练 SQLite/PG 32 项；coverage 套件；5 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 视觉） |
-| CI | PR 与 push main 触发：构建 → PGlite → SQLite e2e → coverage → 加密恢复演练 → UI 深测 |
+| 质量基线 | typecheck 通过；单测 125；SQLite e2e 279；PostgreSQL e2e 69（PGlite）；真实 PostgreSQL 16.14 e2e 69/69；PG + S3 同步 21 项；加密恢复演练 SQLite/PG 32 项；旧附件与备份迁移 15 项；邮件通知 14 项；coverage 53 项；6 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 画板 / 视觉） |
+| CI | PR 与 push main 触发：构建 → PGlite → PG 同步 → SQLite e2e → 加密恢复演练 → 旧附件迁移 → 邮件通知 → coverage → UI 深测 |
 | 真机状态 | fnOS 安装/升级/卸载备份、Windows 桌面启动与读写已由用户真机确认（2026-12-04） |
 
 ## 2. 已完成
@@ -28,6 +28,7 @@
 
 - [x] BlockNote / ProseMirror 内核，自绘斜杠菜单、浮动工具栏与块手柄；块级拖拽、嵌套、折叠块、callout、分栏、页面链接。
 - [x] 标题、列表、待办、引用、代码块（13 种语言高亮）、表格、图片、附件、HTML 嵌入、画板（Excalidraw）。
+- [x] 画板历史版本只读预览（复用 Excalidraw 视图）、同页多画板按视口懒加载、画板容器触摸手势约束。
 - [x] 封面与图标体系、页面树、收藏、标签、双链与反向链接、每日笔记、待办汇总、收集箱、命令面板、页内查找。
 - [x] 自动保存、字数统计、历史版本（15 分钟快照，最多 50 版）、页面锁、回收站（30 天）。
 - [x] 导入导出：Markdown / HTML / JSON、Notion ZIP、全库 ZIP 与整包迁移、CSV、页面 HTML 打印为 PDF。
@@ -44,6 +45,7 @@
 
 - [x] 只读分享链接（有效期、访问密钥、只读/可编辑），分享页评论锚点与高亮。
 - [x] 评论、@提及、回复通知、已读状态、站内消息中心与桌面通知。
+- [x] 邮件通知：实例级 SMTP（密码 AES-256-GCM 加密、仅管理员可配）、账号邮箱与开关、提及/回复摘要、测试邮件；本地 SMTP sink 端到端覆盖（`scripts/e2e/email-notifications.mjs`，14 项）。
 - [x] 工作空间成员角色（查看 / 评论 / 编辑 / 管理），页面级权限沿父链继承与覆盖，统一写权限校验。
 - [x] 实时协同：页面在线状态、远端光标与选区、块级三方合并、冲突副本、断线重连与离线保存队列、增量轮询同步。
 - [x] 账号体系：安装向导、账号密码 / 个人访问密钥、TOTP 两步验证与恢复码、登录限流、会话管理、强制下线、管理员重置密码、账号注销级联清理。
@@ -55,6 +57,9 @@
 - [x] SQLite 加密备份（SGB1 / AES-256-GCM + scrypt）与 PostgreSQL 加密 JSON 备份导出/恢复。
 - [x] 加密备份空实例恢复演练：SQLite 与 PostgreSQL 双跑，校验页数、文档 hash、搜索索引、页面链接与附件引用（`scripts/e2e/backup-restore-drill.mjs`）。
 - [x] 页面与附件增量同步、进度与取消、冲突副本；S3 / WebDAV 远程备份调度。
+- [x] PostgreSQL 双实例 + S3 同步端到端覆盖：推送、拉取、账号目录附件上传、冲突副本、墓碑删除（`scripts/e2e/pg-sync-run.mjs`）。
+- [x] 旧版附件与备份迁移：启动时幂等扫描根目录旧文件，复制→SHA-256 校验→写索引→删源；旧附件 URL 经索引回退到管理员目录；同名备份按 mtime 保留较新快照，冲突移入 `legacy-conflicts/`；设置 → 备份与迁移提供手动迁移入口（`scripts/e2e/legacy-storage.mjs`，15 项）。
+- [x] 同步层支持账号目录附件（`/api/files/...?account=`），远端 workspace 缺失时映射到本地默认工作空间。
 - [x] PWA 安装、离线应用壳、离线草稿、离线全文索引与后台补存；窄屏抽屉导航与移动端编辑。
 
 ### 2.5 交付与质量
@@ -72,11 +77,8 @@
 | --- | --- | --- | --- | --- |
 | G1 | Windows 安装包正式签名 | 当前为未签名安装包，使用 GNU target 编译 | 用 MSVC target 重编并代码签名，安装不再提示未知发布者 | [DESKTOP.md](./DESKTOP.md) |
 | G2 | fnOS 应用包签名与上架 | `dist/fnos/*.fpk` 仍是未签名测试包 | 导入开发者证书重新打包，通过应用中心安装检查 | [FNOS.md](./FNOS.md) |
-| G3 | 真实 PostgreSQL 实例常态化回归 | 已在临时 PG 16 实例跑通一次全流程，CI 仍使用 PGlite | 发布前脚本化 `initdb` 临时实例全流程，并纳入发布检查单 | ROADMAP 459 |
-| G4 | 旧版附件与备份目录迁移 | 新数据写入 `accounts/<accountId>/`；根目录旧文件没有自动迁移 | 幂等迁移 `uploads/`、`backups/` 旧文件到管理员目录，失败可回退 | [ACCOUNT_ISOLATION_PLAN.md](./ACCOUNT_ISOLATION_PLAN.md) |
-| G5 | 画板遗留项 | 图片附件化、分享只读、封面缩略图已完成；历史版本预览、多画板性能、移动端双指缩放未做 | 历史版本可预览画板；同页多画板不卡顿；移动端可双指缩放 | [PLAN-WHITEBOARD.md](./PLAN-WHITEBOARD.md) |
-| G6 | 邮件通知 | 站内通知与浏览器桌面通知可用；邮件通道未实现 | 可选配置 SMTP，提及/回复可发送一次邮件摘要 | `src/components/notifications.tsx` |
-| G7 | PostgreSQL 页面同步端到端覆盖 | 同步层已改用异步数据层，PG 仅验证 `sync/status`，未跑 S3 同步全流程 | 在 PGlite + S3 模拟环境跑推送/拉取/冲突/附件同步 | `src/lib/sync.ts`、`scripts/e2e/pg-run.mjs` |
+| G3 | 真实 PostgreSQL 实例常态化回归 | 已新增 `e2e:pg-real`：凭 `PG*` 环境变量自动建一次性库，真实 PG 16.14 跑通 69/69 后强制断开并删库；CI 仍使用 PGlite | 发布检查单执行 `pnpm e2e:pg-real`（凭据仅环境变量，不落仓库） | ROADMAP 459 |
+| G5 | 画板遗留项 | 历史版本预览、多画板懒加载已完成；`touch-action` 与 CDP 双指捏合（100% → 443%、页面视口不变）已纳入 UI 回归，尚缺真实手机确认 | 真机确认移动端可在画板内双指缩放，页面不随之缩放 | [PLAN-WHITEBOARD.md](./PLAN-WHITEBOARD.md) |
 
 ## 4. 后续计划（建议）
 
@@ -96,8 +98,8 @@
 
 ### P10 体验与协作（发布后迭代）
 
-- [ ] P10-1 画板收尾：历史版本画板预览、同页多画板性能、移动端双指缩放。
-- [ ] P10-2 通知增强：可选 SMTP 邮件摘要、通知偏好与免打扰时段。
+- [ ] P10-1 画板收尾：历史预览、多画板懒加载与双指捏合自动化已完成；剩余真实手机确认。
+- [ ] P10-2 通知增强：SMTP 邮件摘要已由 G6 交付；剩余通知偏好整合与免打扰时段。
 - [ ] P10-3 AI 可运维性：模型预设、用量与失败提示、超时重试，兼容本地/自托管模型。
 - [ ] P10-4 导入兼容：评估 Obsidian / 印象笔记等常见格式，沿用现有导入管线。
 - 验收：每项均有 e2e/单测覆盖，不引入第三方可执行插件。

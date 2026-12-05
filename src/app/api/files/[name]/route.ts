@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getUploadsDir } from "@/lib/db";
+import {
+  isLegacyIndexFile,
+  legacyUploadOwner,
+} from "@/lib/legacy-uploads";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { attachmentHeaders } from "@/lib/file-content";
 import { fileDownloadDeniedAsync } from "@/lib/file-permissions";
@@ -14,7 +18,7 @@ const NAME = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9]{1,10})?$/i;
 
 export async function GET(request: Request, { params }: Params) {
   const { name } = await params;
-  if (!NAME.test(name) || name.includes("..")) {
+  if (!NAME.test(name) || name.includes("..") || isLegacyIndexFile(name)) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
   const url = new URL(request.url);
@@ -33,9 +37,12 @@ export async function GET(request: Request, { params }: Params) {
     requestedId ? getUploadsDir(requestedId) : null,
     account && account.id !== requestedId ? getUploadsDir(account.id) : null,
     getUploadsDir(),
-  ].filter((directory): directory is string => Boolean(directory));
+  ].filter(
+    (directory, index, list): directory is string =>
+      directory !== null && list.indexOf(directory) === index,
+  );
 
-  for (const directory of directories) {
+  const read = async (directory: string) => {
     try {
       const file = await fs.readFile(
         path.join(/* turbopackIgnore: true */ directory, name),
@@ -47,7 +54,23 @@ export async function GET(request: Request, { params }: Params) {
         },
       });
     } catch {
-      /* try next directory */
+      return null;
+    }
+  };
+
+  for (const directory of directories) {
+    const response = await read(directory);
+    if (response) return response;
+  }
+
+  // 旧版根目录附件没有 account 参数；迁移后用索引把文件名指回管理员目录。
+  // 只在常规目录未命中时读索引，避免每个附件请求都多一次磁盘读取。
+  const legacyOwner = await legacyUploadOwner(name);
+  if (legacyOwner) {
+    const directory = getUploadsDir(legacyOwner);
+    if (!directories.includes(directory)) {
+      const response = await read(directory);
+      if (response) return response;
     }
   }
   return NextResponse.json({ error: "not found" }, { status: 404 });

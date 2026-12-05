@@ -22,6 +22,27 @@ export async function register() {
     console.error("[migrate] postgres failed", error);
   }
 
+  try {
+    const { migrateLegacyStorage } = await import("@/lib/storage-migration");
+    const report = await migrateLegacyStorage();
+    if (
+      report.uploads.pending > 0 ||
+      report.backups.pending > 0 ||
+      report.changed
+    ) {
+      console.info(
+        `[migrate] legacy storage uploads=${report.uploads.migrated}/${report.uploads.pending} backups=${report.backups.migrated}/${report.backups.pending} conflicts=${report.conflicts.length} failed=${report.errors.length}`,
+      );
+    }
+    if (report.ownerMissing && report.uploads.pending > 0) {
+      console.warn(
+        `[migrate] ${report.uploads.pending} legacy upload(s) kept: no owner account`,
+      );
+    }
+  } catch (error) {
+    console.error("[migrate] legacy storage failed", error);
+  }
+
   const run = async () => {
     try {
       const { purgeDueAccountsAsync } = await import("@/lib/account-deletion");

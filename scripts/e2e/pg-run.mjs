@@ -1,5 +1,6 @@
-// PostgreSQL 端到端冒烟：用 PGlite + pglite-socket 模拟真实 PG 连接，
-// 启动生产构建，走安装向导 → 重启 → 覆盖页面/搜索/备份/成员等路径。
+// PostgreSQL 端到端冒烟：默认用 PGlite + pglite-socket 模拟真实 PG 连接；
+// 设置 E2E_PG_URL 时直接连外部 PostgreSQL（由 pg-real-run.mjs 建临时库）。
+// 两种模式都启动生产构建，走安装向导 → 重启 → 覆盖页面/搜索/备份/成员等路径。
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +15,9 @@ const PASSWORD = "Pg-e2e-pass-1";
 const tempDir = mkdtempSync(path.join(tmpdir(), "shiguang-pg-e2e-"));
 const dataDir = path.join(tempDir, "data");
 const pgData = path.join(tempDir, "pglite");
-const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/postgres`;
+const externalUrl = process.env.E2E_PG_URL?.trim() ?? "";
+const databaseUrl =
+  externalUrl || `postgresql://postgres:postgres@127.0.0.1:${PG_PORT}/postgres`;
 
 function startPgServer() {
   return new Promise((resolve, reject) => {
@@ -118,7 +121,7 @@ async function main() {
   let web = null;
   let cookie = "";
   try {
-    pg = await startPgServer();
+    if (!externalUrl) pg = await startPgServer();
     web = await startWeb();
     let base = web.base;
 

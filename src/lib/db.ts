@@ -675,7 +675,7 @@ const globalWithDb = globalThis as unknown as { __lumenDb?: DatabaseSync };
 export type BackupRetention = { local: number; remote: number };
 
 export function getBackupsDir(): string {
-  return path.join(getDataDir(), "backups");
+  return path.join(getDataDir(), "backups", "admin");
 }
 
 const BACKUP_NAME = /^shiguang-\d{4}-\d{2}-\d{2}\.db$/;

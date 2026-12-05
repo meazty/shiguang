@@ -1,5 +1,6 @@
 import { newId, nowIso } from "@/lib/db";
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { asyncDeliverCommentEmails } from "@/lib/comment-email";
 import { extractMentions } from "@/lib/mention";
 import { roleForPageAsync } from "@/lib/permissions";
 import type { Account } from "@/lib/accounts";
@@ -139,14 +140,32 @@ export async function asyncNotifyCommentAsync(input: {
 
   if (recipients.size === 0) return;
   const createdAt = nowIso();
+  const page = await db.get<{ title?: string }>(
+    "SELECT title FROM pages WHERE id = ?",
+    [input.pageId],
+  );
+  const emailRecipients = new Map<string, CommentNotificationKind>();
   for (const [accountId, kind] of recipients) {
-    await db.run(
+    const result = await db.run(
       `INSERT INTO comment_notifications
          (id, account_id, page_id, comment_id, kind, actor_id, read_at, created_at)
        VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
        ON CONFLICT(comment_id, account_id) DO NOTHING`,
       [newId(), accountId, input.pageId, input.commentId, kind, authorId, createdAt],
     );
+    if (result.changes > 0) emailRecipients.set(accountId, kind);
+  }
+  if (emailRecipients.size > 0) {
+    void asyncDeliverCommentEmails({
+      pageId: input.pageId,
+      pageTitle: String(page?.title ?? ""),
+      preview: previewOf(input.body),
+      actorId: authorId,
+      actorName: input.author
+        ? input.author.displayName || input.author.username
+        : "有人",
+      recipients: emailRecipients,
+    });
   }
 }
 

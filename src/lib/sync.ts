@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getUploadsDir, nowIso } from "@/lib/db";
 import { getAsyncDbAdapter } from "@/lib/db/client";
+import { legacyUploadOwner } from "@/lib/legacy-uploads";
 import {
   asyncArchivePage,
   asyncCreatePage,
@@ -200,6 +201,21 @@ function serializePage(page: PageType): PageType {
   };
 }
 
+/** 远端 workspace 在本实例不存在时，落到本实例的第一个工作空间。 */
+async function localWorkspaceId(requested?: string | null): Promise<string | null> {
+  const db = getAsyncDbAdapter();
+  if (requested) {
+    const found = await db.get("SELECT id FROM workspaces WHERE id = ?", [
+      requested,
+    ]);
+    if (found) return requested;
+  }
+  const row = await db.get<{ id?: string }>(
+    "SELECT id FROM workspaces ORDER BY created_at ASC LIMIT 1",
+  );
+  return row?.id ?? null;
+}
+
 async function applyRemotePage(remote: RemotePage): Promise<void> {
   if (!remote.id || !remote.page) throw new Error("远端页面缺少 id");
   const page = remote.page;
@@ -238,7 +254,7 @@ async function applyRemotePage(remote: RemotePage): Promise<void> {
         JSON.stringify(page.tags ?? []),
         page.createdAt ?? nowIso(),
         page.updatedAt ?? nowIso(),
-        page.workspaceId ?? null,
+        await localWorkspaceId(page.workspaceId),
       ],
     );
   }
@@ -349,12 +365,24 @@ function conflictTitle(title: string): string {
   return `${title.trim() || "未命名"}（冲突副本 ${stamp}）`;
 }
 
-function localAssetName(url: string): string | null {
-  const match = /^\/api\/files\/([^/?#]+)$/.exec(url);
-  if (!match) return null;
-  const name = decodeURIComponent(match[1]);
-  if (!name || name.includes("..") || name.includes("\\")) return null;
-  return name;
+type LocalAsset = { name: string; accountId: string | null };
+
+/** 本地上传可能是根目录旧文件，也可能是 accounts/<id>/ 下的账号文件。 */
+function localAsset(url: string): LocalAsset | null {
+  try {
+    const parsed = new URL(url, "http://placeholder");
+    if (!parsed.pathname.startsWith("/api/files/")) return null;
+    const rest = parsed.pathname.slice("/api/files/".length);
+    if (!rest || rest.includes("/")) return null;
+    const name = decodeURIComponent(rest);
+    if (!name || name.includes("..") || name.includes("\\")) return null;
+    const account = parsed.searchParams.get("account");
+    const accountId =
+      account && /^[a-z0-9-]+$/i.test(account) ? account : null;
+    return { name, accountId };
+  } catch {
+    return null;
+  }
 }
 
 function mimeForAsset(name: string): string {
@@ -386,14 +414,34 @@ async function uploadLocalAsset(
 ): Promise<string | null> {
   const cached = cache.get(url);
   if (cached) return cached;
-  const name = localAssetName(url);
-  if (!name) return null;
+  const asset = localAsset(url);
+  if (!asset) return null;
+  const { name } = asset;
   const control = syncControl();
   if (control.cancelRequested) return null;
   const controller = new AbortController();
   control.controller = controller;
   try {
-    const buffer = await fs.promises.readFile(path.join(getUploadsDir(), name));
+    const legacyOwner = asset.accountId
+      ? null
+      : await legacyUploadOwner(name);
+    const directories = [
+      asset.accountId ? getUploadsDir(asset.accountId) : null,
+      legacyOwner ? getUploadsDir(legacyOwner) : null,
+      getUploadsDir(),
+    ].filter((directory): directory is string => Boolean(directory));
+    let buffer: Buffer | null = null;
+    for (const directory of directories) {
+      try {
+        buffer = await fs.promises.readFile(
+          path.join(/* turbopackIgnore: true */ directory, name),
+        );
+        break;
+      } catch {
+        /* try the next directory */
+      }
+    }
+    if (!buffer) throw new Error(`找不到附件 ${name}`);
     if (control.cancelRequested) return null;
     control.progress.phase = "attachments";
     control.progress.totalFiles += 1;
@@ -472,7 +520,7 @@ async function rewriteLocalAssets(
     if (
       (key === "url" || key === "src") &&
       typeof child === "string" &&
-      localAssetName(child)
+      localAsset(child)
     ) {
       const remote = await uploadLocalAsset(child, cache, report);
       next[key] = remote ?? child;
@@ -577,7 +625,7 @@ export async function runSync(): Promise<SyncReport> {
             /* a malformed doc is still synced as-is */
           }
         }
-        if (page.cover && localAssetName(page.cover)) {
+        if (page.cover && localAsset(page.cover)) {
           const remoteCover = await uploadLocalAsset(
             page.cover,
             assetCache,

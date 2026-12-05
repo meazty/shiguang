@@ -52,11 +52,11 @@ SQLite 专有部分（FTS5、WAL、`VACUUM INTO`）封装在存储层，迁移 P
 ### A3 文件与备份隔离（已完成）
 
 - `uploads/accounts/<accountId>/`；
-- `backups/accounts/<accountId>/`；
+- `backups/admin/`（管理员全局快照，不按账号分目录）；
 - `gallery/accounts/<accountId>/`；
-- 附件、图库、备份列表只列当前账号目录；
+- 附件、图库列表只列当前账号目录；备份列表仅管理员可见（全局快照）；
 - 旧文件迁移到管理员账号目录；
-- 上传、本地/S3 文件、附件、图库列表/读取/缩略图均按账号校验；整库备份/恢复仅管理员可用；旧附件迁移列入 [PLAN.md](./PLAN.md) G4。
+- 上传、本地/S3 文件、附件、图库列表/读取/缩略图均按账号校验；整库备份/恢复仅管理员可用；旧附件与备份迁移已完成（`scripts/e2e/legacy-storage.mjs`，15 项），旧附件 URL 经 `<dataDir>/legacy-uploads.json` 索引回退到管理员目录。
 - 验收：B 账号附件列表为空，无法读取 A 的文件路径。
 
 ### A4 查询与 API 全面加租户条件（已完成）
@@ -79,7 +79,7 @@ SQLite 专有部分（FTS5、WAL、`VACUUM INTO`）封装在存储层，迁移 P
 - 登录、页面、搜索、评论、版本、分享、页面锁、账号、成员、通知、AI 配置均已异步化；
 - PostgreSQL 双账号隔离已实测通过；
 - PostgreSQL JSON 备份导出与恢复已实测通过；
-- 页面同步层已改用异步数据层，PostgreSQL 不再返回 501；PG + S3 同步全流程覆盖见 [PLAN.md](./PLAN.md) G7；
+- 页面同步层已改用异步数据层，PostgreSQL 不再返回 501；PG + S3 同步全流程已由 `scripts/e2e/pg-sync-run.mjs` 覆盖（推送/拉取/冲突/附件/墓碑）；
 - 验收：两种数据库均可安装、登录、建页、保存、搜索，普通账号无法访问管理员数据。
 
 ## 执行顺序

@@ -10,9 +10,14 @@ pnpm e2e            # API + UI
 pnpm e2e:api        # 仅 API
 pnpm e2e:ui         # 仅 UI（需要本机 Chrome）
 pnpm e2e:pg         # PostgreSQL 模式（PGlite 线协议，无需 Docker）
+pnpm e2e:pg-real    # 外部真实 PostgreSQL（PG* 环境变量，自动建/删临时库）
+pnpm e2e:pg-sync    # PostgreSQL 双实例 + S3 同步（推送/拉取/冲突/附件/墓碑）
 pnpm e2e:backup-drill  # 加密备份空实例恢复演练（SQLite + PG）
+pnpm e2e:legacy-storage # 旧附件/旧备份迁移（自动 + 手动 + 幂等 + 冲突）
+pnpm e2e:email        # 邮件摘要（本地 SMTP sink、提及/回复、开关与权限）
 node scripts/e2e/db-views-ui.mjs  # 数据表多视图 UI 深挖（画廊/列表/看板分组/日历日期）
 node scripts/e2e/market-ui.mjs    # 模板市场 UI 深挖（安装/修复/详情页/导入导出与覆盖更新/合集导入确认/搜索/排序分页/启停/卸载）
+node scripts/e2e/whiteboard-ui.mjs # 画板 UI 深挖（历史版本预览/多画板懒加载/触摸手势与双指捏合）
 node scripts/e2e/graph-ui.mjs     # 知识图谱 UI 深挖（节点/连线/搜索/详情/孤立过滤）
 node scripts/e2e/sidebar-settings-ui.mjs  # 侧边栏入口开关（待办/收集箱/图谱/市场/持久化）
 node scripts/e2e/ui-visual-checks.mjs     # 登录双模式、账户/成员/回收站/备份/关于页视觉检查（截图到 shots/）
@@ -30,6 +35,16 @@ node scripts/e2e/ui-visual-checks.mjs     # 登录双模式、账户/成员/回�
 | `E2E_PG_SOCKET_PORT` | `55432` | PGlite 线协议端口 |
 
 注意：`pg-socket.mjs` 必须先动态导入并预热一次命名空间导出（该包 chunk 重导出在 Node 下首个读取可能为 `undefined`）；默认 shell 的 Node 16 无法运行，请使用项目要求的 Node ≥22.5。
+
+### 真实 PostgreSQL
+
+`pnpm e2e:pg-real` 通过标准 `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD`（可选 `PGDATABASE`、`PGSSLMODE=require`）连接管理库，创建一个一次性数据库，委托 `pg-run.mjs` 跑完整链路，结束后强制断开连接并删除该库。凭据只存在于进程环境变量中，不写入脚本或日志；请勿把连接串提交到仓库。管理账号需要 `CREATEDB` 权限。
+
+```bash
+PGHOST=… PGPORT=5433 PGUSER=… PGPASSWORD=… pnpm e2e:pg-real
+```
+
+也可设置 `E2E_PG_URL` 直接让 `pg-run.mjs` 复用既有数据库（该库会被安装/恢复流程改写，务必使用专用空库）。
 
 
 ## 两种模式

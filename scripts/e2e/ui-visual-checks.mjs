@@ -228,20 +228,41 @@ try {
 
     await clickTab("备份与迁移");
     await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[role="dialog"][aria-label="设置"]')
-          ?.textContent?.includes("整包迁移") ?? false,
+      () => {
+        const text =
+          document.querySelector('[role="dialog"][aria-label="设置"]')
+            ?.textContent ?? "";
+        return text.includes("整包迁移") && text.includes("旧版附件与备份");
+      },
       { timeout: 10_000 },
     );
     const backupText = await dialogText();
+    const legacyMigration = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
+      const button = [...(dialog?.querySelectorAll("button") ?? [])].find(
+        (item) => item.textContent?.includes("立即迁移"),
+      );
+      return {
+        exists: Boolean(button),
+        disabled: button?.disabled ?? null,
+        height: button ? getComputedStyle(button).height : null,
+      };
+    });
     await page.screenshot({ path: "shots/ui-settings-backup.png" });
     checker.check(
       "备份设置 UI 正常",
       backupText.includes("备份与恢复") &&
         backupText.includes("整包迁移") &&
-        backupText.includes("数据文件"),
+        backupText.includes("数据文件") &&
+        backupText.includes("旧数据迁移"),
       backupText.slice(0, 120).replace(/\s+/g, " "),
+    );
+    checker.check(
+      "旧数据迁移面板可用且无待迁移时禁用",
+      legacyMigration.exists &&
+        legacyMigration.disabled === true &&
+        legacyMigration.height === "32px",
+      JSON.stringify(legacyMigration),
     );
 
     await clickTab("关于拾光");
@@ -263,6 +284,40 @@ try {
         aboutText.includes("Tailwind CSS 4") &&
         aboutText.includes("操作手册"),
       aboutText.slice(0, 120).replace(/\s+/g, " "),
+    );
+
+    await clickTab("通知");
+    await page.waitForFunction(
+      () => {
+        const text =
+          document.querySelector('[role="dialog"][aria-label="设置"]')
+            ?.textContent ?? "";
+        return text.includes("邮件摘要") && text.includes("邮件服务（管理员）");
+      },
+      { timeout: 10_000 },
+    );
+    const mailText = await dialogText();
+    const mailControls = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
+      const email = dialog?.querySelector('input[placeholder="you@example.com"]');
+      const testButton = [...(dialog?.querySelectorAll("button") ?? [])].find(
+        (item) => item.textContent?.trim() === "发送测试邮件",
+      );
+      return {
+        emailHeight: email ? getComputedStyle(email).height : null,
+        testHeight: testButton ? getComputedStyle(testButton).height : null,
+      };
+    });
+    await page.screenshot({ path: "shots/ui-settings-notifications.png" });
+    checker.check(
+      "邮件通知设置 UI 正常",
+      mailText.includes("接收邮箱") &&
+        mailText.includes("邮件提醒") &&
+        mailText.includes("服务器地址") &&
+        mailText.includes("发送测试邮件") &&
+        mailControls.emailHeight === "32px" &&
+        mailControls.testHeight === "32px",
+      JSON.stringify(mailControls),
     );
 
     checker.check("无前端异常", errors.length === 0, errors.join(" | "));
