@@ -9,7 +9,7 @@ if (-not (Test-Path "desktop\app\server.js")) {
   throw "请先执行 node scripts/prepare-desktop.mjs 或准备 desktop/app。"
 }
 
-foreach ($name in @("server.js", "package.json", ".next", "node_modules", "public")) {
+foreach ($name in @("server.js", "package.json", ".next", "node_modules", "public", "db")) {
   $target = Join-Path $app $name
   if (Test-Path $target) { Remove-Item $target -Recurse -Force }
 }

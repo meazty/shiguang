@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   access_key_last_used_at timestamptz,
   username_changed_at timestamptz,
   totp_secret text,
-  totp_enabled_at timestamptz
+  totp_enabled_at timestamptz,
+  totp_last_step bigint
 );
 
 CREATE TABLE IF NOT EXISTS account_recovery_codes (
@@ -279,9 +280,15 @@ CREATE INDEX IF NOT EXISTS idx_notifications_account ON notifications(account_id
 
 CREATE TABLE IF NOT EXISTS inbox_items (
   id         text PRIMARY KEY,
+  account_id text,
   content    text NOT NULL,
   created_at timestamptz NOT NULL
 );
+ALTER TABLE inbox_items ADD COLUMN IF NOT EXISTS account_id text;
+UPDATE inbox_items SET account_id = (
+  SELECT id FROM accounts WHERE role = 'owner' ORDER BY created_at LIMIT 1
+) WHERE account_id IS NULL;
+CREATE INDEX IF NOT EXISTS idx_inbox_items_account ON inbox_items(account_id, created_at);
 
 CREATE TABLE IF NOT EXISTS page_templates (
   id          text PRIMARY KEY,
