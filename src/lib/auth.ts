@@ -81,12 +81,25 @@ export function disableAuth(): void {
   saveAuth({ ...config, enabled: false });
 }
 
+/**
+ * A config with auth enabled but no secret (older/restored databases) would
+ * sign sessions that can never verify, silently bouncing every login.
+ */
+function ensureSessionSecret(config: AuthConfig): string {
+  if (config.secret) return config.secret;
+  console.warn("[auth] session secret was missing; generated a new one");
+  const secret = crypto.randomBytes(32).toString("hex");
+  saveAuth({ ...config, secret });
+  return secret;
+}
+
 export function issueSession(input?: {
   userAgent?: string;
   ip?: string;
   accountId?: string;
 }): string {
   const config = readAuth();
+  const secret = ensureSessionSecret(config);
   const id = crypto.randomUUID();
   const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
   const now = new Date().toISOString();
@@ -104,7 +117,7 @@ export function issueSession(input?: {
       input?.accountId ?? null,
     );
   const signature = crypto
-    .createHmac("sha256", config.secret)
+    .createHmac("sha256", secret)
     .update(`v2:${id}:${expires}`)
     .digest("hex");
   return `${id}.${expires}.${signature}`;
@@ -341,6 +354,14 @@ export async function issueSessionAsync(input?: {
   accountId?: string;
 }): Promise<string> {
   const config = await readAuthAsync();
+  let secret = config.secret;
+  if (!secret) {
+    console.warn("[auth] session secret was missing; generated a new one");
+    secret = crypto.randomBytes(32).toString("hex");
+    await saveAuthAsync({ ...config, secret });
+    // Re-read so concurrent first logins converge on one stored secret.
+    secret = (await readAuthAsync()).secret || secret;
+  }
   const id = crypto.randomUUID();
   const expires = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
   const now = new Date().toISOString();
@@ -357,7 +378,7 @@ export async function issueSessionAsync(input?: {
     ],
   );
   const signature = crypto
-    .createHmac("sha256", config.secret)
+    .createHmac("sha256", secret)
     .update(`v2:${id}:${expires}`)
     .digest("hex");
   return `${id}.${expires}.${signature}`;

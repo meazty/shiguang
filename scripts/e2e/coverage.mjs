@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import {
   installOwner,
   login,
@@ -1113,6 +1114,32 @@ try {
     "成员不能查看或执行本地恢复",
     memberBackups.status === 403 && memberRestore.status === 403,
     `list=${memberBackups.status} restore=${memberRestore.status}`,
+  );
+
+  console.log("\n── 会话密钥自动修复 ──");
+  const raw = new DatabaseSync(db.dbPath);
+  const authRow = raw.prepare("SELECT value FROM meta WHERE key = 'auth'").get();
+  const authConfig = authRow ? JSON.parse(authRow.value) : {};
+  authConfig.enabled = true;
+  authConfig.secret = "";
+  raw
+    .prepare(
+      "INSERT INTO meta (key, value) VALUES ('auth', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+    .run(JSON.stringify(authConfig));
+  raw.close();
+
+  const healed = await login(base, "gapowner", "Gap-owner-456");
+  const healedAuth = await req(base, "/api/auth", {
+    headers: { cookie: healed.pair },
+  });
+  const healedHome = await req(base, "/", { headers: { cookie: healed.pair } });
+  checker.check(
+    "缺少会话密钥时登录自动补齐并可进入",
+    healed.ok &&
+      healedAuth.json()?.authenticated === true &&
+      healedHome.status === 200,
+    `login=${healed.status} auth=${healedAuth.json()?.authenticated} home=${healedHome.status}`,
   );
 } finally {
   checker.summary();

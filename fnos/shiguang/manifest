@@ -16,4 +16,4 @@ service_port          = 3210
 ctl_stop              = true
 checkport             = true
 changelog             = 1.0.0：首个公开版本，支持页面树、日记、待办、数据表格多视图、知识图谱、模板市场、评论通知、白板与分享；模板市场支持版本升级/修复、JSON 导入导出、模板包合集分享、覆盖确认、模板包详情页、排序分页与自定义包覆盖更新。
-checksum             = 1359f4ab2df950a68b40b48d8975e313
+checksum             = 0f52660c91fbb45ad2ed72bb409182e9

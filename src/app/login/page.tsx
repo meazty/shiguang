@@ -252,6 +252,11 @@ function LoginForm() {
         )}
 
         {notice && <p className="mt-2 text-[12px] text-accent">{notice}</p>}
+        {!notice && !error && params.get("expired") === "1" && (
+          <p className="mt-2 text-[12px] text-faint">
+            登录状态已失效，请重新登录。
+          </p>
+        )}
         {error && <p className="mt-2 text-[12px] text-danger">{error}</p>}
 
         <button

@@ -79,5 +79,8 @@ export default async function proxy(request: NextRequest) {
 
   const login = new URL("/login", request.url);
   login.searchParams.set("next", `${pathname}${search}`);
+  // A cookie that fails verification means the session did not stick; tell the
+  // user instead of silently looping back to the form.
+  if (cookie) login.searchParams.set("expired", "1");
   return NextResponse.redirect(login);
 }
