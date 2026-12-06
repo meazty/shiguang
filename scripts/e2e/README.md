@@ -14,7 +14,7 @@ pnpm e2e:pg-real    # 外部真实 PostgreSQL（PG* 环境变量，自动建/删
 pnpm e2e:pg-sync    # PostgreSQL 双实例 + S3 同步（推送/拉取/冲突/附件/墓碑）
 pnpm e2e:backup-drill  # 加密备份空实例恢复演练（SQLite + PG）
 pnpm e2e:legacy-storage # 旧附件/旧备份迁移（自动 + 手动 + 幂等 + 冲突）
-pnpm e2e:email        # 邮件摘要（本地 SMTP sink、提及/回复、开关与权限）
+pnpm e2e:email        # 邮件摘要（本地 SMTP sink、提及/回复、开关、免打扰与权限）
 node scripts/e2e/db-views-ui.mjs  # 数据表多视图 UI 深挖（画廊/列表/看板分组/日历日期）
 node scripts/e2e/market-ui.mjs    # 模板市场 UI 深挖（安装/修复/详情页/导入导出与覆盖更新/合集导入确认/搜索/排序分页/启停/卸载）
 node scripts/e2e/whiteboard-ui.mjs # 画板 UI 深挖（历史版本预览/多画板懒加载/触摸手势与双指捏合）

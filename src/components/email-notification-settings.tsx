@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Toggle } from "@/components/ui/controls";
+import type { QuietHours } from "@/lib/quiet-hours";
 
 type AccountMail = {
   email: string;
@@ -132,6 +133,126 @@ export function EmailNotificationSettings() {
           />
         </div>
       </Row>
+      {notice && (
+        <p className="pt-1 text-[11.5px] text-faint" role="status">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function deviceTimezone(fallback: string): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function QuietHoursSettings() {
+  const [quiet, setQuiet] = useState<QuietHours | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    const response = await fetch("/api/account/notifications", {
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+    const data = (await response.json()) as { quietHours?: QuietHours };
+    if (!data.quietHours) return;
+    setQuiet(data.quietHours);
+    try {
+      window.localStorage.setItem(
+        "shiguang:quiet-hours",
+        JSON.stringify(data.quietHours),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = async (next: QuietHours) => {
+    setQuiet(next);
+    setNotice("");
+    try {
+      const timezone = deviceTimezone(next.timezone);
+      const response = await fetch("/api/account/notifications", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ quietHours: { ...next, timezone } }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        quietHours?: QuietHours;
+        error?: string;
+      };
+      if (!response.ok || !data.quietHours) {
+        setNotice(data.error || "保存失败");
+        return;
+      }
+      setQuiet(data.quietHours);
+      try {
+        window.localStorage.setItem(
+          "shiguang:quiet-hours",
+          JSON.stringify(data.quietHours),
+        );
+      } catch {
+        /* ignore */
+      }
+      window.dispatchEvent(new Event("shiguang:notifications-refresh"));
+      setNotice("已保存");
+      setTimeout(() => setNotice(""), 2000);
+    } catch {
+      setNotice("保存失败");
+    }
+  };
+
+  if (!quiet) return null;
+  const zone = deviceTimezone(quiet.timezone);
+
+  return (
+    <div>
+      <Row
+        label="免打扰时段"
+        desc="时段内暂停邮件与桌面提醒，站内通知照常保留"
+      >
+        <Toggle
+          label="免打扰时段"
+          checked={quiet.enabled}
+          onChange={(enabled) => void save({ ...quiet, enabled })}
+        />
+      </Row>
+      {quiet.enabled && (
+        <Row label="时段" desc={`按当前设备时区（${zone}），跨午夜会自动按夜间处理`}>
+          <div className="flex items-center gap-2">
+            <input
+              type="time"
+              value={quiet.start}
+              aria-label="免打扰开始时间"
+              onChange={(event) => {
+                const start = event.target.value;
+                if (start) void save({ ...quiet, start });
+              }}
+              className={`${input} w-[108px]`}
+            />
+            <span className="text-[12px] text-faint">至</span>
+            <input
+              type="time"
+              value={quiet.end}
+              aria-label="免打扰结束时间"
+              onChange={(event) => {
+                const end = event.target.value;
+                if (end) void save({ ...quiet, end });
+              }}
+              className={`${input} w-[108px]`}
+            />
+          </div>
+        </Row>
+      )}
       {notice && (
         <p className="pt-1 text-[11.5px] text-faint" role="status">
           {notice}
@@ -330,37 +451,42 @@ export function SmtpSettings() {
             className={input}
           />
         </Field>
-        <div className="flex items-end gap-2">
-          <button
-            type="button"
-            className="lm-btn-secondary h-8 px-3 text-[12px]"
-            disabled={busy}
-            onClick={() => void save()}
-          >
-            保存
-          </button>
-          <button
-            type="button"
-            className="lm-btn-secondary h-8 px-3 text-[12px]"
-            disabled={busy || !view.configured}
-            onClick={() => void test()}
-          >
-            发送测试邮件
-          </button>
-          {view.configured && (
+        <div className="flex flex-col gap-1">
+          <span className="invisible text-[11.5px]" aria-hidden="true">
+            操作
+          </span>
+          <div className="flex h-8 items-center gap-2">
             <button
               type="button"
               className="lm-btn-secondary h-8 px-3 text-[12px]"
               disabled={busy}
-              onClick={() => void disable()}
+              onClick={() => void save()}
             >
-              停用
+              保存
             </button>
-          )}
+            <button
+              type="button"
+              className="lm-btn-secondary h-8 px-3 text-[12px]"
+              disabled={busy || !view.configured}
+              onClick={() => void test()}
+            >
+              发送测试邮件
+            </button>
+            {view.configured && (
+              <button
+                type="button"
+                className="lm-btn-secondary h-8 px-3 text-[12px]"
+                disabled={busy}
+                onClick={() => void disable()}
+              >
+                停用
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <p className="pt-2 text-[11px] leading-relaxed text-faint">
-        密码使用实例密钥加密保存，保存后不再回显；测试邮件发送到你在「邮件摘要」中填写的邮箱。
+        密码使用实例密钥加密保存，保存后不再回显；测试邮件发送到你在「接收邮箱」中填写的地址。
       </p>
       {notice && (
         <p className="pt-1 text-[11.5px] text-faint" role="status">

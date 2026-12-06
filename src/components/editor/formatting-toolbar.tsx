@@ -80,20 +80,6 @@ const COLORS = [
   { name: "red", label: "红色", text: "#d44c47", bg: "#fdebec" },
 ];
 
-/** 选中的节点不是可编辑文本（图片、表格等），文本样式对其无意义。 */
-const NON_TEXT_NODE_TYPES = new Set([
-  "image",
-  "video",
-  "audio",
-  "file",
-  "table",
-  "database",
-  "whiteboard",
-  "htmlEmbed",
-  "columns",
-  "column",
-]);
-
 /** 光标所在块本身没有可编辑文本（表格单元格里的光标仍属于文本）。 */
 const NON_TEXT_BLOCK_TYPES = new Set([
   "image",
@@ -103,6 +89,7 @@ const NON_TEXT_BLOCK_TYPES = new Set([
   "database",
   "whiteboard",
   "htmlEmbed",
+  "mermaid",
 ]);
 
 export function LumenFormattingToolbar() {
@@ -129,16 +116,14 @@ export function LumenFormattingToolbar() {
       } catch {
         hide = true;
       }
+      // 节点级选择（图片、表格、画板、流程图等原子块）没有可套用文本样式的内容；
+      // 文本样式只对真正的文本选择生效。
       const selectedNode = (
         current.prosemirrorState.selection as unknown as {
-          node?: { type?: { name?: string } };
+          node?: unknown;
         }
       ).node;
-      const selectedName = selectedNode?.type?.name ?? "";
-      if (
-        NON_TEXT_NODE_TYPES.has(selectedName) ||
-        NON_TEXT_BLOCK_TYPES.has(type)
-      ) {
+      if (selectedNode || NON_TEXT_BLOCK_TYPES.has(type)) {
         hide = true;
       }
       return {

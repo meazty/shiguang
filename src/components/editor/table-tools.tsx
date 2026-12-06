@@ -2,8 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
-import { AlignCenter, AlignLeft, AlignRight } from "@/components/ui/icons";
+import { useEditorState } from "@blocknote/react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Code2,
+  DistributeHorizontal,
+  Highlighter,
+  Italic,
+  Strikethrough,
+  Underline,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+
+type InlineStyleKey = "bold" | "italic" | "underline" | "strike" | "code";
+
+const INLINE_STYLES: {
+  key: InlineStyleKey;
+  label: string;
+  icon: React.ReactNode;
+}[] = [
+  { key: "bold", label: "加粗", icon: <Bold size={15} /> },
+  { key: "italic", label: "斜体", icon: <Italic size={15} /> },
+  { key: "underline", label: "下划线", icon: <Underline size={15} /> },
+  { key: "strike", label: "删除线", icon: <Strikethrough size={15} /> },
+  { key: "code", label: "行内代码", icon: <Code2 size={15} /> },
+];
 
 type Cell = {
   type: "tableCell";
@@ -49,6 +75,45 @@ const TABLE_COLORS = [
 ];
 
 const span = (value: unknown) => (typeof value === "number" ? value : 1);
+
+type InlineItem = {
+  type?: string;
+  styles?: Record<string, unknown>;
+  content?: InlineItem[];
+};
+
+function setInlineBold(nodes: unknown[], bold: boolean): unknown[] {
+  return nodes.map((node) => {
+    const item = node as InlineItem;
+    if (item.type === "link") {
+      return { ...item, content: setInlineBold(item.content ?? [], bold) };
+    }
+    if (item.type !== "text") return node;
+    const styles = { ...(item.styles ?? {}) };
+    if (bold) styles.bold = true;
+    else delete styles.bold;
+    return { ...item, styles };
+  });
+}
+
+function isInlineBold(nodes: unknown[]): boolean {
+  return nodes.every((node) => {
+    const item = node as InlineItem;
+    if (item.type === "link") return isInlineBold(item.content ?? []);
+    if (item.type !== "text") return true;
+    return Boolean(item.styles?.bold);
+  });
+}
+
+/** 表头 = 首行单元格使用灰色底且文字全部加粗。 */
+function isHeaderRow(content: TableContent): boolean {
+  const row = content.rows[0];
+  if (!row || row.cells.length === 0) return false;
+  return row.cells.every(
+    (cell) =>
+      cell.props.backgroundColor === "gray" && isInlineBold(cell.content),
+  );
+}
 
 /** Expand the table into a row/column grid of cell owners. */
 function buildGrid(content: TableContent): {
@@ -249,6 +314,21 @@ export function TableTools({
   const [colorMenu, setColorMenu] = useState<"text" | "background" | null>(null);
   const anchor = useRef<{ row: number; i: number } | null>(null);
   const dragging = useRef(false);
+
+  const activeStyles = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const styles = current.getActiveStyles();
+      return {
+        bold: Boolean(styles.bold),
+        italic: Boolean(styles.italic),
+        underline: Boolean(styles.underline),
+        strike: Boolean(styles.strike),
+        code: Boolean(styles.code),
+        highlight: styles.backgroundColor === "yellow",
+      };
+    },
+  });
 
   function cellAt(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return null;
@@ -649,6 +729,52 @@ export function TableTools({
     });
   }
 
+  function equalizeColumns() {
+    const current = selection;
+    if (!current) return;
+    const content = contentOf(current.tableId);
+    if (!content) return;
+    const { cols } = buildGrid(content);
+    const total = current.tableRight - current.tableLeft;
+    if (cols < 1 || total < cols * 24) return;
+    const width = Math.max(48, Math.round(total / cols));
+    rewrite((draft) => {
+      draft.columnWidths = Array.from({ length: cols }, () => width);
+    }, true);
+  }
+
+  function toggleHighlight() {
+    if (activeStyles.highlight) {
+      editor.removeStyles({ backgroundColor: "yellow" } as never);
+    } else {
+      editor.addStyles({ backgroundColor: "yellow" } as never);
+    }
+  }
+
+  function toggleHeaderRow() {
+    const current = selection;
+    if (!current) return;
+    const content = contentOf(current.tableId);
+    if (!content) return;
+    const active = isHeaderRow(content);
+    rewrite((draft) => {
+      for (const cell of draft.rows[0].cells) {
+        cell.props.backgroundColor = active ? "default" : "gray";
+        cell.content = setInlineBold(cell.content, !active);
+      }
+    }, true);
+    setSelection((prev) => (prev ? { ...prev } : prev));
+  }
+
+  function deleteTable() {
+    const current = selection;
+    if (!current) return;
+    editor.removeBlocks([current.tableId]);
+    onEdit();
+    setSelection(null);
+    anchor.current = null;
+  }
+
   useEffect(() => {
     const root = document.documentElement;
     const multi =
@@ -663,13 +789,16 @@ export function TableTools({
   }, [selection]);
   if (!selection) return null;
 
-  const beside = selection.tableRight + 360 <= selection.containerWidth;
+  const currentContent = contentOf(selection.tableId);
+  const headerActive = currentContent ? isHeaderRow(currentContent) : false;
+
+  const beside = selection.tableRight + 450 <= selection.containerWidth;
   const rawLeft = beside
     ? selection.tableRight + 10
     : Math.max(selection.cells[0].left, 8);
   const toolLeft = Math.min(
     rawLeft,
-    Math.max(8, selection.containerWidth - 330),
+    Math.max(8, selection.containerWidth - 448),
   );
 
   return (
@@ -694,6 +823,142 @@ export function TableTools({
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
+        <div className="lm-table-tools-row">
+          <div className="relative">
+            <button
+              type="button"
+              className={cn("lm-table-tool", colorMenu && "is-active")}
+              onClick={() =>
+                setColorMenu((value) => (value ? null : "text"))
+              }
+              title="文字与背景颜色"
+            >
+              颜色
+            </button>
+          </div>
+          {colorMenu && (
+            <div
+              className="lm-table-palette"
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <p className="lm-table-palette-title">文本颜色</p>
+              <div className="lm-table-swatches">
+                {TABLE_COLORS.map((color) => (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.label}
+                    onClick={() => applyColor("text", color.name)}
+                    className="lm-table-swatch"
+                    style={{ color: color.text }}
+                  >
+                    A
+                  </button>
+                ))}
+              </div>
+              <p className="lm-table-palette-title">背景颜色</p>
+              <div className="lm-table-swatches">
+                {TABLE_COLORS.map((color) => (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.label}
+                    onClick={() => applyColor("background", color.name)}
+                    className="lm-table-swatch lm-table-swatch-bg"
+                    style={{ background: color.bg }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            className="lm-table-tool"
+            onClick={clearContent}
+            title="清除选中单元格内容"
+          >
+            清除
+          </button>
+          <span className="lm-table-sep" />
+          {INLINE_STYLES.map((style) => (
+            <button
+              key={style.key}
+              type="button"
+              className={cn(
+                "lm-table-tool lm-table-icon",
+                activeStyles[style.key] && "is-active",
+              )}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() =>
+                editor.toggleStyles({ [style.key]: true } as never)
+              }
+              title={style.label}
+              aria-label={style.label}
+            >
+              {style.icon}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              activeStyles.highlight && "is-active",
+            )}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={toggleHighlight}
+            title="高亮"
+            aria-label="高亮"
+          >
+            <Highlighter size={15} />
+          </button>
+          <span className="lm-table-sep" />
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "left" && "is-active",
+            )}
+            onClick={() => align("left")}
+            title="左对齐"
+            aria-label="左对齐"
+          >
+            <AlignLeft size={15} />
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "center" && "is-active",
+            )}
+            onClick={() => align("center")}
+            title="居中对齐"
+            aria-label="居中对齐"
+          >
+            <AlignCenter size={15} />
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "lm-table-tool lm-table-icon",
+              selection.alignment === "right" && "is-active",
+            )}
+            onClick={() => align("right")}
+            title="右对齐"
+            aria-label="右对齐"
+          >
+            <AlignRight size={15} />
+          </button>
+          <span className="lm-table-sep" />
+          <button
+            type="button"
+            className="lm-table-tool lm-table-icon"
+            onClick={equalizeColumns}
+            title="均分列宽"
+            aria-label="均分列宽"
+          >
+            <DistributeHorizontal size={15} />
+          </button>
+        </div>
         <div className="lm-table-tools-row">
           <button
             type="button"
@@ -757,99 +1022,23 @@ export function TableTools({
           >
             删除列
           </button>
-        </div>
-        <div className="lm-table-tools-row">
-          <div className="relative">
-            <button
-              type="button"
-              className={cn("lm-table-tool", colorMenu && "is-active")}
-              onClick={() =>
-                setColorMenu((value) => (value ? null : "text"))
-              }
-              title="文字与背景颜色"
-            >
-              颜色
-            </button>
-            {colorMenu && (
-              <div
-                className="lm-table-palette"
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <p className="lm-table-palette-title">文本颜色</p>
-                <div className="lm-table-swatches">
-                  {TABLE_COLORS.map((color) => (
-                    <button
-                      key={color.name}
-                      type="button"
-                      title={color.label}
-                      onClick={() => applyColor("text", color.name)}
-                      className="lm-table-swatch"
-                      style={{ color: color.text }}
-                    >
-                      A
-                    </button>
-                  ))}
-                </div>
-                <p className="lm-table-palette-title">背景颜色</p>
-                <div className="lm-table-swatches">
-                  {TABLE_COLORS.map((color) => (
-                    <button
-                      key={color.name}
-                      type="button"
-                      title={color.label}
-                      onClick={() => applyColor("background", color.name)}
-                      className="lm-table-swatch lm-table-swatch-bg"
-                      style={{ background: color.bg }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            className="lm-table-tool"
-            onClick={clearContent}
-            title="清除选中单元格内容"
-          >
-            清除内容
-          </button>
           <span className="lm-table-sep" />
           <button
             type="button"
-            className={cn(
-              "lm-table-tool lm-table-icon",
-              selection.alignment === "left" && "is-active",
-            )}
-            onClick={() => align("left")}
-            title="左对齐"
-            aria-label="左对齐"
+            className={cn("lm-table-tool", headerActive && "is-active")}
+            onClick={toggleHeaderRow}
+            title="首行设为表头（加粗 + 灰色底）"
+            aria-label="表头"
           >
-            <AlignLeft size={15} />
+            表头
           </button>
           <button
             type="button"
-            className={cn(
-              "lm-table-tool lm-table-icon",
-              selection.alignment === "center" && "is-active",
-            )}
-            onClick={() => align("center")}
-            title="居中对齐"
-            aria-label="居中对齐"
+            className="lm-table-tool lm-table-danger"
+            onClick={deleteTable}
+            title="删除整个表格"
           >
-            <AlignCenter size={15} />
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "lm-table-tool lm-table-icon",
-              selection.alignment === "right" && "is-active",
-            )}
-            onClick={() => align("right")}
-            title="右对齐"
-            aria-label="右对齐"
-          >
-            <AlignRight size={15} />
+            删除表格
           </button>
         </div>
       </div>

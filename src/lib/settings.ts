@@ -40,6 +40,7 @@ export type PaperTone =
 export type UiFont = "lumen" | "system";
 export type Radius = "none" | "small" | "medium" | "large";
 export type PageIcons = "emoji" | "mono";
+export type PageSort = "manual" | "updated" | "created" | "title";
 export type Language = "zh" | "en";
 export type DateFormat = "full" | "relative" | "iso";
 export type NumberFormat = "grouped" | "plain";
@@ -85,6 +86,7 @@ export type Settings = {
   showInbox: boolean;
   showGraph: boolean;
   showMarket: boolean;
+  pageSort: PageSort;
   notificationsEnabled: boolean;
   desktopNotifications: boolean;
   reviewEnabled: boolean;
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showInbox: true,
   showGraph: true,
   showMarket: true,
+  pageSort: "manual",
   notificationsEnabled: true,
   desktopNotifications: false,
   reviewEnabled: true,

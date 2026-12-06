@@ -28,18 +28,22 @@ import {
   IconCopy,
   IconDatabase,
   IconDots,
+  IconDotsVertical,
   IconDownload,
   IconFileText,
+  IconFocusCentered,
   IconGripVertical,
   IconH1,
   IconH2,
   IconH3,
   IconH4,
+  IconHighlight,
   IconList,
   IconLock,
   IconLogout,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
+  IconLayoutDistributeHorizontal,
   IconListNumbers,
   IconPalette,
   IconHistory,
@@ -48,6 +52,7 @@ import {
   IconItalic,
   IconLanguage,
   IconLink,
+  IconMathFunction,
   IconMaximize,
   IconMenu2,
   IconMessageCircle,
@@ -62,6 +67,7 @@ import {
   IconSettings,
   IconShare,
   IconShield,
+  IconSitemap,
   IconSquareCheck,
   IconStar,
   IconStrikethrough,
@@ -89,6 +95,50 @@ function icon(Component: TablerIcon) {
   return Wrapped;
 }
 
+/** 双箭头没有 Tabler 对应形状（相背/相对），按 Lucide 几何补齐。 */
+function strokeIcon(paths: string[], displayName: string) {
+  const Wrapped = ({ stroke = 1.75, size = 24, ...props }: IconProps) => (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+  Wrapped.displayName = displayName;
+  return Wrapped;
+}
+
+/** 定位：单圆环 + 实心中心点（Tabler 自带圆点在 15px 下过小）。 */
+function DotTargetIcon({ stroke = 1.75, size = 24, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+DotTargetIcon.displayName = "DotTargetIcon";
+
 export const AlignLeft = icon(IconAlignLeft);
 export const AlignCenter = icon(IconAlignCenter);
 export const AlignRight = icon(IconAlignRight);
@@ -108,6 +158,14 @@ export const GearSix = Settings;
 export const ChevronLeft = icon(IconChevronLeft);
 export const ChevronRight = icon(IconChevronRight);
 export const ChevronDown = icon(IconChevronDown);
+export const ChevronsUpDown = strokeIcon(
+  ["m7 9 5-5 5 5", "m7 15 5 5 5-5"],
+  "ChevronsUpDown",
+);
+export const ChevronsDownUp = strokeIcon(
+  ["m7 4 5 5 5-5", "m7 20 5-5 5 5"],
+  "ChevronsDownUp",
+);
 export const X = icon(IconX);
 export const Close = X;
 export const Check = icon(IconCheck);
@@ -123,6 +181,11 @@ export const SlidersHorizontal = Sliders;
 export const Type = icon(IconTypography);
 export const TextAa = Type;
 export const TextT = Type;
+export const Formula = icon(IconMathFunction);
+export const Sitemap = icon(IconSitemap);
+export const DistributeHorizontal = icon(IconLayoutDistributeHorizontal);
+export const Locate = icon(IconFocusCentered);
+export const Target = DotTargetIcon;
 export const ArrowUp = icon(IconArrowUp);
 export const ArrowLeft = icon(IconArrowLeft);
 export const ArrowRight = icon(IconArrowRight);
@@ -153,6 +216,7 @@ export const Smile = icon(IconMoodSmile);
 export const Smiley = Smile;
 export const Image = icon(IconPhoto);
 export const More = icon(IconDots);
+export const MoreVertical = icon(IconDotsVertical);
 export const MoreHorizontal = More;
 export const DotsThree = More;
 export const Lightbulb = icon(IconBulb);
@@ -176,6 +240,7 @@ export const Bold = icon(IconBold);
 export const Italic = icon(IconItalic);
 export const Language = icon(IconLanguage);
 export const Underline = icon(IconUnderline);
+export const Highlighter = icon(IconHighlight);
 export const Strikethrough = icon(IconStrikethrough);
 export const Code2 = icon(IconCode);
 export const Code = Code2;

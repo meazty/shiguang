@@ -68,6 +68,11 @@ function blockToMarkdown(block: BlockNode, indent = ""): string {
       lines.push(`${indent}\`\`\`${language}\n${text}\n${indent}\`\`\``);
       break;
     }
+    case "mermaid": {
+      const code = String(props.code ?? "");
+      if (code.trim()) lines.push(`${indent}\`\`\`mermaid\n${code}\n${indent}\`\`\``);
+      break;
+    }
     case "divider":
       lines.push(`${indent}---`);
       break;

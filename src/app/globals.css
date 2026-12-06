@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@blocknote/shadcn/style.css";
+@import "@blocknote/math-block/style.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -1463,6 +1464,12 @@ html[data-code-highlight="0"] .lumen-editor [data-content-type="codeBlock"] span
   gap: 2px;
 }
 
+/* 颜色入口在表格工具首行，面板向下展开，避免遮住上方表格。 */
+.lm-table-tools .lm-table-palette {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
 .lm-table-tool {
   display: inline-flex;
   align-items: center;
@@ -1935,6 +1942,22 @@ html[data-show-brand="0"] .home-brand {
 
 .sidebar-row.drop-inside {
   box-shadow: inset 0 0 0 2px var(--lm-accent);
+}
+
+.sidebar-row.is-located {
+  animation: lm-locate-flash 1.6s ease-out;
+}
+
+@keyframes lm-locate-flash {
+  0%,
+  70% {
+    background: var(--lm-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--lm-accent);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
 }
 /* ------------------------------- review ---------------------------------- */
 
@@ -3584,6 +3607,21 @@ html[data-accent-material="glass"] .lm-btn-accent {
 .lm-html-embed {
   width: 100%;
   align-self: stretch;
+}
+/* Mermaid blocks stretch like other embeds; the SVG scales to note width. */
+.lumen-editor .bn-block-content[data-content-type="mermaid"],
+.lm-mermaid-block {
+  width: 100%;
+  align-self: stretch;
+}
+.lm-mermaid {
+  width: 100%;
+  overflow-x: auto;
+  text-align: center;
+}
+.lm-mermaid svg {
+  height: auto;
+  margin: 0 auto;
 }
 /* Login: soft aurora background with a quiet paper grain. */
 .login-stage {

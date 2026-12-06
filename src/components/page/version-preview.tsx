@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { latexToHTMLString } from "@blocknote/math-block";
 import { WhiteboardPreview } from "@/components/editor/whiteboard-preview";
+import { MermaidDiagram } from "@/components/editor/mermaid-diagram";
 
 type Inline = {
   type?: string;
@@ -18,11 +20,22 @@ type Block = {
   children?: Block[];
 };
 
+function plainText(nodes: Inline[] | undefined): string {
+  if (!nodes) return "";
+  return nodes
+    .map((node) => node.text ?? plainText(node.content))
+    .join("");
+}
+
 function inlineText(nodes: Inline[] | undefined): ReactNode {
   if (!nodes) return null;
   return nodes.map((node, index) => {
     if (node.type === "pageLink") return node.props?.title ?? "页面链接";
     if (node.type === "link") return inlineText(node.content);
+    if (node.type === "math") {
+      const html = latexToHTMLString(plainText(node.content), true).htmlString;
+      return <span key={index} dangerouslySetInnerHTML={{ __html: html }} />;
+    }
     const styles = (node as { styles?: Record<string, boolean> }).styles ?? {};
     let value: ReactNode = node.text ?? inlineText(node.content);
     if (styles.bold) value = <strong>{value}</strong>;
@@ -137,6 +150,31 @@ function renderBlock(block: Block, index?: number): ReactNode {
   }
   if (block.type === "divider") {
     return <hr key={key} className="my-3 border-line" />;
+  }
+  if (block.type === "mathBlock") {
+    const html = latexToHTMLString(plainText(block.content), false).htmlString;
+    return (
+      <div
+        key={key}
+        className="my-2 overflow-x-auto"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+  if (block.type === "mermaid") {
+    const code = typeof props.code === "string" ? props.code : "";
+    return (
+      <div key={key} className="space-y-1">
+        <p className="text-[10.5px] uppercase tracking-[0.12em] text-faint">
+          流程图
+        </p>
+        {code.trim() ? (
+          <MermaidDiagram code={code} eager />
+        ) : (
+          <p className="text-[12px] text-faint">空流程图</p>
+        )}
+      </div>
+    );
   }
   if (block.type === "whiteboard") {
     const scene = typeof props.scene === "string" ? props.scene : "";

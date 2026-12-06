@@ -4,7 +4,13 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, ChevronRight } from "@/components/ui/icons";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+} from "@/components/ui/icons";
 import {
   Archive,
   ArrowUp,
@@ -23,15 +29,19 @@ import {
   Lock,
   MagnifyingGlass,
   More,
+  MoreVertical,
   PanelLeftClose,
   Plus,
   Puzzle,
   ShareNetwork,
   Star,
+  Target,
   Trash,
   Type,
+  Upload,
 } from "@/components/ui/icons";
 import { SettingsDialog } from "@/components/settings-dialog";
+import { ImportMarkdown } from "@/components/import-markdown";
 import { NotificationCenter } from "@/components/notifications";
 import { PageIcon } from "@/components/page-icon";
 import { PagePicker } from "@/components/page/pickers";
@@ -43,7 +53,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { NewPageButton } from "@/components/new-page-button";
 import { LocalDrafts } from "@/components/local-drafts";
 import type { Page } from "@/lib/types";
-import { loadSettings } from "@/lib/settings";
+import { loadSettings, applySettings, type PageSort } from "@/lib/settings";
 import {
   getActiveWorkspaceId,
   setActiveWorkspaceId,
@@ -56,7 +66,20 @@ import { tagColorClass } from "@/lib/tag-color";
 
 type Node = Page & { children: Node[] };
 
-function buildTree(pages: Page[]): Node[] {
+function comparePages(a: Page, b: Page, sort: PageSort): number {
+  if (sort === "updated") {
+    return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+  }
+  if (sort === "created") {
+    return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+  }
+  if (sort === "title") {
+    return (a.title || "未命名").localeCompare(b.title || "未命名", "zh-CN");
+  }
+  return a.position.localeCompare(b.position);
+}
+
+function buildTree(pages: Page[], sort: PageSort = "manual"): Node[] {
   const map = new Map<string, Node>();
   for (const page of pages) map.set(page.id, { ...page, children: [] });
   const roots: Node[] = [];
@@ -67,13 +90,27 @@ function buildTree(pages: Page[]): Node[] {
       roots.push(node);
     }
   }
-  const sort = (list: Node[]) => {
-    list.sort((a, b) => a.position.localeCompare(b.position));
-    list.forEach((n) => sort(n.children));
+  const sortNodes = (list: Node[]) => {
+    list.sort((a, b) => comparePages(a, b, sort));
+    list.forEach((n) => sortNodes(n.children));
   };
-  sort(roots);
+  sortNodes(roots);
   return roots;
 }
+
+const PAGE_SORT_OPTIONS: {
+  value: PageSort;
+  label: string;
+  icon: typeof Clock;
+}[] = [
+  { value: "manual", label: "手动排序", icon: DotsSixVertical },
+  { value: "updated", label: "最近更新", icon: Clock },
+  { value: "created", label: "创建时间", icon: CalendarDots },
+  { value: "title", label: "标题", icon: Type },
+];
+
+const HEADER_MENU_WIDTH = 204;
+const HEADER_MENU_HEIGHT = 344;
 
 function SidebarComponent({
   pages,
@@ -113,7 +150,28 @@ function SidebarComponent({
     [pages, activeId],
   );
   const [pageLimit, setPageLimit] = useState(80);
-  const tree = useMemo(() => buildTree(scopedPages), [scopedPages]);
+  const [pageSort, setPageSort] = useState<PageSort>("manual");
+  useEffect(() => {
+    const stored = loadSettings().pageSort;
+    if (stored) setPageSort(stored);
+  }, []);
+  const tree = useMemo(
+    () => buildTree(scopedPages, pageSort),
+    [scopedPages, pageSort],
+  );
+  const expandableIds = useMemo(() => {
+    const ids: string[] = [];
+    const walk = (nodes: Node[]) => {
+      for (const node of nodes) {
+        if (node.children.length > 0) {
+          ids.push(node.id);
+          walk(node.children);
+        }
+      }
+    };
+    walk(tree);
+    return ids;
+  }, [tree]);
 
   useEffect(() => {
     setPageLimit(80);
@@ -132,9 +190,98 @@ function SidebarComponent({
     [scopedPages],
   );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const canCollapse = expandableIds.some((id) => !collapsed.has(id));
+  const canExpand = expandableIds.some((id) => collapsed.has(id));
+  const [locatedId, setLocatedId] = useState<string | null>(null);
+  const [headerMenu, setHeaderMenu] = useState<
+    { left: number; top: number } | null
+  >(null);
+  const headerMenuRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!headerMenu) return;
+    const close = () => setHeaderMenu(null);
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof globalThis.Node &&
+        (headerMenuRef.current?.contains(target) ||
+          moreButtonRef.current?.contains(target))
+      ) {
+        return;
+      }
+      close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [headerMenu]);
   const [childLimits, setChildLimits] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const onLocate = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      if (!id) return;
+      const ancestors: string[] = [];
+      let cursor = pages.find((item) => item.id === id);
+      while (cursor?.parentId) {
+        const parentId = cursor.parentId;
+        ancestors.push(parentId);
+        cursor = pages.find((item) => item.id === parentId);
+      }
+      if (ancestors.length > 0) {
+        setCollapsed((prev) => {
+          const next = new Set(prev);
+          ancestors.forEach((ancestor) => next.delete(ancestor));
+          return next;
+        });
+      }
+      const pathIds = [...ancestors].reverse().concat(id);
+      setChildLimits((current) => {
+        let next: Record<string, number> | null = null;
+        for (let i = 0; i < pathIds.length - 1; i += 1) {
+          const childIndex = pages
+            .filter((item) => item.parentId === pathIds[i])
+            .findIndex((item) => item.id === pathIds[i + 1]);
+          if (childIndex < 0) continue;
+          const needed = childIndex + 1;
+          if ((current[pathIds[i]] ?? 40) >= needed) continue;
+          next ??= { ...current };
+          next[pathIds[i]] = needed;
+        }
+        return next ?? current;
+      });
+      const rootId = ancestors.length > 0 ? ancestors[ancestors.length - 1] : id;
+      const rootIndex = tree.findIndex((node) => node.id === rootId);
+      if (rootIndex >= 0) {
+        setPageLimit((limit) => Math.max(limit, rootIndex + 1));
+      }
+      window.setTimeout(() => {
+        const row = document.querySelector(`[data-page-row="${id}"]`);
+        row?.scrollIntoView({ block: "center" });
+        setLocatedId(id);
+        window.setTimeout(
+          () => setLocatedId((current) => (current === id ? null : current)),
+          1700,
+        );
+      }, 60);
+    };
+    window.addEventListener("shiguang:locate-page", onLocate);
+    return () => window.removeEventListener("shiguang:locate-page", onLocate);
+  }, [pages, tree]);
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTrash, setSettingsTrash] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [prefs, setPrefs] = useState({
     showBrand: true,
     showFavorites: true,
@@ -477,6 +624,17 @@ function SidebarComponent({
     });
   }
 
+  function changePageSort(next: PageSort) {
+    setPageSort(next);
+    applySettings({ ...loadSettings(), pageSort: next });
+    setHeaderMenu(null);
+  }
+
+  function openSettings(atTrash = false) {
+    setSettingsTrash(atTrash);
+    setSettingsOpen(true);
+  }
+
   function isWithin(candidateId: string, ancestorId: string): boolean {
     let cursor = pages.find((page) => page.id === candidateId)?.parentId ?? null;
     const seen = new Set<string>();
@@ -705,7 +863,7 @@ function SidebarComponent({
     return (
       <div key={node.id}>
         <div
-          draggable={renaming?.id !== node.id}
+          draggable={pageSort === "manual" && renaming?.id !== node.id}
           data-page-row={node.id}
           onPointerDown={(event) => {
             if (event.pointerType !== "touch" || selectMode) return;
@@ -801,6 +959,7 @@ function SidebarComponent({
             dropMode === "before" && "drop-before",
             dropMode === "after" && "drop-after",
             dropMode === "inside" && "drop-inside",
+            locatedId === node.id && "is-located",
           )}
           style={{ paddingLeft: depth * 12 + 2 }}
         >
@@ -975,7 +1134,7 @@ function SidebarComponent({
           </button>
           <NotificationCenter />
           <button
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => openSettings()}
             className="ghost-btn h-8 w-8 shrink-0 justify-center p-0"
             aria-label="设置"
             title="设置"
@@ -1030,7 +1189,7 @@ function SidebarComponent({
                   type="button"
                   onClick={() => {
                     setWorkspaceMenuOpen(false);
-                    setSettingsOpen(true);
+                    openSettings();
                   }}
                   className="lm-popover-item"
                 >
@@ -1231,30 +1390,189 @@ function SidebarComponent({
         <span className="text-[11px] font-medium text-faint">页面</span>
         <div className="flex items-center gap-0.5">
           <button
+            type="button"
+            disabled={!currentPage}
             onClick={() => {
-              setSelectMode((value) => !value);
-              setSelected(new Set());
+              if (!currentPage) return;
+              window.dispatchEvent(
+                new CustomEvent("shiguang:locate-page", {
+                  detail: { id: currentPage.id },
+                }),
+              );
             }}
-            aria-pressed={selectMode}
-            className={cn(
-              "flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink",
-              selectMode && "bg-accent-soft text-accent",
-            )}
-            aria-label="多选页面"
-            title="多选页面"
+            className="flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+            aria-label="定位当前页面"
+            title="定位当前页面"
           >
-            <CheckSquare size={15} />
+            <Target size={15} />
           </button>
           <button
-            onClick={() => createPage(null)}
-            className="flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink"
-            aria-label="新建页面"
-            title="新建页面"
+            type="button"
+            disabled={!canExpand}
+            onClick={() => setCollapsed(new Set())}
+            className="flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+            aria-label="全部展开"
+            title="全部展开"
           >
-            <Plus size={17} />
+            <ChevronsUpDown size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!canCollapse}
+            onClick={() => setCollapsed(new Set(expandableIds))}
+            className="flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+            aria-label="全部折叠"
+            title="全部折叠"
+          >
+            <ChevronsDownUp size={15} />
+          </button>
+          <button
+            ref={moreButtonRef}
+            type="button"
+            onClick={(event) => {
+              if (headerMenu) {
+                setHeaderMenu(null);
+                return;
+              }
+              const rect = event.currentTarget.getBoundingClientRect();
+              setHeaderMenu({
+                left: Math.max(
+                  8,
+                  Math.min(
+                    rect.right - HEADER_MENU_WIDTH,
+                    window.innerWidth - HEADER_MENU_WIDTH - 8,
+                  ),
+                ),
+                top: Math.max(
+                  8,
+                  Math.min(
+                    rect.bottom + 4,
+                    window.innerHeight - HEADER_MENU_HEIGHT,
+                  ),
+                ),
+              });
+            }}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(headerMenu)}
+            className={cn(
+              "flex h-5 w-5 items-center justify-center rounded text-faint transition hover:bg-hover hover:text-ink",
+              headerMenu && "bg-hover text-ink",
+            )}
+            aria-label="更多页面操作"
+            title="更多"
+          >
+            <MoreVertical size={16} />
           </button>
         </div>
       </div>
+
+      {headerMenu &&
+        createPortal(
+          <div
+            ref={headerMenuRef}
+            role="menu"
+            aria-label="页面操作"
+            className="lm-popover"
+            style={{
+              position: "fixed",
+              left: headerMenu.left,
+              top: headerMenu.top,
+              width: HEADER_MENU_WIDTH,
+              minWidth: HEADER_MENU_WIDTH,
+            }}
+          >
+            <p className="lm-popover-heading">页面</p>
+            <button
+              type="button"
+              role="menuitem"
+              className="lm-popover-item"
+              onClick={() => {
+                setHeaderMenu(null);
+                void createPage(null);
+              }}
+            >
+              <span className="lm-popover-icon">
+                <Plus size={16} />
+              </span>
+              <span className="lm-popover-label">新建页面</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="lm-popover-item"
+              onClick={() => {
+                setHeaderMenu(null);
+                setSelectMode((value) => !value);
+                setSelected(new Set());
+              }}
+            >
+              <span className="lm-popover-icon">
+                <CheckSquare size={16} />
+              </span>
+              <span className="lm-popover-label">
+                {selectMode ? "退出多选" : "多选页面"}
+              </span>
+            </button>
+            <div className="lm-popover-sep" />
+            <button
+              type="button"
+              role="menuitem"
+              className="lm-popover-item"
+              onClick={() => {
+                setHeaderMenu(null);
+                setImportOpen(true);
+              }}
+            >
+              <span className="lm-popover-icon">
+                <Upload size={16} />
+              </span>
+              <span className="lm-popover-label">导入文件</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="lm-popover-item"
+              onClick={() => {
+                setHeaderMenu(null);
+                openSettings(true);
+              }}
+            >
+              <span className="lm-popover-icon">
+                <Trash size={16} />
+              </span>
+              <span className="lm-popover-label">回收站</span>
+            </button>
+            <div className="lm-popover-sep" />
+            <p className="lm-popover-heading">排序方式</p>
+            {PAGE_SORT_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={pageSort === option.value}
+                  className="lm-popover-item"
+                  onClick={() => changePageSort(option.value)}
+                >
+                  <span className="lm-popover-icon">
+                    <Icon size={16} />
+                  </span>
+                  <span className="lm-popover-label">{option.label}</span>
+                  {pageSort === option.value && (
+                    <Check size={14} className="text-muted" />
+                  )}
+                </button>
+              );
+            })}
+            {pageSort !== "manual" && (
+              <p className="px-2.5 pb-1 pt-0.5 text-[11px] text-faint">
+                切回手动排序后可拖拽调整
+              </p>
+            )}
+          </div>,
+          document.body,
+        )}
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {tree.length === 0 ? (
@@ -1543,7 +1861,22 @@ function SidebarComponent({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         dbPath={dbPath}
+        initialTab={settingsTrash ? "trash" : undefined}
       />
+
+      <Modal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="导入文件"
+        width={460}
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-[12.5px] text-muted">
+            支持 Markdown、HTML 与 JSON，导入后会生成新页面。
+          </p>
+          <ImportMarkdown onDone={() => setImportOpen(false)} />
+        </div>
+      </Modal>
     </aside>
   );
 }

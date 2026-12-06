@@ -35,7 +35,14 @@ await page.goto(
 );
 await new Promise((r) => setTimeout(r, 600));
 await page.evaluate(() => {
-  document.querySelector('button[title="多选页面"]')?.click();
+  document.querySelector('button[title="更多"]')?.click();
+});
+await new Promise((r) => setTimeout(r, 200));
+await page.evaluate(() => {
+  const item = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find(
+    (element) => element.textContent?.trim() === "多选页面",
+  );
+  item?.click();
 });
 await new Promise((r) => setTimeout(r, 200));
 await page.evaluate(() => {

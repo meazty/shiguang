@@ -14,7 +14,11 @@ import { MigrationPanel } from "@/components/migration-panel";
 import { LegacyStoragePanel } from "@/components/legacy-storage-panel";
 import { VersionMaintenance } from "@/components/version-maintenance";
 import { AuditPanel } from "@/components/audit-panel";
-import { EmailNotificationSettings, SmtpSettings } from "@/components/email-notification-settings";
+import {
+  EmailNotificationSettings,
+  QuietHoursSettings,
+  SmtpSettings,
+} from "@/components/email-notification-settings";
 import { BackupPanel } from "@/components/backup-panel";
 import { ImportMarkdown } from "@/components/import-markdown";
 import { PageCleanup } from "@/components/page-cleanup";
@@ -172,13 +176,18 @@ export function SettingsDialog({
   open,
   onClose,
   dbPath,
+  initialTab,
 }: {
   open: boolean;
   onClose: () => void;
   dbPath: string;
+  initialTab?: Tab;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("prefs");
+  useEffect(() => {
+    if (open && initialTab) setTab(initialTab);
+  }, [open, initialTab]);
   const confirm = useConfirm();
   const [query, setQuery] = useState("");
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
@@ -1179,27 +1188,7 @@ export function SettingsDialog({
 
             {tab === "notifications" && (
               <>
-                <Section title="邮件摘要">
-                  <EmailNotificationSettings />
-                </Section>
-                {role === "owner" && (
-                  <Section title="邮件服务（管理员）">
-                    <SmtpSettings />
-                  </Section>
-                )}
-                <Section title="提醒">
-                  <Row
-                    label="启用提醒"
-                    desc="页面提醒到点后出现在右上角通知中心"
-                  >
-                    <Toggle
-                      label="启用提醒"
-                      checked={settings.notificationsEnabled}
-                      onChange={(notificationsEnabled) =>
-                        update({ notificationsEnabled })
-                      }
-                    />
-                  </Row>
+                <Section title="通知方式">
                   <Row
                     label="桌面通知"
                     desc="应用打开时，用系统通知提醒；需要浏览器授权"
@@ -1233,6 +1222,29 @@ export function SettingsDialog({
                         }}
                       />
                     </div>
+                  </Row>
+                  <EmailNotificationSettings />
+                </Section>
+                {role === "owner" && (
+                  <Section title="邮件服务（管理员）">
+                    <SmtpSettings />
+                  </Section>
+                )}
+                <Section title="免打扰">
+                  <QuietHoursSettings />
+                </Section>
+                <Section title="提醒">
+                  <Row
+                    label="启用提醒"
+                    desc="页面提醒到点后出现在右上角通知中心"
+                  >
+                    <Toggle
+                      label="启用提醒"
+                      checked={settings.notificationsEnabled}
+                      onChange={(notificationsEnabled) =>
+                        update({ notificationsEnabled })
+                      }
+                    />
                   </Row>
                 </Section>
                 <Section title="每日回顾">

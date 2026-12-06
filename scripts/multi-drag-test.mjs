@@ -47,8 +47,15 @@ await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
 await page.goto(base, { waitUntil: "networkidle0" });
 await new Promise((r) => setTimeout(r, 700));
 await page.evaluate(() =>
-  document.querySelector('button[aria-label="多选页面"]')?.click(),
+  document.querySelector('button[title="更多"]')?.click(),
 );
+await new Promise((r) => setTimeout(r, 200));
+await page.evaluate(() => {
+  const item = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find(
+    (element) => element.textContent?.trim() === "多选页面",
+  );
+  item?.click();
+});
 await new Promise((r) => setTimeout(r, 300));
 for (const id of [first.id, second.id]) {
   await page.evaluate((pageId) => {

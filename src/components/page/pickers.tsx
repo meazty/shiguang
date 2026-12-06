@@ -99,7 +99,7 @@ export function PagePicker({
       <div className="lm-field-wrap flex items-center gap-2 rounded-md px-2.5">
         <Search size={14} className="text-faint" />
         <input
-          autoFocus
+          data-dialog-autofocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索页面…"

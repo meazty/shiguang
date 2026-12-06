@@ -1,5 +1,6 @@
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { asyncSendMail, isReasonableEmail } from "@/lib/mail";
+import { isWithinQuietHours, parseQuietHours } from "@/lib/quiet-hours";
 
 export type CommentEmailKind = "mention" | "reply";
 
@@ -59,25 +60,38 @@ export async function asyncDeliverCommentEmails(input: {
   try {
     const db = getAsyncDbAdapter();
     const ids = targets.map(([accountId]) => accountId);
-    const rows = await db.all<{ id: string; email: string }>(
-      `SELECT a.id AS id, s.value AS email
+    const rows = await db.all<{
+      id: string;
+      email: string;
+      quiet_hours: string | null;
+    }>(
+      `SELECT a.id AS id, s.value AS email, q.value AS quiet_hours
          FROM accounts a
          JOIN account_settings s ON s.account_id = a.id AND s.key = 'email'
          LEFT JOIN account_settings n
            ON n.account_id = a.id AND n.key = 'email_notifications'
+        LEFT JOIN account_settings q
+           ON q.account_id = a.id AND q.key = 'quiet_hours'
         WHERE a.id IN (${ids.map(() => "?").join(",")})
           AND a.disabled_at IS NULL
           AND a.deletion_requested_at IS NULL
           AND COALESCE(n.value, '1') <> '0'`,
       ids,
     );
-    const emails = new Map(
-      rows.map((row) => [String(row.id), String(row.email ?? "").trim()]),
+    const targetsById = new Map(
+      rows.map((row) => [
+        String(row.id),
+        {
+          email: String(row.email ?? "").trim(),
+          quiet: parseQuietHours(row.quiet_hours),
+        },
+      ]),
     );
     let sent = 0;
     for (const [accountId, kind] of targets) {
-      const to = emails.get(accountId) ?? "";
-      if (!isReasonableEmail(to)) continue;
+      const target = targetsById.get(accountId);
+      if (!target || !isReasonableEmail(target.email)) continue;
+      if (isWithinQuietHours(target.quiet)) continue;
       const { subject, text } = buildCommentEmail({
         kind,
         pageTitle: input.pageTitle,
@@ -85,7 +99,7 @@ export async function asyncDeliverCommentEmails(input: {
         preview: input.preview,
         pageId: input.pageId,
       });
-      const result = await asyncSendMail({ to, subject, text });
+      const result = await asyncSendMail({ to: target.email, subject, text });
       if (result.ok) sent += 1;
     }
     return sent;

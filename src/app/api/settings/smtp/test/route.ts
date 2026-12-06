@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   const email = (await getAccountSettingAsync(account.id, "email"))?.trim() ?? "";
   if (!isReasonableEmail(email)) {
     return NextResponse.json(
-      { error: "请先在「邮件摘要」中填写接收邮箱" },
+      { error: "请先在「接收邮箱」中填写地址" },
       { status: 400 },
     );
   }

@@ -12,6 +12,10 @@ import {
 import { BlockNoteViewRaw as BlockNoteView } from "@blocknote/react";
 import { zh } from "@blocknote/core/locales";
 import {
+  getMathSlashMenuItems,
+  locales as mathLocales,
+} from "@blocknote/math-block";
+import {
   FormattingToolbarController,
   SuggestionMenuController,
   getDefaultReactSlashMenuItems,
@@ -33,6 +37,7 @@ import { repairMarkdownBlocks } from "@/components/editor/markdown-fix";
 import { PageIcon } from "@/components/page-icon";
 import { PageIconGlyph } from "@/components/page-icon-glyph";
 import { PageOutline } from "@/components/page/page-outline";
+import { BackToTop } from "@/components/page/back-to-top";
 import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import {
   Bell,
@@ -48,17 +53,20 @@ import {
   DotsThree,
   Download,
   FileText,
+  Formula,
   Fullscreen,
   Image as ImageIcon,
   Info,
   Lightbulb,
   Lock,
   LinkSimple,
+  Locate,
   MagnifyingGlass,
   MessageSquare,
   Palette,
   Plus,
   ShareNetwork,
+  Sitemap,
   Smiley,
   Sparkles,
   Star,
@@ -66,6 +74,7 @@ import {
   Trash,
 } from "@/components/ui/icons";
 import { blocksToMarkdown, downloadMarkdown } from "@/lib/markdown";
+import { DEFAULT_MERMAID_CODE } from "@/lib/mermaid-render";
 import { loadSettings } from "@/lib/settings";
 import {
   clearOfflineDraft,
@@ -85,6 +94,8 @@ import { ReminderDialog } from "@/components/notifications";
 import { BreadcrumbMenu } from "@/components/page/breadcrumb-menu";
 import { PresenceAvatars } from "@/components/page/presence-avatars";
 import { PageTags } from "@/components/page/page-tags";
+import { PageTabStrip, usePageTabs } from "@/components/page/page-tabs";
+import { useSidebarVisibility } from "@/components/sidebar-visibility";
 import { PageFind } from "@/components/page/page-find";
 import { PageLockDialog } from "@/components/page/page-lock-dialog";
 import { AskPage } from "@/components/page/ask-page";
@@ -328,6 +339,8 @@ const KNOWN_BLOCK_TYPES = new Set<string>([
   "column",
   "whiteboard",
   "database",
+  "mermaid",
+  "mathBlock",
 ]);
 
 /** Drop blocks whose type is not in the schema (e.g. leftovers from a probe). */
@@ -500,6 +513,30 @@ export function PageView({ data }: { data: PageViewData }) {
   const [findOpen, setFindOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [icon, setIcon] = useState(page.icon);
+  const sidebar = useSidebarVisibility();
+  const {
+    tabs: pageTabs,
+    closeTab: closePageTab,
+    closeOthers: closeOtherPageTabs,
+    closeRight: closeRightPageTabs,
+    closeAll: closeAllPageTabs,
+  } = usePageTabs({
+    pageId: page.id,
+    title,
+    icon,
+  });
+  function locateInSidebar() {
+    if (sidebar.hidden) sidebar.toggle();
+    window.setTimeout(
+      () =>
+        window.dispatchEvent(
+          new CustomEvent("shiguang:locate-page", {
+            detail: { id: page.id },
+          }),
+        ),
+      sidebar.hidden ? 220 : 0,
+    );
+  }
   const [cover, setCover] = useState(page.cover);
   const [coverY, setCoverY] = useState(page.coverY ?? 50);
   const coverDrag = useRef<{
@@ -569,6 +606,7 @@ export function PageView({ data }: { data: PageViewData }) {
     initialContent: parseDoc(data.doc),
     dictionary: {
       ...zh,
+      math: mathLocales.zh,
       placeholders: {
         ...zh.placeholders,
         default: "输入文字，或按 / 唤起命令…",
@@ -1988,6 +2026,7 @@ ${content}
           if (file) void insertImage(file);
         }}
       />
+      <BackToTop />
       {focusMode && (
         <button
           type="button"
@@ -2022,33 +2061,61 @@ ${content}
           >
             <ChevronLeft size={16} />
           </Link>
-          <div className="hidden min-w-0 items-center gap-0.5 md:flex">
-            {ancestors.map((ancestor, index) => (
-              <span
-                key={ancestor.id}
-                className="flex min-w-0 items-center gap-0.5"
-              >
-                <Link
-                  href={`/p/${ancestor.id}`}
-                  className="max-w-[150px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+          {pageTabs.length === 0 && (
+            <div className="hidden min-w-0 items-center gap-0.5 md:flex">
+              {ancestors.map((ancestor, index) => (
+                <span
+                  key={ancestor.id}
+                  className="flex min-w-0 items-center gap-0.5"
                 >
-                  {ancestor.title.trim() || "未命名"}
-                </Link>
-                {navPages.some((item) => item.parentId === ancestor.id) ? (
-                  <BreadcrumbMenu
-                    parent={ancestor}
-                    pages={navPages}
-                    activeId={ancestors[index + 1]?.id ?? page.id}
-                  />
-                ) : (
-                  <ChevronRight size={11} className="shrink-0" />
-                )}
-              </span>
-            ))}
-          </div>
-          <span className="max-w-[160px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 text-muted md:max-w-[220px]">
+                  <Link
+                    href={`/p/${ancestor.id}`}
+                    className="max-w-[150px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 transition-colors hover:bg-hover hover:text-ink"
+                  >
+                    {ancestor.title.trim() || "未命名"}
+                  </Link>
+                  {navPages.some((item) => item.parentId === ancestor.id) ? (
+                    <BreadcrumbMenu
+                      parent={ancestor}
+                      pages={navPages}
+                      activeId={ancestors[index + 1]?.id ?? page.id}
+                    />
+                  ) : (
+                    <ChevronRight size={11} className="shrink-0" />
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+          <span
+            className={cn(
+              "max-w-[160px] truncate rounded-[var(--lm-radius-control)] px-1.5 py-1 text-muted md:max-w-[220px]",
+              pageTabs.length > 0 && "md:hidden",
+            )}
+          >
             {title.trim() || "未命名"}
           </span>
+          {pageTabs.length > 0 && (
+            <div className="hidden h-full min-w-0 flex-1 items-center md:flex">
+              <PageTabStrip
+                tabs={pageTabs}
+                pageId={page.id}
+                onClose={closePageTab}
+                onCloseOthers={closeOtherPageTabs}
+                onCloseRight={closeRightPageTabs}
+                onCloseAll={closeAllPageTabs}
+              />
+            </div>
+          )}
+          {sidebar.hidden && (
+            <IconButton
+              title="在侧栏定位"
+              onClick={locateInSidebar}
+              className="ml-0.5 hidden shrink-0 md:flex"
+            >
+              <Locate size={16} />
+            </IconButton>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
@@ -2502,6 +2569,11 @@ ${content}
                     editor.focus();
                   },
                 };
+                const mathItems = getMathSlashMenuItems(editor).map((item) => ({
+                  ...item,
+                  group: "插入",
+                  icon: <Formula size={16} />,
+                }));
                 const imageItem = {
                   title: "图片",
                   subtext: "粘贴、拖入或从本地选择",
@@ -2520,6 +2592,27 @@ ${content}
                     insertReplacingCursor({
                       type: "whiteboard",
                       props: { scene: "" },
+                    });
+                    editor.focus();
+                  },
+                };
+                const mermaidItem = {
+                  title: "流程图",
+                  subtext: "用 Mermaid 语法绘制图表",
+                  aliases: [
+                    "mermaid",
+                    "flowchart",
+                    "diagram",
+                    "流程图",
+                    "图表",
+                    "时序图",
+                  ],
+                  group: "插入",
+                  icon: <Sitemap size={16} />,
+                  onItemClick: () => {
+                    insertReplacingCursor({
+                      type: "mermaid",
+                      props: { code: DEFAULT_MERMAID_CODE },
                     });
                     editor.focus();
                   },
@@ -2634,7 +2727,9 @@ ${content}
                   calloutItem,
                   toggleItem,
                   columnsItem,
+                  ...mathItems,
                   whiteboardItem,
+                  mermaidItem,
                   databaseItem,
                   ...otherDefaults,
                   imageItem,

@@ -9,19 +9,25 @@ import {
   isReasonableEmail,
   smtpPublicView,
 } from "@/lib/mail";
+import {
+  isQuietHoursPayload,
+  parseQuietHours,
+} from "@/lib/quiet-hours";
 
 export const dynamic = "force-dynamic";
 
 async function view(accountId: string) {
-  const [email, pref, smtp] = await Promise.all([
+  const [email, pref, smtp, quiet] = await Promise.all([
     getAccountSettingAsync(accountId, "email"),
     getAccountSettingAsync(accountId, "email_notifications"),
     asyncReadSmtpConfig(),
+    getAccountSettingAsync(accountId, "quiet_hours"),
   ]);
   return {
     email: email ?? "",
     emailNotifications: (pref ?? "1") !== "0",
     smtpConfigured: smtpPublicView(smtp).configured,
+    quietHours: parseQuietHours(quiet),
   };
 }
 
@@ -37,6 +43,7 @@ export async function PUT(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     email?: unknown;
     emailNotifications?: unknown;
+    quietHours?: unknown;
   };
   if (body.email !== undefined) {
     if (typeof body.email !== "string") {
@@ -56,6 +63,16 @@ export async function PUT(request: Request) {
       account.id,
       "email_notifications",
       body.emailNotifications ? "1" : "0",
+    );
+  }
+  if (body.quietHours !== undefined) {
+    if (!isQuietHoursPayload(body.quietHours)) {
+      return NextResponse.json({ error: "免打扰设置不正确" }, { status: 400 });
+    }
+    await setAccountSettingAsync(
+      account.id,
+      "quiet_hours",
+      JSON.stringify(body.quietHours),
     );
   }
   return NextResponse.json(await view(account.id));

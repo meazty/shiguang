@@ -184,6 +184,92 @@ try {
     `status=${reply.status} count=${sink.messages.length} subject=${decodeSubject(replyMessage?.raw ?? "")}`,
   );
 
+  const quietDefault = await req(base, "/api/account/notifications", {
+    headers: { cookie: memberAuth.pair },
+  });
+  const badQuiet = await req(base, "/api/account/notifications", {
+    method: "PUT",
+    headers: memberHeaders,
+    body: JSON.stringify({
+      quietHours: { enabled: true, start: "25:00", end: "08:00", timezone: "UTC" },
+    }),
+  });
+  checker.check(
+    "免打扰默认关闭且拒绝非法时段",
+    quietDefault.status === 200 &&
+      quietDefault.json()?.quietHours?.enabled === false &&
+      badQuiet.status === 400,
+    `default=${quietDefault.json()?.quietHours?.enabled} bad=${badQuiet.status}`,
+  );
+
+  const pad = (value) => String(value).padStart(2, "0");
+  const hhmm = (date) =>
+    `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+  const quietNow = Date.now();
+  const quietStart = hhmm(new Date(quietNow - 5 * 60 * 1000));
+  const quietEnd = hhmm(new Date(quietNow + 5 * 60 * 1000));
+  const quietOn = await req(base, "/api/account/notifications", {
+    method: "PUT",
+    headers: memberHeaders,
+    body: JSON.stringify({
+      quietHours: {
+        enabled: true,
+        start: quietStart,
+        end: quietEnd,
+        timezone: "UTC",
+      },
+    }),
+  });
+  checker.check(
+    "成员开启免打扰时段",
+    quietOn.status === 200 && quietOn.json()?.quietHours?.enabled === true,
+    `status=${quietOn.status} start=${quietStart} end=${quietEnd}`,
+  );
+
+  const quietBefore = sink.messages.length;
+  const quietMention = await req(base, `/api/pages/${pageId}/comments`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ body: `@${memberName} quiet hour mention` }),
+  });
+  await sleep(1_500);
+  checker.check(
+    "免打扰时段内不发送邮件",
+    quietMention.status === 201 && sink.messages.length === quietBefore,
+    `comment=${quietMention.status} before=${quietBefore} after=${sink.messages.length}`,
+  );
+
+  const quietOff = await req(base, "/api/account/notifications", {
+    method: "PUT",
+    headers: memberHeaders,
+    body: JSON.stringify({
+      quietHours: {
+        enabled: false,
+        start: quietStart,
+        end: quietEnd,
+        timezone: "UTC",
+      },
+    }),
+  });
+  const awakeBefore = sink.messages.length;
+  const awakeMention = await req(base, `/api/pages/${pageId}/comments`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ body: `@${memberName} awake mention` }),
+  });
+  const gotAwake = await sink.waitForCount(awakeBefore + 1);
+  checker.check(
+    "结束免打扰后恢复发送",
+    quietOff.status === 200 &&
+      awakeMention.status === 201 &&
+      gotAwake &&
+      sink.messages[awakeBefore]?.rcptTo?.some((rcpt) =>
+        rcpt.includes("member@example.com"),
+      ) &&
+      decodeSubject(sink.messages[awakeBefore]?.raw ?? "").includes("提到你"),
+    `status=${quietOff.status} comment=${awakeMention.status} count=${sink.messages.length}`,
+  );
+
   const optOut = await req(base, "/api/account/notifications", {
     method: "PUT",
     headers: memberHeaders,

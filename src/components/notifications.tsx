@@ -7,6 +7,7 @@ import { Bell, Check, Clock, MessageSquare, Trash, X } from "@/components/ui/ico
 import { Modal } from "@/components/page/modal";
 import { formatDateTime } from "@/lib/format";
 import { loadSettings } from "@/lib/settings";
+import { isWithinQuietHours, parseQuietHours } from "@/lib/quiet-hours";
 import { relativeTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { RepeatRule } from "@/lib/notifications";
@@ -221,6 +222,16 @@ export function ReminderDialog({
   );
 }
 
+const QUIET_CACHE_KEY = "shiguang:quiet-hours";
+
+function cachedQuietHours() {
+  try {
+    return parseQuietHours(window.localStorage.getItem(QUIET_CACHE_KEY));
+  } catch {
+    return parseQuietHours(null);
+  }
+}
+
 export function NotificationCenter() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -235,9 +246,12 @@ export function NotificationCenter() {
   const dueSeen = useRef(new Set<string>());
 
   async function load() {
-    const [response, messageResponse] = await Promise.all([
+    const [response, messageResponse, accountResponse] = await Promise.all([
       fetch("/api/notifications"),
       fetch("/api/comment-notifications").catch(() => null),
+      fetch("/api/account/notifications", { cache: "no-store" }).catch(
+        () => null,
+      ),
     ]);
     const data = (await response.json()) as {
       items?: NotificationItem[];
@@ -252,6 +266,21 @@ export function NotificationCenter() {
       };
       setMessages(messageData.items ?? []);
       setMessageUnread(messageData.unread ?? 0);
+    }
+    if (accountResponse?.ok) {
+      const accountData = (await accountResponse.json().catch(() => ({}))) as {
+        quietHours?: unknown;
+      };
+      if (accountData.quietHours) {
+        try {
+          window.localStorage.setItem(
+            QUIET_CACHE_KEY,
+            JSON.stringify(accountData.quietHours),
+          );
+        } catch {
+          /* ignore */
+        }
+      }
     }
   }
 
@@ -283,6 +312,7 @@ export function NotificationCenter() {
     ) {
       return;
     }
+    if (isWithinQuietHours(cachedQuietHours())) return;
     for (const item of due) {
       if (dueSeen.current.has(item.id)) continue;
       dueSeen.current.add(item.id);
