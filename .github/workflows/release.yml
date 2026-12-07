@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.28.5
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check tag matches every version field
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          APP="$(node -e "process.stdout.write(require('fs').readFileSync('src/lib/app-meta.ts','utf8').match(/APP_VERSION\s*=\s*\"([^\"]+)\"/)[1])")"
+          TAURI="$(node -p "require('./desktop-tauri/src-tauri/tauri.conf.json').version")"
+          MANIFEST="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' fnos/shiguang/manifest | head -n1 | tr -d '[:space:]')"
+          echo "tag=$TAG package=$PKG app=$APP tauri=$TAURI manifest=$MANIFEST"
+          if [ "$TAG" != "$PKG" ] || [ "$TAG" != "$APP" ] || [ "$TAG" != "$TAURI" ] || [ "$TAG" != "$MANIFEST" ]; then
+            echo "版本不一致：先执行 node scripts/bump-version.mjs $TAG 并提交" >&2
+            exit 1
+          fi
+
+      - name: Generate route types
+        run: pnpm exec next typegen
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+  fnos:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.28.5
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build standalone app
+        run: pnpm build
+
+      - name: Prepare fnOS app tree
+        run: node scripts/prepare-desktop.mjs
+
+      - name: Pack fpk and checksums
+        run: bash scripts/build-fnos.sh
+
+      - name: Upload fpk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnos-fpk
+          path: |
+            dist/fnos/*.fpk
+            dist/fnos/SHA256SUMS
+          if-no-files-found: error
+
+  docker:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    needs: [fnos, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fnos-fpk
+          path: dist/fnos
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/fnos/*.fpk
+            dist/fnos/SHA256SUMS
+          generate_release_notes: true
+          fail_on_unmatched_files: true

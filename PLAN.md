@@ -86,7 +86,7 @@
 
 - [ ] P8-1 Windows 正式安装包：安装 Visual Studio Build Tools，使用 MSVC target 重编，配置代码签名证书，验证高 DPI 与自升级安装。
 - [ ] P8-2 fnOS 上架：注册飞牛开放平台开发者、导入证书签名、应用中心安装/启停/数据持久化/卸载备份检查单。
-- [ ] P8-3 发布流水线：以 tag 触发构建，产出 Windows / fnOS / Docker 产物、校验和与 Release Notes；升级前提示自动备份。
+- [ ] P8-3 发布流水线：以 tag 触发构建，产出 Windows / fnOS / Docker 产物、校验和与 Release Notes；升级前提示自动备份。fnOS fpk 与 Docker GHCR 已由 tag 自动发布，Windows 安装包待 G1 签名后接入。
 - 验收：两个平台安装包均为受信任发布者；一次 tag 可重复产出同版本产物；升级路径有回退说明。
 
 ### P9 数据可靠（与 P8 并行）

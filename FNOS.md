@@ -86,6 +86,16 @@ powershell -File scripts/build-fnos.ps1   # desktop/app → fnos/shiguang/app，
 - 删除 `node_modules/sharp` 与 `node_modules/@img`（Windows 专用二进制）；
 - 若仓库根目录存在 `fnpack.exe` 则执行 `fnpack build`，否则只同步目录并提示。
 
+Linux/CI 等价流程：
+
+```bash
+pnpm build
+node scripts/prepare-desktop.mjs
+bash scripts/build-fnos.sh   # 产出 dist/fnos/shiguang_<version>.fpk 与 SHA256SUMS
+```
+
+打 `v*` tag 后，`.github/workflows/release.yml` 会执行同一流程并发布 GitHub Release。
+
 ### fnpack 不可用时的等价手工打包
 
 某些环境（如受限的 Windows 会话）`fnpack` 会报 `Access is denied`。产物完全可以用 GNU tar 复现：
