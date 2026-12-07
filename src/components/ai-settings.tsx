@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Select, Toggle } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/confirm";
+import { AI_PRESETS, presetForBaseUrl } from "@/lib/ai-presets";
 import { cn } from "@/lib/utils";
 
 type AIConfig = {
@@ -10,6 +11,19 @@ type AIConfig = {
   baseUrl: string;
   model: string;
   hasKey: boolean;
+};
+
+type UsageDay = {
+  date: string;
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+};
+
+type UsageSummary = {
+  today: UsageDay;
+  days: UsageDay[];
+  week: Omit<UsageDay, "date">;
 };
 
 export function AISettings() {
@@ -28,6 +42,18 @@ export function AISettings() {
   const [models, setModels] = useState<string[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelError, setModelError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<UsageSummary | null>(null);
+  const activePreset = presetForBaseUrl(config.baseUrl);
+
+  async function refreshUsage() {
+    try {
+      const response = await fetch("/api/ai/usage");
+      const data = (await response.json()) as UsageSummary & { error?: string };
+      if (response.ok && data.today) setUsage(data);
+    } catch {
+      /* usage is informational only */
+    }
+  }
 
   async function loadModels(baseUrl = config.baseUrl, key = "") {
     setLoadingModels(true);
@@ -57,6 +83,7 @@ export function AISettings() {
   }
 
   useEffect(() => {
+    void refreshUsage();
     fetch("/api/ai/config")
       .then((response) => response.json())
       .then((data: { config?: AIConfig }) => {
@@ -88,6 +115,7 @@ export function AISettings() {
       setConfig(data.config);
       setApiKey("");
       setMessage("已保存");
+      void refreshUsage();
       if (data.config.hasKey) {
         setModels([]);
         void loadModels(data.config.baseUrl, apiKey);
@@ -111,6 +139,7 @@ export function AISettings() {
       setTestResult(`连接失败：${(error as Error).message}`);
     } finally {
       setTesting(false);
+      void refreshUsage();
     }
   }
 
@@ -151,6 +180,36 @@ export function AISettings() {
         </div>
 
         <div className="mt-4 grid gap-3 border-t border-line pt-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] text-faint">服务商</span>
+            <Select
+              value={activePreset?.id ?? "custom"}
+              fullWidth
+              ariaLabel="AI 服务商"
+              options={[
+                ...AI_PRESETS.map((preset) => ({
+                  value: preset.id,
+                  label: preset.label,
+                })),
+                { value: "custom", label: "自定义" },
+              ]}
+              onChange={(value) => {
+                const preset = AI_PRESETS.find((item) => item.id === value);
+                if (!preset) return;
+                setConfig((prev) => ({
+                  ...prev,
+                  baseUrl: preset.baseUrl,
+                  model: preset.model,
+                }));
+                setModels([]);
+                setModelError(null);
+                setTestResult(null);
+              }}
+            />
+            {activePreset?.note && (
+              <span className="text-[11px] text-faint">{activePreset.note}</span>
+            )}
+          </div>
           <label className="flex flex-col gap-1">
             <span className="text-[11.5px] text-faint">API 地址</span>
             <input
@@ -192,7 +251,7 @@ export function AISettings() {
               <button
                 type="button"
                 onClick={() => void loadModels()}
-                disabled={loadingModels || !config.hasKey}
+                disabled={loadingModels || !config.baseUrl.trim()}
                 className="lm-btn-secondary shrink-0 transition-colors disabled:opacity-40"
               >
                 {loadingModels ? "获取中…" : "获取模型"}
@@ -203,12 +262,20 @@ export function AISettings() {
             )}
           </div>
           <label className="flex flex-col gap-1">
-            <span className="text-[11.5px] text-faint">API Key</span>
+            <span className="text-[11.5px] text-faint">
+              API Key{activePreset?.keyOptional ? "（本地模型可留空）" : ""}
+            </span>
             <input
               type="password"
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
-              placeholder={config.hasKey ? "已保存，留空保持不变" : "sk-..."}
+              placeholder={
+                config.hasKey
+                  ? "已保存，留空保持不变"
+                  : activePreset?.keyOptional
+                    ? "本地模型可留空"
+                    : "sk-..."
+              }
               className="lm-field h-8 w-full px-2.5 text-[12.5px] outline-none placeholder:text-faint"
             />
           </label>
@@ -241,7 +308,7 @@ export function AISettings() {
           <button
             type="button"
             onClick={test}
-            disabled={testing || !config.hasKey}
+            disabled={testing || !config.baseUrl.trim()}
             className="lm-btn-secondary transition-colors disabled:opacity-40"
           >
             {testing ? "测试中…" : "测试连接"}
@@ -257,10 +324,49 @@ export function AISettings() {
         </div>
       </div>
 
+      <div className="rounded-[var(--lm-radius-card)] border border-line p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[13.5px] font-medium text-ink">用量</p>
+          <span className="text-[11px] text-faint">仅统计本账号</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <UsageMetric label="今日请求" value={usage?.today.calls ?? 0} />
+          <UsageMetric
+            label="今日 tokens"
+            value={
+              (usage?.today.promptTokens ?? 0) +
+              (usage?.today.completionTokens ?? 0)
+            }
+          />
+          <UsageMetric label="近 7 天请求" value={usage?.week.calls ?? 0} />
+          <UsageMetric
+            label="近 7 天 tokens"
+            value={
+              (usage?.week.promptTokens ?? 0) +
+              (usage?.week.completionTokens ?? 0)
+            }
+          />
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-faint">
+          tokens 取服务商返回的 usage；流式问答按次计入，不计 tokens。
+        </p>
+      </div>
+
       <p className="text-[11px] leading-relaxed text-faint">
-        接口需兼容 OpenAI 的 <code>/chat/completions</code>。DeepSeek
-        可填 <code>https://api.deepseek.com</code>，模型 <code>deepseek-chat</code>。API
-        Key 只保存在本机数据库，返回给前端时会隐藏。
+        接口需兼容 OpenAI 的 <code>/chat/completions</code>。可用上方服务商预设；Ollama、LM
+        Studio 等本地服务填以 <code>/v1</code> 结尾的地址，API Key
+        可留空。API Key 只保存在本机数据库，返回给前端时会隐藏。
+      </p>
+    </div>
+  );
+}
+
+function UsageMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <p className="text-[11.5px] text-faint">{label}</p>
+      <p className="mt-1 text-[15px] font-medium tabular-nums text-ink">
+        {value.toLocaleString("zh-CN")}
       </p>
     </div>
   );

@@ -23,6 +23,7 @@
     "e2e:backup-drill": "node scripts/e2e/backup-restore-drill.mjs",
     "e2e:legacy-storage": "node scripts/e2e/legacy-storage.mjs",
     "e2e:email": "node scripts/e2e/email-notifications.mjs",
+    "e2e:ai": "node scripts/e2e/ai.mjs",
     "e2e:coverage": "node scripts/e2e/coverage.mjs",
     "e2e:settings-ui": "node scripts/e2e/sidebar-settings-ui.mjs",
     "e2e:db-views-ui": "node scripts/e2e/db-views-ui.mjs",
@@ -30,7 +31,7 @@
     "e2e:market-ui": "node scripts/e2e/market-ui.mjs",
     "e2e:whiteboard-ui": "node scripts/e2e/whiteboard-ui.mjs",
     "e2e:ui-visual": "node scripts/e2e/ui-visual-checks.mjs",
-    "e2e:all": "vitest run && node scripts/e2e/pg-run.mjs && node scripts/e2e/pg-sync-run.mjs && node scripts/e2e/run.mjs && node scripts/e2e/backup-restore-drill.mjs && node scripts/e2e/legacy-storage.mjs && node scripts/e2e/email-notifications.mjs && node scripts/e2e/coverage.mjs && node scripts/e2e/sidebar-settings-ui.mjs && node scripts/e2e/db-views-ui.mjs && node scripts/e2e/graph-ui.mjs && node scripts/e2e/market-ui.mjs && node scripts/e2e/whiteboard-ui.mjs && node scripts/e2e/ui-visual-checks.mjs"
+    "e2e:all": "vitest run && node scripts/e2e/pg-run.mjs && node scripts/e2e/pg-sync-run.mjs && node scripts/e2e/run.mjs && node scripts/e2e/backup-restore-drill.mjs && node scripts/e2e/legacy-storage.mjs && node scripts/e2e/email-notifications.mjs && node scripts/e2e/ai.mjs && node scripts/e2e/coverage.mjs && node scripts/e2e/sidebar-settings-ui.mjs && node scripts/e2e/db-views-ui.mjs && node scripts/e2e/graph-ui.mjs && node scripts/e2e/market-ui.mjs && node scripts/e2e/whiteboard-ui.mjs && node scripts/e2e/ui-visual-checks.mjs"
   },
   "dependencies": {
     "@blocknote/core": "0.57.0",

@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const models = await listAIModels({
       baseUrl: body.baseUrl,
       apiKey: body.apiKey,
+      accountId: account.id,
     });
     return NextResponse.json({ models });
   } catch (error) {
