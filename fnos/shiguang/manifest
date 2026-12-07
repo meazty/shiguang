@@ -1,5 +1,5 @@
 appname               = shiguang
-version               = 1.0.0
+version               = 1.0.1
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -15,5 +15,5 @@ desktop_applaunchname = shiguang.main
 service_port          = 3210
 ctl_stop              = true
 checkport             = true
-changelog             = 1.0.0：首个公开版本，支持页面树、日记、待办、数据表格多视图、知识图谱、模板市场、评论通知、白板与分享；模板市场支持版本升级/修复、JSON 导入导出、模板包合集分享、覆盖确认、模板包详情页、排序分页与自定义包覆盖更新。
+changelog             = 1.0.1：新增 AI 模型预设、用量统计、失败提示与超时重试（本地模型可免密钥）与关于页检查更新；修复登录会话与安装向导兼容问题；补充邮件摘要与免打扰时段。
 checksum             = b24490cf42a8438c337818ec10762b33

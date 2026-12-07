@@ -37,5 +37,5 @@ for (const file of [
   console.log(`  - ${file}`);
 }
 console.log(
-  `\n下一步：补充 fnos/shiguang/manifest 的 changelog，提交后执行\n  git tag v${input} && git push origin v${input}`,
+  `\n下一步：补充 fnos/shiguang/manifest 的 changelog，提交后执行\n  git tag v${input} && git push <release-remote> v${input}   # 本仓库为 github`,
 );
