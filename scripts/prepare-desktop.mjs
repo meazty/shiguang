@@ -83,6 +83,54 @@ for (const entry of fs.readdirSync(app)) {
   fs.rmSync(path.join(app, entry), { recursive: true, force: true });
 }
 
+// Next writes .next/node_modules/<pkg>-<hash> as symlinks to the build-time
+// pnpm store. Those targets are absolute on CI and vanish on the target host,
+// and fnOS refuses to unpack archives containing symlinks. Replace every link
+// with a real copy so the tree is relocatable.
+function materializeSymlinks(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const stat = fs.lstatSync(full);
+    if (stat.isSymbolicLink()) {
+      let real;
+      try {
+        real = fs.realpathSync(full);
+      } catch {
+        fs.rmSync(full, { force: true });
+        continue;
+      }
+      const isDir = fs.statSync(real).isDirectory();
+      fs.rmSync(full, { force: true });
+      fs.cpSync(real, full, {
+        recursive: isDir,
+        force: true,
+        dereference: true,
+      });
+      continue;
+    }
+    if (stat.isDirectory()) materializeSymlinks(full);
+  }
+}
+
+function findSymlink(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (fs.lstatSync(full).isSymbolicLink()) return full;
+    if (fs.lstatSync(full).isDirectory()) {
+      const nested = findSymlink(full);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+materializeSymlinks(app);
+const leftover = findSymlink(app);
+if (leftover) {
+  console.error(`构建产物仍包含符号链接：${leftover}`);
+  process.exit(1);
+}
+
 fs.mkdirSync(runtime, { recursive: true });
 const node = process.execPath;
 if (process.platform === "win32" && /node\.exe$/i.test(node)) {

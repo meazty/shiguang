@@ -126,6 +126,9 @@ grep '^checksum' fnos/shiguang/manifest
 # fpk 条目齐全（22 项左右）
 tar tzf dist/fnos/shiguang_1.0.0.fpk | head -30
 
+# app.tgz 不应含符号链接（fnOS 解包器会拒绝，输出为空才合格）
+tar tvzf fnos/shiguang/app.tgz | grep '^l' || true
+
 # 解包后能直接启动（本地冒烟）
 mkdir -p /tmp/fpk && tar xzf dist/fnos/shiguang_1.0.0.fpk -C /tmp/fpk
 cd /tmp/fpk && tar xzf app.tgz -C app
@@ -150,4 +153,6 @@ cd fnos/shiguang && fnpack build
 ## 验证状态
 
 - 2026-12-04 用户真机确认：安装、升级、卸载备份均正常。
+- 2026-12-07 1.0.2 的 CI 包因 `app.tgz` 含绝对符号链接导致解压失败；1.0.3 起
+  `prepare-desktop` 物化链接并在打包前校验。
 - 上架前仍需完成开发者证书签名，并在应用中心检查桌面入口、启停、数据持久化与卸载备份。

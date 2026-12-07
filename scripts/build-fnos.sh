@@ -34,6 +34,11 @@ cd "$PROJECT"
 tar -I 'gzip -9' -cf app.tgz \
   -C app .next db node_modules package.json public server.js ui
 
+if grep -q '^l' < <(tar -tvzf app.tgz); then
+  echo "app.tgz 含符号链接，fnOS 会拒绝解压；请先运行 node scripts/prepare-desktop.mjs" >&2
+  exit 1
+fi
+
 CHECKSUM="$(md5sum app.tgz | awk '{print $1}')"
 node -e "
 const fs = require('node:fs');

@@ -1,5 +1,5 @@
 appname               = shiguang
-version               = 1.0.2
+version               = 1.0.3
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -15,5 +15,5 @@ desktop_applaunchname = shiguang.main
 service_port          = 3210
 ctl_stop              = true
 checkport             = true
-changelog             = 1.0.2：发布流水线新增 Windows 未签名 NSIS 安装包（MSVC 编译，随 Release 发布）；功能与 1.0.1 相同。
+changelog             = 1.0.3：修复 fnOS 安装包解压失败（app.tgz 不再包含符号链接）；重新发布 fnOS/Windows/Docker 产物，功能与 1.0.2 相同。
 checksum             = b24490cf42a8438c337818ec10762b33

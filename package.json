@@ -1,6 +1,6 @@
 {
   "name": "shiguang",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "拾光 — 本地优先的笔记与知识库，支持页面树、日记、待办、数据表格、白板与分享。",
   "private": true,
   "packageManager": "pnpm@11.28.5",
