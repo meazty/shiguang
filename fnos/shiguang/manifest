@@ -1,5 +1,5 @@
 appname               = shiguang
-version               = 1.0.1
+version               = 1.0.2
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -15,5 +15,5 @@ desktop_applaunchname = shiguang.main
 service_port          = 3210
 ctl_stop              = true
 checkport             = true
-changelog             = 1.0.1：新增 AI 模型预设、用量统计、失败提示与超时重试（本地模型可免密钥）与关于页检查更新；修复登录会话与安装向导兼容问题；补充邮件摘要与免打扰时段。
+changelog             = 1.0.2：发布流水线新增 Windows 未签名 NSIS 安装包（MSVC 编译，随 Release 发布）；功能与 1.0.1 相同。
 checksum             = b24490cf42a8438c337818ec10762b33

@@ -64,6 +64,10 @@ pnpm dlx @tauri-apps/cli@latest build --no-bundle --target x86_64-pc-windows-gnu
 
 当前机器没有 MSVC Build Tools，所以使用 GNU target；正式分发建议安装 Visual Studio Build Tools 后用 MSVC target 重新编译。
 
+tag 发布（`.github/workflows/release.yml`）会在 `windows-latest` 上用 MSVC 构建 NSIS
+安装包并上传到 GitHub Release，当前未签名，安装时会出现 SmartScreen 提示；证书签名
+随 G1 接入。
+
 ## 当前状态
 
 - 旧 WinForms 外壳（`desktop/`）已移除，桌面版以本目录的 Tauri 实现为准；

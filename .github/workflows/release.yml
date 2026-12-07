@@ -117,8 +117,51 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  windows:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.28.5
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build standalone app
+        run: pnpm build
+
+      - name: Prepare desktop resources
+        run: node scripts/prepare-desktop.mjs
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri/src-tauri -> target
+
+      - name: Build NSIS installer
+        working-directory: desktop-tauri/src-tauri
+        run: pnpm dlx @tauri-apps/cli@2.12.6 build --target x86_64-pc-windows-msvc --bundles nsis
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop-tauri/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
   release:
-    needs: [fnos, docker]
+    needs: [fnos, docker, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -126,11 +169,17 @@ jobs:
           name: fnos-fpk
           path: dist/fnos
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/windows
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/fnos/*.fpk
             dist/fnos/SHA256SUMS
+            dist/windows/*.exe
           generate_release_notes: true
           fail_on_unmatched_files: true
