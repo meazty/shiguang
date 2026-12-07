@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readAuthAsync, verifySessionAsync } from "@/lib/auth";
+import { needsSetupAsync } from "@/lib/install-status";
 const AUTH_COOKIE = "sg_session";
 
 export const config = {
@@ -8,8 +10,10 @@ export const config = {
 };
 
 /**
- * Session checks go through /api/auth so this guard works with either
- * SQLite or PostgreSQL: the edge proxy itself never opens a database.
+ * The proxy runs on the Node.js runtime, so it reads setup/session state from
+ * the database directly. Fetching our own public URL here breaks behind TLS
+ * proxies and firewalls (DNS/TLS/hairpin), which silently skipped the setup
+ * redirect and bounced every login back to the form.
  */
 function crossSiteRequest(request: NextRequest): boolean {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
@@ -37,37 +41,25 @@ export default async function proxy(request: NextRequest) {
   const cookie = request.cookies.get(AUTH_COOKIE)?.value;
 
   try {
-    const setupResponse = await fetch(new URL("/api/setup/status", request.url), {
-      cache: "no-store",
-    });
-    if (setupResponse.ok) {
-      const setup = (await setupResponse.json()) as { needsSetup?: boolean };
-      if (setup.needsSetup === true) {
-        return NextResponse.redirect(new URL("/setup", request.url));
-      }
+    if (await needsSetupAsync()) {
+      const setup = request.nextUrl.clone();
+      setup.pathname = "/setup";
+      setup.search = "";
+      return NextResponse.redirect(setup);
     }
   } catch {
-    /* keep the normal auth path if setup status is unavailable */
+    /* keep the normal auth path if setup state is unavailable */
   }
-  let enabled = false;
+
+  let enabled = true;
   let authenticated = false;
   try {
-    const response = await fetch(new URL("/api/auth", request.url), {
-      headers: cookie ? { cookie: `${AUTH_COOKIE}=${cookie}` } : {},
-      cache: "no-store",
-    });
-    if (response.ok) {
-      const data = (await response.json()) as {
-        enabled?: boolean;
-        authenticated?: boolean;
-      };
-      enabled = data.enabled === true;
-      authenticated = data.authenticated === true;
-    } else {
-      enabled = true;
-    }
+    const config = await readAuthAsync();
+    enabled = config.enabled;
+    authenticated = enabled ? await verifySessionAsync(cookie) : true;
   } catch {
     enabled = true;
+    authenticated = false;
   }
 
   if (!enabled || authenticated) return NextResponse.next();
