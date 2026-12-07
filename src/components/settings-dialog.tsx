@@ -27,6 +27,7 @@ import { CoverPicker, IconPicker } from "@/components/page/pickers";
 import { PwaSettings } from "@/components/pwa-settings";
 import { StorageSettings } from "@/components/storage-settings";
 import { SyncPanel } from "@/components/sync-panel";
+import { UpdateCheck } from "@/components/update-check";
 import { useConfirm } from "@/components/ui/confirm";
 import { Select, Toggle } from "@/components/ui/controls";
 import {
@@ -1478,6 +1479,9 @@ export function SettingsDialog({
                     <span className="text-[13.5px] text-muted">
                       {APP_VERSION}
                     </span>
+                  </Row>
+                  <Row label="更新" desc="检查发布源是否有新版本，不会自动安装">
+                    <UpdateCheck />
                   </Row>
                   <Row label="开发者">
                     <span className="text-[13.5px] text-muted">{APP_AUTHOR}</span>

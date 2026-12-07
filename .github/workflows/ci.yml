@@ -67,6 +67,9 @@ jobs:
       - name: AI provider checks
         run: pnpm e2e:ai
 
+      - name: Update check
+        run: pnpm e2e:update
+
       - name: E2E UI suites
         run: |
           pnpm e2e:settings-ui
