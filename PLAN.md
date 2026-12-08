@@ -18,7 +18,7 @@
 | 运行形态 | Windows 桌面（Tauri 2）、fnOS 应用包、Docker、浏览器 / PWA |
 | 数据存储 | 默认 SQLite（`node:sqlite`），可选用 PostgreSQL |
 | 部署模式 | 单实例自托管，支持多账号、工作空间成员与页面级权限 |
-| 质量基线 | typecheck 通过；单测 125；SQLite e2e 279；PostgreSQL e2e 69（PGlite）；真实 PostgreSQL 16.14 e2e 69/69；PG + S3 同步 21 项；加密恢复演练 SQLite/PG 32 项；旧附件与备份迁移 15 项；邮件通知 14 项；coverage 53 项；6 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 画板 / 视觉） |
+| 质量基线 | typecheck 通过；单测 125；SQLite e2e 279；PostgreSQL e2e 69（PGlite）；真实 PostgreSQL 16.14 e2e 69/69；临时 PG 集群自举 + 旧库迁移 8 项；PG + S3 同步 21 项；加密恢复演练 SQLite/PG 32 项；旧附件与备份迁移 15 项；邮件通知 14 项；coverage 53 项；6 组 UI 深测（设置 / 数据表 / 图谱 / 市场 / 画板 / 视觉） |
 | CI | PR 与 push main 触发：构建 → PGlite → PG 同步 → SQLite e2e → 加密恢复演练 → 旧附件迁移 → 邮件通知 → coverage → UI 深测 |
 | 真机状态 | fnOS 安装/升级/卸载备份、Windows 桌面启动与读写已由用户真机确认（2026-12-04） |
 
@@ -77,7 +77,7 @@
 | --- | --- | --- | --- | --- |
 | G1 | Windows 安装包正式签名 | 当前为未签名安装包，使用 GNU target 编译 | 用 MSVC target 重编并代码签名，安装不再提示未知发布者 | [DESKTOP.md](./DESKTOP.md) |
 | G2 | fnOS 应用包签名与上架 | `dist/fnos/*.fpk` 仍是未签名测试包 | 导入开发者证书重新打包，通过应用中心安装检查 | [FNOS.md](./FNOS.md) |
-| G3 | 真实 PostgreSQL 实例常态化回归 | 已新增 `e2e:pg-real`：凭 `PG*` 环境变量自动建一次性库，真实 PG 16.14 跑通 69/69 后强制断开并删库；CI 仍使用 PGlite | 发布检查单执行 `pnpm e2e:pg-real`（凭据仅环境变量，不落仓库） | ROADMAP 459 |
+| G3 | 真实 PostgreSQL 实例常态化回归 | 已有 `e2e:pg-real`（凭 `PG*` 建一次性库，真实 PG 16.14 跑通 69/69）与 `e2e:pg-temp`（`initdb` 自举临时集群，跑完整链路后模拟旧库缺列并验证启动迁移，8 项通过）；两者都不需要常驻数据库，CI 仍使用 PGlite | 发布检查单执行 `pnpm e2e:pg-real` 或 `PG_BIN=… pnpm e2e:pg-temp`（凭据仅环境变量或不涉及密码，不落仓库） | ROADMAP 459 |
 | G5 | 画板遗留项 | 历史版本预览、多画板懒加载已完成；`touch-action` 与 CDP 双指捏合（100% → 443%、页面视口不变）已纳入 UI 回归，尚缺真实手机确认 | 真机确认移动端可在画板内双指缩放，页面不随之缩放 | [PLAN-WHITEBOARD.md](./PLAN-WHITEBOARD.md) |
 
 ## 4. 后续计划（建议）
@@ -92,7 +92,7 @@
 ### P9 数据可靠（与 P8 并行）
 
 - [x] P9-1 加密备份恢复演练：SQLite 与 PostgreSQL 各跑一次完整加密恢复，校验页数、文档 hash、附件引用、搜索索引（2026-12-05，32 项通过，已接入 CI）。
-- [ ] P9-2 真实 PostgreSQL 发布前回归：脚本化临时实例，覆盖安装、重启、迁移、备份恢复与双账号隔离。
+- [x] P9-2 真实 PostgreSQL 发布前回归：`e2e:pg-temp` 用 `initdb` 起一次性集群（随机回环端口、trust 认证、结束后停库删目录），先跑 `pg-run` 69 项安装/重启/备份恢复/双账号隔离，再模拟旧库删列删迁移记录，重启后断言启动迁移自动补列并写回记录（8 项，2026-12-08 通过）。
 - [ ] P9-3 旧数据迁移工具：检测根目录旧附件/备份并幂等迁入账号目录，提供 `--dry-run` 与回退。
 - 验收：恢复/迁移前后关键数据一致；失败不破坏原库，可重跑。
 

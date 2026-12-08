@@ -19,6 +19,7 @@
     "e2e:ui": "node scripts/e2e/run.mjs --ui",
     "e2e:pg": "node scripts/e2e/pg-run.mjs",
     "e2e:pg-real": "node scripts/e2e/pg-real-run.mjs",
+    "e2e:pg-temp": "node scripts/e2e/pg-temp-run.mjs",
     "e2e:pg-sync": "node scripts/e2e/pg-sync-run.mjs",
     "e2e:backup-drill": "node scripts/e2e/backup-restore-drill.mjs",
     "e2e:legacy-storage": "node scripts/e2e/legacy-storage.mjs",

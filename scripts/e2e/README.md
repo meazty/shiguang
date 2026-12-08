@@ -11,6 +11,7 @@ pnpm e2e:api        # 仅 API
 pnpm e2e:ui         # 仅 UI（需要本机 Chrome）
 pnpm e2e:pg         # PostgreSQL 模式（PGlite 线协议，无需 Docker）
 pnpm e2e:pg-real    # 外部真实 PostgreSQL（PG* 环境变量，自动建/删临时库）
+pnpm e2e:pg-temp    # 临时真实 PostgreSQL 集群（initdb 自建，跑完删除；含旧库迁移补列）
 pnpm e2e:pg-sync    # PostgreSQL 双实例 + S3 同步（推送/拉取/冲突/附件/墓碑）
 pnpm e2e:backup-drill  # 加密备份空实例恢复演练（SQLite + PG）
 pnpm e2e:legacy-storage # 旧附件/旧备份迁移（自动 + 手动 + 幂等 + 冲突）
@@ -47,6 +48,27 @@ PGHOST=… PGPORT=5433 PGUSER=… PGPASSWORD=… pnpm e2e:pg-real
 ```
 
 也可设置 `E2E_PG_URL` 直接让 `pg-run.mjs` 复用既有数据库（该库会被安装/恢复流程改写，务必使用专用空库）。
+
+### 临时 PostgreSQL 集群
+
+`pnpm e2e:pg-temp` 不依赖已有数据库：用本机 PostgreSQL 的 `initdb` 在系统临时目录初始化一次性集群，
+`pg_ctl` 起在随机回环端口，然后：
+
+1. 以 `E2E_PG_URL` 委托 `pg-run.mjs` 跑完整链路（安装向导、重启、页面/搜索/备份恢复、双账号隔离）；
+2. 模拟旧库：删除 `accounts.totp_last_step` 与 `schema_migrations` 中的 `2026-12-03-totp-replay`；
+3. 以 `DATABASE_URL` + `SHIGUANG_DB_PROVIDER=postgres` 重启生产构建，
+   断言启动迁移自动补回列、写回迁移记录，且日志出现 `[migrate] postgres applied=1`。
+
+结束后 `pg_ctl stop -m immediate` 并删除临时目录；凭据只用 trust 认证的本机随机端口，不涉及密码。
+
+```bash
+pnpm e2e:pg-temp
+# PostgreSQL 未在 PATH 时指定 bin 目录：
+PG_BIN=D:\\App\\Exploit\\PostgreSQL\\bin pnpm e2e:pg-temp
+```
+
+Windows 上 `pg_ctl` 必须丢弃 stdio（脚本已处理）：否则新 postgres 会继承管道句柄，
+同步等待 EOF 会永久阻塞。
 
 
 ## 两种模式
