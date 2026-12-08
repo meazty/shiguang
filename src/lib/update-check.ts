@@ -5,7 +5,7 @@ const CHECK_TIMEOUT_MS = 5_000;
 const CACHE_TTL_MS = 10 * 60_000;
 const NOTES_LIMIT = 400;
 const DEFAULT_UPDATE_URL =
-  "https://gitee.com/api/v5/repos/meazty/shiguang/releases/latest";
+  "https://api.github.com/repos/meazty/shiguang/releases/latest";
 const VERSION_RE = /^[vV]?(\d+(?:\.\d+)*)(?:-r(\d+))?$/;
 
 export type UpdateCheckResult = {
@@ -106,7 +106,13 @@ export function extractReleaseInfo(
     }
   }
 
-  const url = httpUrl(raw.url) ?? assetUrl ?? httpUrl(raw.html_url);
+  // Release payloads expose their own API `url`; only simple JSON documents
+  // should use it as the download link.
+  const simpleUrl = httpUrl(raw.url);
+  const url =
+    typeof raw.tag_name === "string"
+      ? assetUrl ?? httpUrl(raw.html_url) ?? simpleUrl
+      : simpleUrl ?? assetUrl ?? httpUrl(raw.html_url);
   const notesSource =
     typeof raw.notes === "string"
       ? raw.notes

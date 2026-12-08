@@ -36,6 +36,43 @@ describe("update-check", () => {
     });
   });
 
+  it("reads a GitHub release payload and prefers the fpk asset", () => {
+    const info = extractReleaseInfo({
+      tag_name: "v1.0.3",
+      body: "修复 fnOS 解压失败",
+      html_url: "https://github.com/meazty/shiguang/releases/tag/v1.0.3",
+      published_at: "2026-12-07T14:30:00Z",
+      assets: [
+        {
+          name: "Shiguang_1.0.3_x64-setup.exe",
+          browser_download_url: "https://example.com/setup.exe",
+        },
+        {
+          name: "shiguang_1.0.3.fpk",
+          browser_download_url: "https://example.com/shiguang_1.0.3.fpk",
+        },
+      ],
+    });
+    expect(info).toEqual({
+      version: "1.0.3",
+      url: "https://example.com/shiguang_1.0.3.fpk",
+      notes: "修复 fnOS 解压失败",
+      publishedAt: "2026-12-07T14:30:00Z",
+    });
+  });
+
+  it("prefers the release page over the API url when no fpk asset exists", () => {
+    const info = extractReleaseInfo({
+      tag_name: "v1.0.3",
+      url: "https://api.github.com/repos/meazty/shiguang/releases/123",
+      html_url: "https://github.com/meazty/shiguang/releases/tag/v1.0.3",
+      assets: [],
+    });
+    expect(info?.url).toBe(
+      "https://github.com/meazty/shiguang/releases/tag/v1.0.3",
+    );
+  });
+
   it("reads a simple JSON document", () => {
     expect(
       extractReleaseInfo({

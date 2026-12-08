@@ -1,5 +1,5 @@
 appname               = shiguang
-version               = 1.0.3
+version               = 1.0.4
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -15,5 +15,5 @@ desktop_applaunchname = shiguang.main
 service_port          = 3210
 ctl_stop              = true
 checkport             = true
-changelog             = 1.0.3：修复 fnOS 安装包解压失败（app.tgz 不再包含符号链接）；重新发布 fnOS/Windows/Docker 产物，功能与 1.0.2 相同。
+changelog             = 1.0.4：修复关于页检查更新默认指向 Gitee 导致“暂时无法检查”，改为 GitHub Release 并优先下载 fpk；功能与 1.0.3 相同。
 checksum             = b24490cf42a8438c337818ec10762b33
