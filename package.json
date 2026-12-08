@@ -1,6 +1,6 @@
 {
   "name": "shiguang",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "拾光 — 本地优先的笔记与知识库，支持页面树、日记、待办、数据表格、白板与分享。",
   "private": true,
   "packageManager": "pnpm@11.28.5",
@@ -26,6 +26,7 @@
     "e2e:email": "node scripts/e2e/email-notifications.mjs",
     "e2e:ai": "node scripts/e2e/ai.mjs",
     "e2e:update": "node scripts/e2e/update-check.mjs",
+    "e2e:import": "node scripts/e2e/import-vault.mjs",
     "e2e:coverage": "node scripts/e2e/coverage.mjs",
     "e2e:settings-ui": "node scripts/e2e/sidebar-settings-ui.mjs",
     "e2e:db-views-ui": "node scripts/e2e/db-views-ui.mjs",

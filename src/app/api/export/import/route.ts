@@ -14,6 +14,12 @@ import { asyncSaveDoc } from "@/lib/pages-async-save";
 import { readZip } from "@/lib/zip-read";
 import { notionMarkdownToBlocks, titleFromMarkdown } from "@/lib/notion-import";
 import {
+  isIgnoredArchivePath,
+  parseObsidianFrontmatter,
+  replaceObsidianEmbeds,
+  replaceObsidianWikilinks,
+} from "@/lib/obsidian-import";
+import {
   restoreDatabase,
   rewriteDatabaseIds,
   type DatabaseExportPayload,
@@ -78,8 +84,8 @@ export async function POST(request: Request) {
     const markdownFiles = [...archive.entries()].filter(
       ([name]) =>
         name.toLowerCase().endsWith(".md") &&
-        !name.startsWith("__MACOSX/") &&
-        !name.endsWith("/"),
+        !name.endsWith("/") &&
+        !isIgnoredArchivePath(name),
     );
     if (markdownFiles.length === 0) {
       return NextResponse.json(
@@ -93,7 +99,7 @@ export async function POST(request: Request) {
     let attachmentCount = 0;
     for (const [name, data] of archive) {
       if (name.endsWith("/") || name.toLowerCase().endsWith(".md")) continue;
-      if (name.startsWith("__MACOSX/")) continue;
+      if (isIgnoredArchivePath(name)) continue;
       const raw = path.basename(name);
       const extension = path.extname(raw).toLowerCase() || ".bin";
       const next = `imported-${crypto.randomUUID()}${extension}`;
@@ -120,17 +126,23 @@ export async function POST(request: Request) {
         }
         parentId = id;
       }
-      let markdown = data.toString("utf8");
+      const front = parseObsidianFrontmatter(data.toString("utf8"));
+      let markdown = replaceObsidianEmbeds(front.body, assets);
+      markdown = replaceObsidianWikilinks(markdown);
       for (const [original, url] of assets) {
         markdown = markdown.split(original).join(url);
       }
-      const title = titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
+      const title =
+        front.title ?? titleFromMarkdown(markdown, file.replace(/\.md$/i, ""));
       const page = await asyncCreatePage({ title, parentId, workspaceId });
       await asyncSaveDoc(
         page.id,
         JSON.stringify(notionMarkdownToBlocks(markdown)),
         { force: true },
       );
+      if (front.tags.length > 0) {
+        await asyncUpdatePage(page.id, { tags: front.tags });
+      }
       imported += 1;
     }
     return NextResponse.json({ ok: true, imported, attachments: attachmentCount });

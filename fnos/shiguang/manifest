@@ -1,5 +1,5 @@
 appname               = shiguang
-version               = 1.0.4
+version               = 1.0.5
 maintainer            = meazty
 distributor           = meazty
 display_name          = 拾光
@@ -15,5 +15,5 @@ desktop_applaunchname = shiguang.main
 service_port          = 3210
 ctl_stop              = true
 checkport             = true
-changelog             = 1.0.4：修复关于页检查更新默认指向 Gitee 导致“暂时无法检查”，改为 GitHub Release 并优先下载 fpk；功能与 1.0.3 相同。
+changelog             = 1.0.5：支持导入 Obsidian 仓库 ZIP（YAML 标题与标签、[[双链]]、![[附件]]，自动忽略 .obsidian/.trash）；新增 Obsidian 导入 e2e 并接入 CI。
 checksum             = b24490cf42a8438c337818ec10762b33

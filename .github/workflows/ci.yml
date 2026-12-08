@@ -61,6 +61,9 @@ jobs:
       - name: Legacy storage migration
         run: pnpm e2e:legacy-storage
 
+      - name: Obsidian vault import
+        run: pnpm e2e:import
+
       - name: Email notifications
         run: pnpm e2e:email
 
