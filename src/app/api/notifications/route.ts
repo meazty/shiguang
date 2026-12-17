@@ -4,6 +4,7 @@ import { roleForPageAsync } from "@/lib/permissions";
 import { asyncGetPage } from "@/lib/pages-async";
 import {
   asyncCreateReminder,
+  asyncEnsureTrialExpiredNotice,
   asyncListNotifications,
 } from "@/lib/notifications-async";
 import type { RepeatRule } from "@/lib/notifications";
@@ -12,6 +13,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const account = await accountForRequestAsync(request);
+  if (account?.role === "owner") {
+    await asyncEnsureTrialExpiredNotice(account.id);
+  }
   const visible = [];
   for (const item of await asyncListNotifications(100, account?.id)) {
     const allowed =

@@ -280,7 +280,9 @@ function SidebarComponent({
   }, [pages, tree]);
   const [creating, setCreating] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTrash, setSettingsTrash] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<
+    "workspace" | "trash" | "license" | undefined
+  >(undefined);
   const [importOpen, setImportOpen] = useState(false);
   const [prefs, setPrefs] = useState({
     showBrand: true,
@@ -444,11 +446,12 @@ function SidebarComponent({
     setActiveWorkspaceId(id);
     setWorkspaceMenuOpen(false);
     try {
-      await fetch("/api/workspaces/active", {
+      const response = await fetch("/api/workspaces/active", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ workspaceId: id }),
       });
+      if (response.ok) router.refresh();
     } catch {
       /* local selection still works if the request fails */
     }
@@ -630,10 +633,21 @@ function SidebarComponent({
     setHeaderMenu(null);
   }
 
-  function openSettings(atTrash = false) {
-    setSettingsTrash(atTrash);
+  function openSettings(tab?: "workspace" | "trash" | "license") {
+    setSettingsTab(tab);
     setSettingsOpen(true);
   }
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (tab !== "license" && tab !== "workspace" && tab !== "trash") return;
+      setSettingsTab(tab);
+      setSettingsOpen(true);
+    };
+    window.addEventListener("shiguang:open-settings", onOpen);
+    return () => window.removeEventListener("shiguang:open-settings", onOpen);
+  }, []);
 
   function isWithin(candidateId: string, ancestorId: string): boolean {
     let cursor = pages.find((page) => page.id === candidateId)?.parentId ?? null;
@@ -1118,6 +1132,7 @@ function SidebarComponent({
             ref={workspaceButtonRef}
             type="button"
             onClick={toggleWorkspaceMenu}
+            aria-label="切换工作空间"
             className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--lm-radius-control)] px-1.5 text-left transition-colors hover:bg-hover"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lm-radius-control)] bg-canvas text-[12px]">
@@ -1189,7 +1204,7 @@ function SidebarComponent({
                   type="button"
                   onClick={() => {
                     setWorkspaceMenuOpen(false);
-                    openSettings();
+                    openSettings("workspace");
                   }}
                   className="lm-popover-item"
                 >
@@ -1534,7 +1549,7 @@ function SidebarComponent({
               className="lm-popover-item"
               onClick={() => {
                 setHeaderMenu(null);
-                openSettings(true);
+                openSettings("trash");
               }}
             >
               <span className="lm-popover-icon">
@@ -1859,9 +1874,12 @@ function SidebarComponent({
 
       <SettingsDialog
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        onClose={() => {
+          setSettingsOpen(false);
+          setSettingsTab(undefined);
+        }}
         dbPath={dbPath}
-        initialTab={settingsTrash ? "trash" : undefined}
+        initialTab={settingsTab}
       />
 
       <Modal

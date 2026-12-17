@@ -3,6 +3,7 @@ import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { aiRateLimited } from "@/lib/ai-limit";
 import { listInboxAsync } from "@/lib/inbox";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,8 @@ export async function POST(request: Request) {
   if (!account) {
     return NextResponse.json({ error: "需要登录" }, { status: 401 });
   }
+  const denied = await denyEntitlementAsync("ai.advanced");
+  if (denied) return denied;
   const limited = aiRateLimited(account.id, "inbox", 10);
   if (limited) return limited;
   const items = await listInboxAsync(account.id);

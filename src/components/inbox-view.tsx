@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
 import { Modal } from "@/components/page/modal";
+import { ProBadge } from "@/components/ui/pro-badge";
 import { getActiveWorkspaceId } from "@/lib/active-workspace";
 import { relativeTime } from "@/lib/utils";
 import {
@@ -312,6 +313,7 @@ export function InboxView() {
           >
             <Sparkles size={13} />
             AI 整理
+            <ProBadge />
           </button>
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Archive size={20} />
@@ -429,6 +431,7 @@ export function InboxView() {
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         title="AI 整理收集箱"
+        titleBadge={<ProBadge />}
         width={540}
         footer={
           <div className="flex items-center justify-end gap-1.5">

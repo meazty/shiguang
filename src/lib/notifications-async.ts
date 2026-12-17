@@ -1,6 +1,7 @@
 import { getAsyncDbAdapter } from "@/lib/db/client";
 import { newId, nowIso } from "@/lib/db";
 import type { Notification } from "@/lib/notifications";
+import { asyncReadEntitlement } from "@/lib/entitlement";
 
 function asNotification(row: Record<string, unknown>): Notification {
   return {
@@ -173,4 +174,31 @@ export async function asyncMarkNotification(
     [id],
   );
   return row ? asNotification(row) : null;
+}
+
+export async function asyncEnsureTrialExpiredNotice(
+  ownerId: string | undefined,
+): Promise<void> {
+  if (!ownerId) return;
+  const status = await asyncReadEntitlement();
+  if (status.state !== "expired") return;
+  const db = getAsyncDbAdapter();
+  const marker = `${status.instanceId}:${ownerId}`;
+  const sent = await db.get<{ value?: unknown }>(
+    "SELECT value FROM meta WHERE key = ?",
+    ["trial_expired_notice_sent"],
+  );
+  if (String(sent?.value ?? "") === marker) return;
+  await asyncCreateReminder({
+    accountId: ownerId,
+    pageId: null,
+    title: "拾光 Pro 试用已结束",
+    body: "Pro 功能已停用，核心笔记功能不受影响。需要时可在 设置 → 许可证 激活。",
+    url: "settings:license",
+    dueAt: nowIso(),
+  });
+  await db.run(
+    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+    ["trial_expired_notice_sent", marker],
+  );
 }

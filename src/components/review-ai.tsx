@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sparkles } from "@/components/ui/icons";
+import { ProBadge } from "@/components/ui/pro-badge";
 
 type Config = { enabled: boolean; hasKey: boolean; model: string };
 
@@ -62,6 +63,7 @@ export function ReviewAI() {
         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
           <Sparkles size={14} />
           AI 回顾
+          <ProBadge />
         </div>
         {configured && (
           <div className="flex items-center gap-1.5">

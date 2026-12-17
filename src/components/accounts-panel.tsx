@@ -230,99 +230,109 @@ export function AccountsPanel() {
           </div>
         </div>
       )}
-      <div className="space-y-1">
-        {accounts.map((account) => (
-          <div
-            key={account.id}
-            className="flex items-center gap-2 rounded-[var(--lm-radius-control)] border border-line px-2.5 py-2"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] text-muted">
-              {(account.displayName || account.username).slice(0, 1)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12.5px] text-ink">
-                {account.displayName || account.username}
-              </p>
-              <p className="truncate text-[10.5px] text-faint">
-                @{account.username} ·{" "}
-                {account.role === "owner" ? "管理员" : "成员"}
-                {account.disabledAt ? " · 已禁用" : ""}
-                {account.deletionRequestedAt ? " · 待注销" : ""}
-              </p>
-            </div>
-            {account.role !== "owner" && (
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void revokeSessions(account)}
-                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
-                >
-                  下线
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setResetId(account.id);
-                    setResetPassword("");
-                    setMessage(null);
-                  }}
-                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
-                >
-                  重置密码
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void toggleDisabled(account)}
-                  className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
-                >
-                  {account.disabledAt ? "启用" : "禁用"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void remove(account)}
-                  className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
-                  aria-label="删除账号"
-                >
-                  <Trash size={14} />
-                </button>
+      {accounts.length > 0 && (
+        <div className="rounded-[var(--lm-radius-control)] border border-line px-3">
+          {accounts.map((account) => (
+            <div
+              key={account.id}
+              className="flex items-center gap-2 border-t border-line py-2 first:border-t-0"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] text-muted">
+                {(account.displayName || account.username).slice(0, 1)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12.5px] text-ink">
+                  {account.displayName || account.username}
+                </p>
+                <p className="mt-0.5 truncate text-[10.5px] text-faint">
+                  @{account.username} ·{" "}
+                  {account.role === "owner" ? "管理员" : "成员"}
+                  {account.disabledAt ? " · 已禁用" : ""}
+                  {account.deletionRequestedAt ? " · 待注销" : ""}
+                </p>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+              {account.role !== "owner" && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void revokeSessions(account)}
+                    className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                  >
+                    下线
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setResetId(account.id);
+                      setResetPassword("");
+                      setMessage(null);
+                    }}
+                    className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                  >
+                    重置密码
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void toggleDisabled(account)}
+                    className="h-7 whitespace-nowrap rounded px-2 text-[11px] text-muted hover:bg-hover hover:text-ink"
+                  >
+                    {account.disabledAt ? "启用" : "禁用"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(account)}
+                    className="flex h-7 w-7 items-center justify-center rounded text-faint hover:bg-danger/10 hover:text-danger"
+                    aria-label="删除账号"
+                  >
+                    <Trash size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {events.length > 0 && (
-        <div className="mt-3 rounded-[var(--lm-radius-control)] border border-line p-3">
-          <p className="text-[12px] font-medium text-ink">最近登录</p>
-          <div className="mt-1.5 flex flex-col gap-1">
+        <div className="mt-3 rounded-[var(--lm-radius-control)] border border-line px-3">
+          <p className="py-2.5 text-[12px] font-medium text-ink">最近登录</p>
+          <div className="flex flex-col">
             {events.slice(0, 6).map((event) => (
               <div
                 key={event.id}
-                className="flex items-center justify-between gap-2 text-[10.5px]"
+                className="flex items-center justify-between gap-3 border-t border-line py-2"
               >
-                <span className="min-w-0 truncate text-muted">
-                  @{event.username || "未知"} ·{" "}
-                  {event.method === "key" ? "密钥" : "密码"}
-                  {event.ip ? ` · ${event.ip}` : ""}
-                </span>
-                <span
-                  className={
-                    event.success
-                      ? "shrink-0 text-accent"
-                      : "shrink-0 text-danger"
-                  }
-                >
-                  {event.success ? "成功" : "失败"} ·{" "}
-                  {new Date(event.createdAt).toLocaleString("zh-CN", {
-                    month: "numeric",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] text-ink">
+                    @{event.username || "未知"}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10.5px] text-faint">
+                    {event.method === "key" ? "密钥登录" : "密码登录"}
+                    {event.ip ? ` · ${event.ip}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`inline-flex h-5 items-center rounded-full px-2 text-[10.5px] font-medium ${
+                      event.success
+                        ? "bg-accent/10 text-accent"
+                        : "bg-danger/10 text-danger"
+                    }`}
+                  >
+                    {event.success ? "成功" : "失败"}
+                  </span>
+                  <span className="whitespace-nowrap text-[10.5px] tabular-nums text-faint">
+                    {new Date(event.createdAt).toLocaleString("zh-CN", {
+                      month: "numeric",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
               </div>
             ))}
           </div>

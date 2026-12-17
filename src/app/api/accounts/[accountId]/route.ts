@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { getUploadsDir } from "@/lib/db";
 import { deleteAccountObjects, readStorageConfigAsync } from "@/lib/s3";
 import { denyAdminAsync } from "@/lib/permissions";
+import { denyNewSeatAsync } from "@/lib/entitlement";
 import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,8 @@ export async function PATCH(request: Request, { params }: Params) {
     disabled?: boolean;
   };
   const db = getAsyncDbAdapter();
-  const row = await db.get<{ role?: string }>(
-    "SELECT role FROM accounts WHERE id = ?",
+  const row = await db.get<{ role?: string; disabled_at?: string | null }>(
+    "SELECT role, disabled_at FROM accounts WHERE id = ?",
     [accountId],
   );
   if (!row) {
@@ -26,6 +27,10 @@ export async function PATCH(request: Request, { params }: Params) {
   }
   if (row.role === "owner") {
     return NextResponse.json({ error: "不能禁用管理员账号" }, { status: 400 });
+  }
+  if (!body.disabled && row.disabled_at) {
+    const seatDenied = await denyNewSeatAsync();
+    if (seatDenied) return seatDenied;
   }
   const disabledAt = body.disabled ? new Date().toISOString() : null;
   await db.run("UPDATE accounts SET disabled_at = ? WHERE id = ?", [

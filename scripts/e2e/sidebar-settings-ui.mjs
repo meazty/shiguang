@@ -103,7 +103,10 @@ try {
       page.evaluate((name) => {
         const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
         const button = [...(dialog?.querySelectorAll("nav button") ?? [])].find(
-          (node) => node.textContent?.trim() === name,
+          (node) => {
+            const text = node.textContent?.trim() ?? "";
+            return text === name || text.replace(/PRO$/, "").trim() === name;
+          },
         );
         if (!button) return false;
         button.click();
@@ -145,10 +148,29 @@ try {
       () => {
         const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
         return [...(dialog?.querySelectorAll("nav button") ?? [])].some(
-          (node) => node.textContent?.trim() === "审计",
+          (node) => node.textContent?.includes("审计"),
         );
       },
       { timeout: 10_000 },
+    );
+    const proNav = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
+      const buttons = [...(dialog?.querySelectorAll("nav button") ?? [])];
+      const has = (name) =>
+        buttons.some((node) => {
+          const text = node.textContent?.trim() ?? "";
+          return text.startsWith(name) && text.includes("PRO");
+        });
+      return {
+        audit: has("审计"),
+        backup: has("备份与迁移"),
+        ai: has("AI"),
+      };
+    });
+    checker.check(
+      "Pro 功能在设置菜单带 PRO 标识",
+      proNav.audit && proNav.backup && proNav.ai,
+      JSON.stringify(proNav),
     );
     const openedAudit = await clickSettingsTab("审计");
     let auditText = "";
@@ -297,7 +319,7 @@ try {
       () => {
         const dialog = document.querySelector('[role="dialog"][aria-label="设置"]');
         return [...(dialog?.querySelectorAll("nav button") ?? [])].some(
-          (node) => node.textContent?.trim() === "审计",
+          (node) => node.textContent?.includes("审计"),
         );
       },
       { timeout: 10_000 },
@@ -307,10 +329,11 @@ try {
       const labels = [...(dialog?.querySelectorAll("nav button") ?? [])].map(
         (node) => node.textContent?.trim(),
       );
+      const clean = (label) => (label ?? "").replace(/PRO$/, "").trim();
       return {
-        hasAudit: labels.includes("审计"),
-        hasBackup: labels.includes("备份与迁移"),
-        hasMigration: labels.includes("迁移"),
+        hasAudit: labels.some((label) => label?.includes("审计")),
+        hasBackup: labels.some((label) => clean(label) === "备份与迁移"),
+        hasMigration: labels.some((label) => clean(label) === "迁移"),
       };
     });
     checker.check(
@@ -318,6 +341,113 @@ try {
       navStateAfter.hasAudit && navStateAfter.hasBackup && !navStateAfter.hasMigration,
       JSON.stringify(navStateAfter),
     );
+    await closeSettings();
+
+    await page.click('button[aria-label="切换工作空间"]');
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll("button")].some((node) =>
+          node.textContent?.includes("管理工作空间"),
+        ),
+      { timeout: 10_000 },
+    );
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")].find((node) =>
+        node.textContent?.includes("管理工作空间"),
+      );
+      button?.click();
+    });
+    await page.waitForSelector('[role="dialog"][aria-label="设置"]', {
+      timeout: 10_000,
+    });
+    const workspaceEntry = await page
+      .waitForFunction(
+        () => {
+          const dialog = document.querySelector(
+            '[role="dialog"][aria-label="设置"]',
+          );
+          const title = dialog?.querySelector("h1")?.textContent?.trim() ?? "";
+          const text = dialog?.textContent ?? "";
+          return title === "工作空间" && text.includes("当前空间")
+            ? { title, text }
+            : null;
+        },
+        { timeout: 10_000 },
+      )
+      .then((handle) => handle.jsonValue())
+      .catch(() => null);
+    checker.check(
+      "管理工作空间打开工作空间-通用",
+      workspaceEntry?.title === "工作空间" &&
+        workspaceEntry.text.includes("名称、图标与简介"),
+      workspaceEntry ? workspaceEntry.title : "未进入工作空间页",
+    );
+    await closeSettings();
+
+    await openSettings();
+    const openedLicense = await clickSettingsTab("许可证");
+    const licensePage = await page
+      .waitForFunction(
+        () => {
+          const dialog = document.querySelector(
+            '[role="dialog"][aria-label="设置"]',
+          );
+          const text = dialog?.textContent ?? "";
+          const hasActivate = [...(dialog?.querySelectorAll("button") ?? [])].some(
+            (node) => node.textContent?.includes("激活许可证"),
+          );
+          return hasActivate && text.includes("实例 ID") && text.includes("拾光 PRO")
+            ? { ok: true }
+            : null;
+        },
+        { timeout: 10_000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    const openedActivate = licensePage
+      ? await page.evaluate(() => {
+          const dialog = document.querySelector(
+            '[role="dialog"][aria-label="设置"]',
+          );
+          const button = [...(dialog?.querySelectorAll("button") ?? [])].find(
+            (node) => node.textContent?.includes("激活许可证"),
+          );
+          button?.click();
+          return Boolean(button);
+        })
+      : false;
+    const licenseState = openedActivate
+      ? await page
+          .waitForFunction(
+            () => {
+              const modal = document.querySelector(
+                '[role="dialog"][aria-label="激活 Pro 许可证"]',
+              );
+              const placeholder = modal
+                ?.querySelector("textarea")
+                ?.getAttribute("placeholder");
+              return placeholder?.startsWith("SGL1.")
+                ? { placeholder, help: modal?.textContent?.includes("如何获取许可证") }
+                : null;
+            },
+            { timeout: 10_000 },
+          )
+          .then((handle) => handle.jsonValue())
+          .catch(() => null)
+      : null;
+    checker.check(
+      "管理员许可证页可打开激活弹窗并输入",
+      openedLicense && Boolean(licenseState?.placeholder) && Boolean(licenseState?.help),
+      licenseState?.placeholder ?? "未找到激活弹窗",
+    );
+    await page.evaluate(() => {
+      const modal = document.querySelector(
+        '[role="dialog"][aria-label="激活 Pro 许可证"]',
+      );
+      [...(modal?.querySelectorAll("button") ?? [])]
+        .find((node) => node.textContent?.includes("取消"))
+        ?.click();
+    });
     await closeSettings();
 
     checker.check("无前端异常", errors.length === 0, errors.join(" | "));

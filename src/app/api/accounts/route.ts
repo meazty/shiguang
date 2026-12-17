@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createAccountAsync, listAccountsAsync } from "@/lib/accounts";
 import { denyAdminAsync } from "@/lib/permissions";
+import { denyNewSeatAsync } from "@/lib/entitlement";
+import { getAsyncDbAdapter } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
@@ -18,17 +20,27 @@ export async function POST(request: Request) {
     password?: string;
     displayName?: string;
   };
-  if (!body.username?.trim() || !body.password || body.password.length < 6) {
+  const username = body.username?.trim() ?? "";
+  if (!username || !body.password || body.password.length < 6) {
     return NextResponse.json(
       { error: "用户名和至少 6 位密码必填" },
       { status: 400 },
     );
   }
+  const existing = await getAsyncDbAdapter().get<{ ok?: unknown }>(
+    "SELECT 1 AS ok FROM accounts WHERE lower(username) = lower(?)",
+    [username],
+  );
+  if (existing?.ok) {
+    return NextResponse.json({ error: "用户名已存在" }, { status: 409 });
+  }
+  const seatDenied = await denyNewSeatAsync();
+  if (seatDenied) return seatDenied;
   try {
     return NextResponse.json(
       {
         account: await createAccountAsync({
-          username: body.username,
+          username,
           password: body.password,
           displayName: body.displayName,
         }),

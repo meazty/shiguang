@@ -4,6 +4,7 @@ import {
   listRegistrationsAsync,
   reviewRegistrationAsync,
 } from "@/lib/registrations";
+import { denyNewSeatAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,10 @@ export async function POST(request: Request) {
     };
     if (!body.id || (body.action !== "approve" && body.action !== "reject")) {
       return NextResponse.json({ error: "参数不完整" }, { status: 400 });
+    }
+    if (body.action === "approve") {
+      const seatDenied = await denyNewSeatAsync();
+      if (seatDenied) return seatDenied;
     }
     const result = await reviewRegistrationAsync({
       id: body.id,

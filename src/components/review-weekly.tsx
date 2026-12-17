@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays } from "@/components/ui/icons";
+import { ProBadge } from "@/components/ui/pro-badge";
 
 type Config = { enabled: boolean; hasKey: boolean; model: string };
 
@@ -48,6 +49,7 @@ export function ReviewWeekly() {
         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
           <CalendarDays size={14} />
           本周回顾
+          <ProBadge />
         </div>
         {configured && (
           <button

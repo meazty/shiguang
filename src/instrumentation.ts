@@ -68,4 +68,16 @@ export async function register() {
   setTimeout(() => void run(), 60_000).unref?.();
   setInterval(() => void run(), 60 * 60_000).unref?.();
   console.info("[cleanup] scheduler started");
+
+  const runSchedules = async () => {
+    try {
+      const { runScheduledTasksAsync } = await import("@/lib/schedules");
+      await runScheduledTasksAsync();
+    } catch (error) {
+      console.error("[schedule] failed", error);
+    }
+  };
+  setTimeout(() => void runSchedules(), 30_000).unref?.();
+  setInterval(() => void runSchedules(), 60_000).unref?.();
+  console.info("[schedule] scheduler started");
 }

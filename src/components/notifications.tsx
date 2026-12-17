@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Clock, MessageSquare, Trash, X } from "@/components/ui/icons";
+import { Bell, Check, Clock, Lock, MessageSquare, Trash, X } from "@/components/ui/icons";
 import { Modal } from "@/components/page/modal";
 import { formatDateTime } from "@/lib/format";
 import { loadSettings } from "@/lib/settings";
@@ -322,7 +322,13 @@ export function NotificationCenter() {
       });
       notification.onclick = () => {
         window.focus();
-        if (item.url) router.push(item.url);
+        if (item.url === "settings:license") {
+          window.dispatchEvent(
+            new CustomEvent("shiguang:open-settings", {
+              detail: { tab: "license" },
+            }),
+          );
+        } else if (item.url) router.push(item.url);
         else if (item.pageId) router.push(`/p/${item.pageId}`);
       };
     }
@@ -381,6 +387,15 @@ export function NotificationCenter() {
 
   async function openItem(item: NotificationItem) {
     await act(item, "read");
+    if (item.url === "settings:license") {
+      setOpen(false);
+      window.dispatchEvent(
+        new CustomEvent("shiguang:open-settings", {
+          detail: { tab: "license" },
+        }),
+      );
+      return;
+    }
     if (item.url) {
       setOpen(false);
       router.push(item.url);
@@ -611,6 +626,7 @@ function NotificationRow({
   onSnooze: () => void;
   onRemove: () => void;
 }) {
+  const system = item.url === "settings:license";
   return (
     <div
       className={cn(
@@ -618,8 +634,13 @@ function NotificationRow({
         !item.readAt && !upcoming && "bg-accent/5",
       )}
     >
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)] bg-surface text-faint">
-        {upcoming ? <Clock size={13} /> : <Bell size={13} />}
+      <span
+        className={cn(
+          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--lm-radius-control)]",
+          system ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-surface text-faint",
+        )}
+      >
+        {system ? <Lock size={13} /> : upcoming ? <Clock size={13} /> : <Bell size={13} />}
       </span>
       <button
         type="button"
@@ -645,8 +666,13 @@ function NotificationRow({
           )}
         </p>
       </button>
-      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-        {!upcoming && (
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-0.5 transition-opacity",
+          system ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+        )}
+      >
+        {!upcoming && !system && (
           <button
             type="button"
             onClick={onSnooze}
@@ -659,7 +685,7 @@ function NotificationRow({
         <button
           type="button"
           onClick={onRemove}
-          title="删除提醒"
+          title={system ? "关闭通知" : "删除提醒"}
           className="flex h-6 w-6 items-center justify-center rounded-[var(--lm-radius-control)] text-faint hover:bg-danger/10 hover:text-danger"
         >
           <Trash size={13} />

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { accountForRequestAsync } from "@/lib/accounts";
+import { asyncHasFeature } from "@/lib/entitlement";
 import { syncStatus } from "@/lib/sync";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ export async function GET(request: Request) {
   // still poll this endpoint from AutoSync, so answer with a quiet "off".
   if (account.role !== "owner") {
     return NextResponse.json({ configured: false });
+  }
+  if (!(await asyncHasFeature("sync"))) {
+    return NextResponse.json({ configured: false, locked: true });
   }
   return NextResponse.json(await syncStatus());
 }

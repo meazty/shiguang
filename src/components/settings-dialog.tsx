@@ -14,6 +14,7 @@ import { MigrationPanel } from "@/components/migration-panel";
 import { LegacyStoragePanel } from "@/components/legacy-storage-panel";
 import { VersionMaintenance } from "@/components/version-maintenance";
 import { AuditPanel } from "@/components/audit-panel";
+import { EntitlementSettings } from "@/components/entitlement-settings";
 import {
   EmailNotificationSettings,
   QuietHoursSettings,
@@ -30,6 +31,7 @@ import { SyncPanel } from "@/components/sync-panel";
 import { UpdateCheck } from "@/components/update-check";
 import { useConfirm } from "@/components/ui/confirm";
 import { Select, Toggle } from "@/components/ui/controls";
+import { ProBadge } from "@/components/ui/pro-badge";
 import {
   Archive,
   ArrowCounterClockwise,
@@ -111,6 +113,7 @@ type Tab =
   | "trash"
   | "ai"
   | "shares"
+  | "license"
   | "about";
 
 const NAV: {
@@ -120,6 +123,7 @@ const NAV: {
     label: string;
     icon: React.ReactNode;
     badge?: string;
+    pro?: boolean;
     keywords?: string;
     ownerOnly?: boolean;
   }[];
@@ -148,7 +152,8 @@ const NAV: {
         id: "backup",
         label: "备份与迁移",
         icon: <Archive size={18} />,
-        keywords: "快照 备份 恢复 同步 历史版本 导入 导出 ZIP markdown 迁移 数据文件",
+        keywords: "快照 备份 恢复 同步 历史版本 导入 导出 ZIP markdown 迁移 数据文件 PRO",
+        pro: true,
       },
       { id: "attachments", label: "附件", icon: <Paperclip size={18} />, keywords: "文件 图片 视频 音频 附件管理" },
       { id: "trash", label: "页面回收", icon: <Trash size={18} />, keywords: "清理 空白页面 删除 恢复 回收站" },
@@ -156,7 +161,8 @@ const NAV: {
         id: "audit",
         label: "审计",
         icon: <History size={18} />,
-        keywords: "操作记录 审计 清空 导出 分页 管理员",
+        keywords: "操作记录 审计 清空 导出 分页 管理员 PRO",
+        pro: true,
         ownerOnly: true,
       },
     ],
@@ -164,13 +170,21 @@ const NAV: {
   {
     group: "功能",
     items: [
-      { id: "ai", label: "AI", icon: <Sparkles size={18} />, keywords: "模型 接口 key 回顾 总结 openai" },
+      { id: "ai", label: "AI", icon: <Sparkles size={18} />, keywords: "模型 接口 key 回顾 总结 openai PRO", pro: true },
       { id: "shares", label: "分享", icon: <Link2 size={18} />, keywords: "链接 有效期 密钥 权限" },
     ],
   },
   {
     group: "关于",
-    items: [{ id: "about", label: "关于拾光", icon: <Info size={18} /> }],
+    items: [
+      {
+        id: "license",
+        label: "许可证",
+        icon: <Lock size={18} />,
+        keywords: "授权 激活 试用 Pro Team 席位 实例 ID",
+      },
+      { id: "about", label: "关于拾光", icon: <Info size={18} /> },
+    ],
   },
 ];
 export function SettingsDialog({
@@ -371,6 +385,7 @@ export function SettingsDialog({
     attachments: { title: "附件", subtitle: "所有已上传的文件" },
     ai: { title: "AI", subtitle: "模型、接口与回顾总结" },
     shares: { title: "分享", subtitle: "链接、有效期与访问密钥" },
+    license: { title: "许可证", subtitle: "试用状态、实例 ID 与 Pro 功能激活" },
     trash: { title: "页面回收", subtitle: "清理空白页面、恢复已删除页面" },
     audit: { title: "审计", subtitle: "页面、成员与备份操作记录，仅管理员可见" },
     about: { title: "关于拾光", subtitle: "版本、技术栈与快捷键" },
@@ -453,6 +468,7 @@ export function SettingsDialog({
                         {item.badge}
                       </span>
                     )}
+                    {item.pro && <ProBadge />}
                   </button>
                 ))}
               </div>
@@ -486,8 +502,9 @@ export function SettingsDialog({
             <X size={17} />
           </button>
           <div className="px-10 pt-8">
-            <h1 className="text-[20px] font-semibold tracking-[-0.01em]">
+            <h1 className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.01em]">
               {titles[tab].title}
+              {tab === "audit" && <ProBadge />}
             </h1>
             <p className="mt-1 text-[13px] text-muted">
               {titles[tab].subtitle}
@@ -1152,7 +1169,7 @@ export function SettingsDialog({
 <Section title="备份与恢复">
                   <BackupPanel />
                 </Section>
-                <Section title="同步">
+                <Section title="同步" pro>
                   <SyncPanel />
                 </Section>
                 <Section title="历史版本">
@@ -1328,9 +1345,15 @@ export function SettingsDialog({
             )}
 
             {tab === "ai" && (
-              <Section title="模型配置">
-                <AISettings />
-              </Section>
+              <>
+                <Section title="模型配置">
+                  <AISettings />
+                </Section>
+                <p className="flex items-center gap-1.5 pt-1 text-[11px] leading-relaxed text-faint">
+                  <ProBadge />
+                  <span>AI 深度问答与回顾需要 Pro 许可证；模型配置与测试不受限制。</span>
+                </p>
+              </>
             )}
             {tab === "shares" && (
 <Section title="分享链接">
@@ -1463,6 +1486,12 @@ export function SettingsDialog({
               </>
             )}
 
+            {tab === "license" && (
+              <Section title="许可证">
+                <EntitlementSettings isOwner={role === "owner"} />
+              </Section>
+            )}
+
             {tab === "about" && (
               <>
                 <Section title="应用">
@@ -1588,14 +1617,17 @@ export function SettingsDialog({
 function Section({
   title,
   children,
+  pro = false,
 }: {
   title: string;
   children: React.ReactNode;
+  pro?: boolean;
 }) {
   return (
     <section className="mb-9">
-      <h3 className="border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
-        {title}
+      <h3 className="flex items-center gap-2 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+        <span>{title}</span>
+        {pro && <ProBadge />}
       </h3>
       <div>{children}</div>
     </section>

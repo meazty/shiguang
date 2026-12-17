@@ -5,6 +5,7 @@ import { asyncSearchPages, type SearchHit } from "@/lib/search-async";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { aiRateLimited } from "@/lib/ai-limit";
 import { visiblePagesAsync } from "@/lib/isolation";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
   if (!account) {
     return NextResponse.json({ error: "需要登录" }, { status: 401 });
   }
+  const denied = await denyEntitlementAsync("ai.advanced");
+  if (denied) return denied;
   const limited = aiRateLimited(account.id, "semantic", 120);
   if (limited) return limited;
   const query = (new URL(request.url).searchParams.get("q") ?? "").trim();

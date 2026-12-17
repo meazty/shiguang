@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import {
-  createWorkspaceAsync,
-  getActiveWorkspaceIdAsync,
-} from "@/lib/workspaces";
+import { createWorkspaceAsync } from "@/lib/workspaces";
 import { accountForRequestAsync } from "@/lib/accounts";
-import { accessibleWorkspacesAsync } from "@/lib/isolation";
+import {
+  accessibleWorkspacesAsync,
+  activeWorkspaceForAsync,
+} from "@/lib/isolation";
 import { addMemberAsync } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +17,7 @@ export async function GET(request: Request) {
   const workspaces = await accessibleWorkspacesAsync(account);
   return NextResponse.json({
     workspaces,
-    activeId:
-      account.role === "owner"
-        ? await getActiveWorkspaceIdAsync()
-        : (workspaces[0]?.id ?? null),
+    activeId: await activeWorkspaceForAsync(account),
   });
 }
 

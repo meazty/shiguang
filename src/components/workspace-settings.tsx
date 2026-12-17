@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageIcon } from "@/components/page-icon";
 import { Trash } from "@/components/ui/icons";
 import { IconPicker } from "@/components/page/pickers";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ui/confirm";
 
 export function WorkspaceSettings() {
+  const router = useRouter();
   const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -54,11 +56,12 @@ export function WorkspaceSettings() {
     setActiveId(id);
     setActiveWorkspaceId(id);
     try {
-      await fetch("/api/workspaces/active", {
+      const response = await fetch("/api/workspaces/active", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ workspaceId: id }),
       });
+      if (response.ok) router.refresh();
     } catch {
       /* keep local selection */
     }

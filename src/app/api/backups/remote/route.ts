@@ -4,25 +4,25 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { logAudit } from "@/lib/audit";
+import { getBackupsDir, restoreBackup } from "@/lib/db";
 import {
-  createBackup,
-  getBackupsDir,
-  listBackups,
-  readBackupRetentionAsync,
-  restoreBackup,
-} from "@/lib/db";
-import { nowIso } from "@/lib/db";
-import { resolveRemoteStoreAsync } from "@/lib/backup-remote";
+  REMOTE_BACKUP_NAME,
+  resolveRemoteStoreAsync,
+  uploadLatestBackupAsync,
+} from "@/lib/backup-remote";
 import { databaseProvider } from "@/lib/database-config";
 import { denyAdminAsync } from "@/lib/permissions";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
-const REMOTE_NAME = /^backups\/shiguang-\d{4}-\d{2}-\d{2}\.db$/;
+const REMOTE_NAME = REMOTE_BACKUP_NAME;
 
 export async function GET(request: Request) {
   const denied = await denyAdminAsync(request);
   if (denied) return denied;
+  const locked = await denyEntitlementAsync("remote_backup");
+  if (locked) return locked;
   const store = await resolveRemoteStoreAsync();
   if (!store) {
     return NextResponse.json({ configured: false, items: [] });
@@ -58,6 +58,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const denied = await denyAdminAsync(request);
   if (denied) return denied;
+  const locked = await denyEntitlementAsync("remote_backup");
+  if (locked) return locked;
   const body = (await request.json().catch(() => ({}))) as {
     action?: "upload" | "restore" | "delete";
     key?: string;
@@ -78,39 +80,9 @@ export async function POST(request: Request) {
   }
 
   if (body.action === "upload") {
-    if (!createBackup(true)) {
-      return NextResponse.json({ error: "本地快照创建失败" }, { status: 500 });
-    }
-    const latest = listBackups()[0];
-    if (!latest) {
-      return NextResponse.json({ error: "没有可上传的备份" }, { status: 500 });
-    }
     try {
-      const data = await fs.promises.readFile(
-        path.join(getBackupsDir(), latest.name),
-      );
-      const key = `backups/${latest.name}`;
-      await store.put(key, data, "application/x-sqlite3");
-      const keep = (await readBackupRetentionAsync()).remote;
-      const old = (await store.list("backups/", 100))
-        .filter((item) => REMOTE_NAME.test(item.key))
-        .sort((a, b) => (a.key < b.key ? 1 : -1))
-        .slice(keep);
-      for (const item of old) {
-        try {
-          await store.remove(item.key);
-        } catch {
-          /* pruning is best-effort */
-        }
-      }
-      return NextResponse.json({
-        ok: true,
-        key,
-        provider: store.provider,
-        size: data.length,
-        pruned: old.length,
-        uploadedAt: nowIso(),
-      });
+      const result = await uploadLatestBackupAsync(store);
+      return NextResponse.json(result);
     } catch (error) {
       return NextResponse.json(
         { error: `上传失败：${(error as Error).message}` },

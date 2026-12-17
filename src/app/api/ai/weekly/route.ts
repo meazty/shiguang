@@ -4,6 +4,7 @@ import { accountForRequestAsync } from "@/lib/accounts";
 import { aiRateLimited } from "@/lib/ai-limit";
 import { asyncGetDoc } from "@/lib/pages-async";
 import { visiblePagesAsync } from "@/lib/isolation";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
   if (!account) {
     return NextResponse.json({ error: "需要登录" }, { status: 401 });
   }
+  const denied = await denyEntitlementAsync("ai.advanced");
+  if (denied) return denied;
   const limited = aiRateLimited(account.id, "weekly", 10);
   if (limited) return limited;
   const since = Date.now() - 7 * 24 * 60 * 60 * 1000;

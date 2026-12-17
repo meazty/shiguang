@@ -3,11 +3,14 @@ import { callAI } from "@/lib/ai";
 import { accountForRequestAsync } from "@/lib/accounts";
 import { buildReviewAsync } from "@/lib/review";
 import { visiblePagesAsync } from "@/lib/isolation";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const account = await accountForRequestAsync(request);
+  const denied = await denyEntitlementAsync("ai.advanced");
+  if (denied) return denied;
   try {
     const pages = account ? await visiblePagesAsync(account) : undefined;
     const review = await buildReviewAsync(new Date(), pages);

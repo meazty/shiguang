@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/page/modal";
 import { Sparkles } from "@/components/ui/icons";
+import { ProBadge } from "@/components/ui/pro-badge";
 import { MarkdownAnswer } from "@/components/page/markdown-answer";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -170,6 +171,7 @@ export function AskPage({
       open={open}
       onClose={onClose}
       title={scope === "all" ? "问所有笔记" : `问这篇 · ${pageTitle.trim() || "未命名"}`}
+      titleBadge={<ProBadge />}
       width={640}
     >
       <div className="flex h-[440px] flex-col">

@@ -15,6 +15,7 @@ export function Modal({
   footer,
   bordered = true,
   hideHeader = false,
+  titleBadge,
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function Modal({
   footer?: React.ReactNode;
   bordered?: boolean;
   hideHeader?: boolean;
+  titleBadge?: React.ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocus(open, panelRef, onClose);
@@ -55,7 +57,10 @@ export function Modal({
               bordered && "border-b border-line",
             )}
           >
-            <h2 className="text-[14px] font-medium">{title}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-[14px] font-medium">{title}</h2>
+              {titleBadge}
+            </div>
             <button
               onClick={onClose}
               className="ghost-btn h-7 w-7 justify-center p-0"

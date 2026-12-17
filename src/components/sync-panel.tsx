@@ -2,6 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowCounterClockwise, History } from "@/components/ui/icons";
+import { Select, Toggle } from "@/components/ui/controls";
+import { cn } from "@/lib/utils";
+
+const SYNC_INTERVAL_OPTIONS = [
+  { value: "15", label: "每 15 分钟" },
+  { value: "30", label: "每 30 分钟" },
+  { value: "60", label: "每小时" },
+  { value: "180", label: "每 3 小时" },
+  { value: "360", label: "每 6 小时" },
+  { value: "720", label: "每 12 小时" },
+  { value: "1440", label: "每天" },
+];
 
 type Report = {
   ok: boolean;
@@ -24,31 +36,99 @@ type Report = {
 
 export function SyncPanel() {
   const [configured, setConfigured] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
   const [deviceId, setDeviceId] = useState("");
   const [last, setLast] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [syncSchedule, setSyncSchedule] = useState<{
+    enabled: boolean;
+    intervalMinutes: number;
+    lastRunAt: string | null;
+    lastOk: boolean | null;
+    lastError: string | null;
+  } | null>(null);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/sync/status");
       const data = (await response.json()) as {
         configured?: boolean;
+        locked?: boolean;
         deviceId?: string;
         last?: Report | null;
       };
       setConfigured(Boolean(data.configured));
+      setLocked(Boolean(data.locked));
       setDeviceId(data.deviceId ?? "");
       setLast(data.last ?? null);
     } catch {
       setConfigured(false);
+      setLocked(false);
     }
   }, []);
 
+  const loadSchedule = useCallback(async () => {
+    try {
+      const response = await fetch("/api/schedules");
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        sync?: { enabled: boolean; intervalMinutes: number };
+        status?: {
+          syncLastRunAt?: string | null;
+          syncLastOk?: boolean | null;
+          syncLastError?: string | null;
+        };
+      };
+      if (!data.sync) return;
+      setSyncSchedule({
+        enabled: data.sync.enabled,
+        intervalMinutes: data.sync.intervalMinutes,
+        lastRunAt: data.status?.syncLastRunAt ?? null,
+        lastOk: data.status?.syncLastOk ?? null,
+        lastError: data.status?.syncLastError ?? null,
+      });
+    } catch {
+      /* schedule settings are optional */
+    }
+  }, []);
+
+  const saveSchedule = useCallback(
+    async (patch: { enabled?: boolean; intervalMinutes?: number }) => {
+      setSyncSchedule((prev) => (prev ? { ...prev, ...patch } : prev));
+      try {
+        const response = await fetch("/api/schedules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ sync: patch }),
+        });
+        const data = (await response.json()) as {
+          sync?: { enabled: boolean; intervalMinutes: number };
+        };
+        if (response.ok && data.sync) {
+          const saved = data.sync;
+          setSyncSchedule((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  enabled: saved.enabled,
+                  intervalMinutes: saved.intervalMinutes,
+                }
+              : prev,
+          );
+        }
+      } catch {
+        /* keep optimistic value */
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadSchedule();
+  }, [load, loadSchedule]);
 
   async function sync() {
     setBusy(true);
@@ -74,6 +154,27 @@ export function SyncPanel() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (locked) {
+    return (
+      <p className="pt-4 text-[11.5px] leading-relaxed text-faint">
+        试用已结束，页面同步需要激活许可证后才能继续使用。
+        <button
+          type="button"
+          className="ml-1 font-medium text-accent hover:underline"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent("shiguang:open-settings", {
+                detail: { tab: "license" },
+              }),
+            )
+          }
+        >
+          前往激活
+        </button>
+      </p>
+    );
   }
 
   if (!configured) {
@@ -153,6 +254,61 @@ export function SyncPanel() {
                 </span>
               </div>
             ))}
+          </div>
+        )}
+        {syncSchedule && (
+          <div className="mt-3 border-t border-line pt-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-ink">定时同步</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
+                  服务端按间隔自动同步，无需保持页面打开。
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(syncSchedule.intervalMinutes)}
+                  size="xs"
+                  width={112}
+                  disabled={!syncSchedule.enabled}
+                  ariaLabel="定时同步间隔"
+                  options={SYNC_INTERVAL_OPTIONS}
+                  onChange={(value) =>
+                    void saveSchedule({ intervalMinutes: Number(value) })
+                  }
+                />
+                <Toggle
+                  label="定时同步"
+                  checked={syncSchedule.enabled}
+                  onChange={(enabled) => void saveSchedule({ enabled })}
+                />
+              </div>
+            </div>
+            {syncSchedule.lastRunAt && (
+              <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
+                <span
+                  className={cn(
+                    "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
+                    syncSchedule.lastOk === false ? "bg-danger" : "bg-accent",
+                  )}
+                />
+                <span>
+                  上次定时同步{" "}
+                  {new Date(syncSchedule.lastRunAt).toLocaleString("zh-CN", {
+                    month: "numeric",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                  {syncSchedule.lastError ? (
+                    <span className="text-danger">
+                      {" "}
+                      · {syncSchedule.lastError}
+                    </span>
+                  ) : null}
+                </span>
+              </p>
+            )}
           </div>
         )}
         {message && (

@@ -135,3 +135,13 @@ export async function activeWorkspaceForAsync(
   const created = await accessibleWorkspacesAsync(account);
   return created[0]?.id ?? null;
 }
+
+/** Pages that belong to the account's currently active workspace only. */
+export async function activeWorkspacePagesAsync(
+  account: Account,
+  includeArchived = false,
+): Promise<Page[]> {
+  const workspaceId = await activeWorkspaceForAsync(account);
+  if (!workspaceId) return [];
+  return asyncListPages(workspaceId, includeArchived);
+}

@@ -10,7 +10,8 @@ import {
   Upload,
 } from "@/components/ui/icons";
 import { useConfirm } from "@/components/ui/confirm";
-import { Select } from "@/components/ui/controls";
+import { Select, Toggle } from "@/components/ui/controls";
+import { ProBadge } from "@/components/ui/pro-badge";
 import { Modal } from "@/components/page/modal";
 import { cn, relativeTime } from "@/lib/utils";
 
@@ -68,6 +69,13 @@ export function BackupPanel() {
   const [provider, setProvider] = useState<string | null>(null);
   const pgFileRef = useRef<HTMLInputElement>(null);
   const [retention, setRetention] = useState<Retention>({ local: 7, remote: 10 });
+  const [backupSchedule, setBackupSchedule] = useState<{
+    enabled: boolean;
+    time: string;
+    lastRunAt: string | null;
+    lastOk: boolean | null;
+    lastError: string | null;
+  } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [passwordPrompt, setPasswordPrompt] = useState<
     null | "export" | "restore"
@@ -84,6 +92,58 @@ export function BackupPanel() {
       setBackups([]);
     }
   }, []);
+
+  const loadSchedule = useCallback(async () => {
+    try {
+      const response = await fetch("/api/schedules");
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        backup?: { enabled: boolean; time: string };
+        status?: {
+          backupLastRunAt?: string | null;
+          backupLastOk?: boolean | null;
+          backupLastError?: string | null;
+        };
+      };
+      if (!data.backup) return;
+      setBackupSchedule({
+        enabled: data.backup.enabled,
+        time: data.backup.time,
+        lastRunAt: data.status?.backupLastRunAt ?? null,
+        lastOk: data.status?.backupLastOk ?? null,
+        lastError: data.status?.backupLastError ?? null,
+      });
+    } catch {
+      /* schedule settings are optional */
+    }
+  }, []);
+
+  const saveSchedule = useCallback(
+    async (patch: { enabled?: boolean; time?: string }) => {
+      setBackupSchedule((prev) => (prev ? { ...prev, ...patch } : prev));
+      try {
+        const response = await fetch("/api/schedules", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ backup: patch }),
+        });
+        const data = (await response.json()) as {
+          backup?: { enabled: boolean; time: string };
+        };
+        if (response.ok && data.backup) {
+          const saved = data.backup;
+          setBackupSchedule((prev) =>
+            prev
+              ? { ...prev, enabled: saved.enabled, time: saved.time }
+              : prev,
+          );
+        }
+      } catch {
+        /* keep optimistic value */
+      }
+    },
+    [],
+  );
 
   const loadRetention = useCallback(async () => {
     try {
@@ -233,6 +293,7 @@ export function BackupPanel() {
   useEffect(() => {
     void load();
     void loadRetention();
+    void loadSchedule();
     void checkHealth();
     void loadRemote();
     void loadDav();
@@ -683,6 +744,59 @@ export function BackupPanel() {
         )}
       </div>
 
+      {backupSchedule && (
+        <div className="border-b border-line px-4 py-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-ink">定时备份</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
+                每天按服务器时间自动生成快照
+                {remote !== null
+                  ? "，并上传最新快照到云端（需 Pro 许可证）。"
+                  : "。"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="time"
+                aria-label="定时备份时间"
+                value={backupSchedule.time}
+                disabled={!backupSchedule.enabled}
+                onChange={(event) => {
+                  const time = event.target.value;
+                  if (time) void saveSchedule({ time });
+                }}
+                className="lm-field h-7 px-2 text-[11.5px] outline-none disabled:opacity-40"
+              />
+              <Toggle
+                label="定时备份"
+                checked={backupSchedule.enabled}
+                onChange={(enabled) => void saveSchedule({ enabled })}
+              />
+            </div>
+          </div>
+          {backupSchedule.lastRunAt && (
+            <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-faint">
+              <span
+                className={cn(
+                  "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
+                  backupSchedule.lastOk === false ? "bg-danger" : "bg-accent",
+                )}
+              />
+              <span>
+                上次自动备份 {relativeTime(backupSchedule.lastRunAt)}
+                {backupSchedule.lastError ? (
+                  <span className="text-danger">
+                    {" "}
+                    · {backupSchedule.lastError}
+                  </span>
+                ) : null}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-medium text-faint">最近备份</p>
@@ -736,7 +850,10 @@ export function BackupPanel() {
       <div className="border-t border-line px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[12px] font-medium text-ink">云端备份</p>
+            <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink">
+              云端备份
+              <ProBadge />
+            </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-faint">
               {remote === null
                 ? "尚未配置。可用 WebDAV 把每日快照同步到自己的服务器。"

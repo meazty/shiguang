@@ -6,6 +6,7 @@ import { accountForRequestAsync } from "@/lib/accounts";
 import { aiRateLimited } from "@/lib/ai-limit";
 import { visiblePagesAsync } from "@/lib/isolation";
 import { denyPageReadAsync } from "@/lib/permissions";
+import { denyEntitlementAsync } from "@/lib/entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,10 @@ export async function POST(request: Request) {
   const limited = aiRateLimited(account.id, "ask", 20);
   if (limited) return limited;
   const scope = body.scope === "all" ? "all" : "page";
+  if (scope === "all") {
+    const denied = await denyEntitlementAsync("ai.advanced");
+    if (denied) return denied;
+  }
 
   const sources: Source[] = [];
   let system: string;

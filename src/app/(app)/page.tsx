@@ -3,7 +3,7 @@ import { CalendarDays, Sparkles } from "@/components/ui/icons";
 import { PageIcon } from "@/components/page-icon";
 import { cookies } from "next/headers";
 import { accountForTokenAsync } from "@/lib/accounts";
-import { visiblePagesAsync } from "@/lib/isolation";
+import { activeWorkspacePagesAsync } from "@/lib/isolation";
 import { asyncGetDoc } from "@/lib/pages-async";
 import { asyncReadAppIdentity } from "@/lib/app-identity";
 import { NewPageButton } from "@/components/new-page-button";
@@ -64,7 +64,7 @@ export default async function HomePage({
   const app = await asyncReadAppIdentity();
   const token = (await cookies()).get("sg_session")?.value;
   const account = await accountForTokenAsync(token);
-  const pages = account ? await visiblePagesAsync(account) : [];
+  const pages = account ? await activeWorkspacePagesAsync(account) : [];
   const docs = await Promise.all(pages.map((page) => asyncGetDoc(page.id)));
   const totalWords = docs.reduce(
     (total, doc) => total + countWords(doc),

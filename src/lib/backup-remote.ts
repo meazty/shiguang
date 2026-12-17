@@ -1,3 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  createBackup,
+  getBackupsDir,
+  listBackups,
+  nowIso,
+  readBackupRetentionAsync,
+} from "@/lib/db";
 import {
   deleteObject,
   getObject,
@@ -53,4 +62,48 @@ export async function resolveRemoteStoreAsync(): Promise<RemoteStore | null> {
     };
   }
   return null;
+}
+
+export const REMOTE_BACKUP_NAME = /^backups\/shiguang-\d{4}-\d{2}-\d{2}\.db$/;
+
+export async function uploadLatestBackupAsync(store: RemoteStore): Promise<{
+  ok: true;
+  key: string;
+  provider: RemoteProvider;
+  size: number;
+  pruned: number;
+  uploadedAt: string;
+}> {
+  if (!createBackup(true)) {
+    throw new Error("本地快照创建失败");
+  }
+  const latest = listBackups()[0];
+  if (!latest) {
+    throw new Error("没有可上传的备份");
+  }
+  const data = await fs.promises.readFile(
+    path.join(getBackupsDir(), latest.name),
+  );
+  const key = `backups/${latest.name}`;
+  await store.put(key, data, "application/x-sqlite3");
+  const keep = (await readBackupRetentionAsync()).remote;
+  const old = (await store.list("backups/", 100))
+    .filter((item) => REMOTE_BACKUP_NAME.test(item.key))
+    .sort((a, b) => (a.key < b.key ? 1 : -1))
+    .slice(keep);
+  for (const item of old) {
+    try {
+      await store.remove(item.key);
+    } catch {
+      /* pruning is best-effort */
+    }
+  }
+  return {
+    ok: true,
+    key,
+    provider: store.provider,
+    size: data.length,
+    pruned: old.length,
+    uploadedAt: nowIso(),
+  };
 }
